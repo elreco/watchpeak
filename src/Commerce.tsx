@@ -36,7 +36,11 @@ type Poll = {
 const capabilities = {
   plus: ['Bilan personnel', 'Répartition de tes notes', 'Moyennes par titre'],
   creator: ['Bilan personnel', 'Jusqu’à 500 campagnes', 'Grilles de vote à partager'],
-  studio: ['Tout Creator', 'Historique de la communauté', '200 000 requêtes par mois'],
+  studio: [
+    'Toutes les fonctions de Creator',
+    'Historique de la communauté',
+    '200 000 requêtes par mois',
+  ],
 }
 const names = { free: 'Gratuit', plus: 'Plus', creator: 'Creator', studio: 'Studio' }
 const errorText = 'Impossible de continuer. Réessaie dans une minute.'
@@ -218,6 +222,11 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                 ) : (
                   <p>{tr(p.tier === 'creator' ? 'Pour ton audience' : 'Pour tes applications')}</p>
                 )}
+                {p.interval === 'year' && (
+                  <div role="status" className="saving">
+                    {tr('Économie annuelle')} · {price(12 * plans[0].amount - p.amount)}
+                  </div>
+                )}
                 <ul>
                   {capabilities[p.tier].map((c) => (
                     <li key={c}>
@@ -244,11 +253,6 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
             )
           })}
       </div>
-      {annual && (
-        <p>
-          Plus · {tr('Économie annuelle')} {price(12 * plans[0].amount - plans[1].amount)}
-        </p>
-      )}
       {error && <p role="alert">{tr(errorText)}</p>}
       {status.checkout && (
         <p>

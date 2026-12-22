@@ -36,7 +36,8 @@
   display: grid;
   gap: var(--s3);
 }
-.commerceHead p {
+.commerce .commerceHead p {
+  margin: 0;
   font-size: 1.125rem;
 }
 .commerceRow,
@@ -86,10 +87,17 @@
 .offer {
   align-items: flex-start;
 }
+.commerce a.button {
+  text-decoration: none;
+}
+.offer .saving {
+  color: var(--success);
+  font-size: var(--small);
+}
 .offer p {
   display: flex;
   align-items: center;
-  min-height: var(--control);
+  min-height: var(--control-sm);
 }
 .offer ul {
   list-style: none;

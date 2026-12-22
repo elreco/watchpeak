@@ -106,19 +106,22 @@ export function verifyEvent(
   return event
 }
 // Do not trust a cached Checkout success redirect or an out-of-order event snapshot.
-async function paymentSettled(invoice: Stripe.Invoice) {
+export async function paymentSettled(
+  client: Stripe,
+  invoice: Pick<Stripe.Invoice, 'status' | 'amount_paid' | 'id'>,
+) {
   if (invoice.status !== 'paid' || invoice.amount_paid <= 0 || !invoice.id) return false
-  const payments = await stripe!.invoicePayments.list({ invoice: invoice.id, status: 'paid', limit: 10 })
+  const payments = await client.invoicePayments.list({ invoice: invoice.id, status: 'paid', limit: 10 })
   if (!payments.data.length || payments.has_more) return false
   for (const { payment } of payments.data) {
     let chargeId = idOf(payment.charge)
     const intent = idOf(payment.payment_intent)
-    if (intent) chargeId = idOf((await stripe!.paymentIntents.retrieve(intent)).latest_charge)
+    if (intent) chargeId = idOf((await client.paymentIntents.retrieve(intent)).latest_charge)
     if (!chargeId) return false
-    const charge = await stripe!.charges.retrieve(chargeId)
-    if (!charge.paid || charge.refunded) return false
+    const charge = await client.charges.retrieve(chargeId)
+    if (!charge.paid || !charge.captured || charge.refunded) return false
     if (charge.disputed) {
-      const disputes = await stripe!.disputes.list({ charge: chargeId, limit: 10 })
+      const disputes = await client.disputes.list({ charge: chargeId, limit: 10 })
       if (
         !disputes.data.length ||
         disputes.has_more ||
@@ -147,7 +150,8 @@ async function syncSubscription(event: string, sub: string, customer: string) {
   if (!plan || current.pause_collection) state = 'suspended'
   else if (state === 'active') {
     const invoice = current.latest_invoice
-    if (!invoice || typeof invoice === 'string' || !(await paymentSettled(invoice))) state = 'unpaid'
+    if (!invoice || typeof invoice === 'string' || !(await paymentSettled(stripe!, invoice)))
+      state = 'unpaid'
   }
   const { data } = await db!
     .rpc('wp_sync_subscription', {
@@ -252,12 +256,9 @@ billing.post(['/checkout', '/portal'], async (req, res) => {
     ).id
     await db.from('wp_customers').insert({ customer_id: customer, user_id: user.id }).throwOnError()
   }
-  if (
-    (await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })).data.some(
-      (sub) => !['canceled', 'incomplete_expired'].includes(sub.status),
-    )
-  )
-    return res.sendStatus(409)
+  for await (const sub of stripe.subscriptions.list({ customer, status: 'all', limit: 100 })) {
+    if (!['canceled', 'incomplete_expired'].includes(sub.status)) return res.sendStatus(409)
+  }
   const existing = (await stripe.checkout.sessions.list({ customer, status: 'open', limit: 1 })).data[0]
   if (existing) {
     const lines = await stripe.checkout.sessions.listLineItems(existing.id, { limit: 2 })
