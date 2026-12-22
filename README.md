@@ -1,22 +1,75 @@
-# Watch Peak
+[![Watch Peak — Example episode heatmap. Season 3, episode 7 stands out at 9.8 out of 10.](docs/assets/watch-peak.svg)](https://www.watchpeak.app/?lang=en)
 
-Explore movie, series, anime and game ratings. Compare episodes in a heatmap, plot a season, run an audience poll or read community aggregates over REST and MCP. The interface supports French, English, Spanish, German, Italian and Brazilian Portuguese.
+<p align="center">
+  <strong>Watch Peak</strong> brings ratings for TV series, films, games and anime into one place.
+</p>
 
-[Hosted app](https://www.watchpeak.app) · [Self-hosting guide](docs/hosting.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+<p align="center">
+  <a href="https://www.watchpeak.app/?lang=en"><strong>Open Watch Peak ↗</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://www.watchpeak.app/titre/series-tt0903747?lang=en">Try a heatmap</a>
+  &nbsp; · &nbsp;
+  <a href="https://www.watchpeak.app/api?lang=en">API &amp; MCP</a>
+  &nbsp; · &nbsp;
+  <a href="#run-locally">Run locally</a>
+</p>
 
-## Local development
+## Explore the ratings
 
-Use Node.js 24. Copy the example configuration and run the development server.
+In the example above, each row is a season and each tile is an episode. **S3 E7** scores **9.8/10**. Switch to the line chart to see how the season built up to that peak, or open the list to find an episode by name.
+
+| Open a title | Try this |
+| --- | --- |
+| [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?lang=en&season=5) | Find the strongest three-episode run in the final season. |
+| [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692?lang=en) | Compare ratings and vote counts across sources. |
+| [Elden Ring](https://www.watchpeak.app/titre/game-1245620?lang=en) | Check what percentage of Steam reviews are positive. |
+| [Attack on Titan](https://www.watchpeak.app/titre/anime-16498?lang=en&axes=seasons) | Follow the first season’s 25 episodes down a single column. |
+
+Share a filtered chart as a link or image. To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/espace?lang=en). Poll votes stay separate from the public score.
+
+The interface supports English, French, Spanish, German, Italian and Brazilian Portuguese. [How ratings are calculated](https://www.watchpeak.app/methode?lang=en)
+
+## Run locally
+
+Use **Node.js 24** and npm. You can explore the catalogue without a Supabase or Stripe account.
 
 ```sh
+git clone https://github.com/elreco/watchpeak.git
+cd watchpeak
 cp .env.example .env
 npm ci
 npm run dev
 ```
 
-Open [the local app](http://127.0.0.1:8080). The catalogue uses a small fixture with episode numbers and no archived ratings. Provider access and coverage vary. Add your own credentials only for services you are authorised to use. Optional artwork is loaded from the providers at runtime.
+Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episode numbers. Ratings and artwork load from available providers. Missing ratings stay blank.
 
-For accounts and voting, apply the migrations in order to your own Supabase database and supply your project URL and publishable key. For production, set PUBLIC_URL, configure the authentication return URL, and use the Dockerfile or run the commands below after stopping the development server.
+<details>
+<summary><strong>Set up accounts, voting and deployment</strong></summary>
+
+1. Apply the [Supabase migrations](supabase/migrations) in filename order. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `PUBLIC_URL` in `.env`.
+2. Allow `/auth/callback` on your public origin in Supabase Auth. Keep server secrets out of Git and the `public/` directory.
+3. For Fly.io, copy [fly.example.toml](fly.example.toml) to `fly.toml` and set your app name and public URL. For other hosts, use the [Dockerfile](Dockerfile).
+
+Use only providers you’re authorised to access. To refresh local catalogue data, run `npm run refresh` and `npm run editorial`, then restart the server. The generated `server/*.local.json` files stay out of version control.
+
+Stripe is optional. Payments are off by default. See the [self-hosting guide in French](docs/hosting.md) for authentication, deployment and billing.
+
+</details>
+
+## Community data
+
+Find a title, then request its community ratings. The API returns Watch Peak averages and vote counts. Third-party scores stay on the website.
+
+```sh
+curl -fsS 'https://www.watchpeak.app/v1/titles?q=breaking'
+curl -fsS 'https://www.watchpeak.app/v1/ratings/series-tt0903747'
+```
+
+For an AI assistant, add `https://www.watchpeak.app/mcp` as a Streamable HTTP server. The tools `find_titles` and `community_ratings` cover the same two steps.
+
+## Contribute
+
+Read the [contribution guide](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md). You can test changes and preview the production build locally. Stop the development server first to free port 8080.
 
 ```sh
 npm test
@@ -24,12 +77,4 @@ npm run build
 npm start
 ```
 
-The service works without Stripe. Optional billing covers hosted features for members, creators and API clients. Payment collection is off by default. The dashboard, campaigns and REST/MCP endpoints use community data. Never commit your .env file, deployment secrets or account data.
-
-## Deployment files
-
-Copy `fly.example.toml` to `fly.toml` and configure your own app and public URL. Use `npm run refresh` and `npm run editorial` to generate local catalogue files in `server/*.local.json` if you have the required provider access. Restart the server to load them. These files and optional provider artwork stay out of version control. Files under `public/` are served to visitors, so keep secrets elsewhere.
-
-## Source and licence
-
-The source is available under [AGPL-3.0-only](LICENSE). See [notices](NOTICE.md) for branding and third-party rights. The official service is maintained separately from installations run by others. Contributions and issue reports are welcome.
+[AGPL-3.0-only](LICENSE) · [Brand, data and third-party notices](NOTICE.md)
