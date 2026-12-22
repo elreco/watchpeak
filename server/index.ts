@@ -1,0 +1,233 @@
+import { language, localURL, languages, localTitle } from '../shared/locale.ts'
+import express from 'express'
+import compression from 'compression'
+import { rateLimit } from 'express-rate-limit'
+import { createHash, timingSafeEqual } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { detail, search, selection } from './catalog.ts'
+import { billing, getHistory } from './billing.ts'
+import { community, config } from './community.ts'
+import { findPicks, mcp, votes } from './mcp.ts'
+import { siteCard, renderCard } from './share.ts'
+import { scope } from '../shared/share.ts'
+import { currentTitle, scoreDeadline } from '../shared/freshness.ts'
+import { hasTmdb, tmdb } from './episodes.ts'
+import { cached, optional } from './network.ts'
+import { htmlPage, resolvePage, redirectPath } from './html.ts'
+import { robots, guide, sitemap, isPublic } from './seo.ts'
+import { standing } from './directory.ts'
+import type { PageData } from '../shared/pages.ts'
+import { picks } from '../shared/picks.ts'
+import { mergeCommunity, validId } from '../shared/model.ts'
+
+const prod = process.argv.includes('--production')
+const app = express()
+app.disable('x-powered-by')
+if (process.env.FLY_APP_NAME) app.set('trust proxy', 1)
+app.use('/api/billing', billing)
+app.use(compression(), express.json({ limit: '32kb' }))
+app.use((_req, res, next) => {
+  if (/^\/(?:health|v1|mcp|ui(?!\/card\/))(?:\/|$)/.test(_req.path)) res.set('X-Robots-Tag', 'noindex')
+  if (/^\/ui\/(?:standing|title|start)(?:\/|$)/.test(_req.path)) res.set('Cache-Control', 'no-store')
+  if (_req.path === '/auth/callback') res.set('Cache-Control', 'private, no-store')
+  res.set('X-Content-Type-Options', 'nosniff')
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.set('X-Frame-Options', 'DENY')
+  if (prod)
+    res.set(
+      'Content-Security-Policy',
+      "default-src 'self'; " +
+        (config?.appleServiceId
+          ? "script-src 'self' https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/; "
+          : '') +
+        "connect-src 'self' https://*.supabase.co; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'",
+    )
+  next()
+})
+app.get('/health', (_req, res) => res.json({ ok: true }))
+app.use('/ui', rateLimit({ windowMs: 60000, limit: 100, standardHeaders: true, legacyHeaders: false }))
+app.get('/ui/start', (_req, res) => res.json({ config, selection: selection() }))
+app.get('/ui/title/:id', async (req, res) => {
+  const id = req.params.id
+  if (!validId.test(id)) return res.sendStatus(400)
+  const item = await detail(id)
+  if (!item) return res.sendStatus(503)
+  res.json(item)
+})
+app.get('/ui/standing/:id', async (req, res) => {
+  const id = req.params.id
+  if (!picks.some((p) => p.id === id)) return res.sendStatus(404)
+  res.json(await standing(id))
+})
+app.get('/ui/search', async (req, res) => {
+  const q = String(req.query.q ?? '').trim()
+  if (q.length < 2 || q.length > 100) return res.sendStatus(400)
+  res.json(await search(q))
+})
+app.get('/ui/votes/:id', async (req, res) => {
+  if (!validId.test(req.params.id)) return res.sendStatus(400)
+  res.set('Cache-Control', 'no-store').json(await community(req.params.id))
+})
+
+const cards = new Map<string, { until: number; image: Promise<Buffer> }>()
+app.get(
+  ['/ui/card/live/:id.png', '/ui/card/:id.png'],
+  rateLimit({ limit: 20, windowMs: 60000, legacyHeaders: false }),
+  async (req, res) => {
+    const id = req.params.id
+    if (typeof id !== 'string' || !validId.test(id)) return res.sendStatus(400)
+    const params = new URLSearchParams(req.originalUrl.split('?')[1])
+    const filter = scope(params)
+    const key =
+      id +
+      filter.query +
+      '|' +
+      language(params.get('lang')) +
+      '|' +
+      (params.get('format') === 'story' ? 'story' : 'landscape')
+    let item = cards.get(key)
+    if (!item || item.until <= Date.now()) {
+      if (cards.size >= 24) cards.delete(cards.keys().next().value!)
+      const image = Promise.all([detail(id), optional(community(id))]).then(([value, votes]) => {
+        if (!value) throw Error('Fiche indisponible')
+        const title = currentTitle(value, Date.now())
+        entry.until = Math.min(entry.until, scoreDeadline(title))
+        return renderCard(
+          localTitle(mergeCommunity(title, votes ?? []), language(params.get('lang'))),
+          params,
+        )
+      })
+      const entry = { until: Date.now() + 60000, image }
+      item = entry
+      cards.set(key, item)
+      image.catch(() => {
+        if (cards.get(key)?.image === image) cards.delete(key)
+      })
+    }
+    const png = await item.image
+    res.type('png').set('Cache-Control', 'no-store').set('CDN-Cache-Control', 'no-store').send(png)
+  },
+)
+
+const apiKey = process.env.WATCHPEAK_API_KEY
+const digest = (s: string) => createHash('sha256').update(s).digest()
+app.use(
+  ['/v1', '/mcp'],
+  rateLimit({ limit: 60, windowMs: 60000, standardHeaders: true, legacyHeaders: false }),
+  (req, res, next) => {
+    const origin = req.get('origin')
+    if (origin && origin !== req.protocol + '://' + req.get('host') && origin !== process.env.PUBLIC_URL)
+      return res.sendStatus(403)
+    if (apiKey && !timingSafeEqual(digest(req.get('Authorization') || ''), digest('Bearer ' + apiKey)))
+      return res.sendStatus(401)
+    next()
+  },
+)
+app.get('/v1/history/:id', getHistory)
+app.get('/v1/titles', (req, res) => res.json(findPicks(String(req.query.q ?? ''))))
+app.get('/v1/ratings/:id', async (req, res) => {
+  if (!validId.test(req.params.id)) return res.sendStatus(400)
+  res.json(await votes(req.params.id))
+})
+app.post('/mcp', mcp)
+app.all('/mcp', (_req, res) => res.set('Allow', 'POST').sendStatus(405))
+app.use(['/v1', '/ui'], (_req, res) => res.sendStatus(404))
+const origin = new URL(process.env.PUBLIC_URL || 'http://127.0.0.1:' + (process.env.PORT || 8080)).origin
+const files = {
+  '/robots.txt': robots(origin),
+  '/sitemap.xml': sitemap(origin),
+  '/llms.txt': guide(origin),
+}
+for (const [path, body] of Object.entries(files)) {
+  app.get(path, (_req, res) =>
+    res
+      .set('Cache-Control', 'public,max-age=600')
+      .type(path.endsWith('.xml') ? 'application/xml' : 'text/plain')
+      .send(body),
+  )
+}
+const covers = new Map<string, Buffer>()
+app.get('/brand/watch-peak.png', (req, res) => {
+  const locale = language(req.query.lang)
+  if (!covers.has(locale)) covers.set(locale, siteCard(locale))
+  res.set('Cache-Control', 'public,max-age=86400').type('png').send(covers.get(locale))
+})
+app.get('/index.html', (_req, res) => res.redirect(301, '/'))
+type Renderer = (page: PageData) => string
+let layout: () => Promise<{ template: string; render: Renderer }>
+if (prod) {
+  const template = await readFile('dist/index.html', 'utf-8')
+  const { render } = await import(new URL('../dist-ssr/ssr.js', import.meta.url).href)
+  layout = async () => ({ template, render })
+  app.use(
+    '/assets',
+    express.static('dist/assets', { immutable: true, maxAge: '1y', index: false, redirect: false }),
+  )
+  app.use(express.static('dist', { index: false, redirect: false }))
+} else {
+  const vite = await (
+    await import('vite')
+  ).createServer({ configLoader: 'native', server: { middlewareMode: true }, appType: 'custom' })
+  app.use(vite.middlewares)
+  layout = async () => ({
+    template: await vite.transformIndexHtml('/', await readFile('index.html', 'utf-8')),
+    render: (await vite.ssrLoadModule('/src/ssr.tsx')).render,
+  })
+}
+app.get(
+  '/titre/{*title}',
+  rateLimit({ limit: 80, windowMs: 60000, legacyHeaders: false }),
+  (_req, _res, next) => next(),
+)
+// Preserve links to the old TMDB catalogue only when the exact title can be mapped.
+app.get(
+  /^\/titles\/(tv|movie)\/([1-9]\d{0,8})(?:\/([a-z0-9-]{1,120}))?\/?$/i,
+  rateLimit({ limit: 35, windowMs: 60000, legacyHeaders: false }),
+  async (req, res, next) => {
+    const type = req.params[0].toLowerCase()
+    if (req.params[2] === 'review') return next()
+    if (!hasTmdb) return res.set('Retry-After', '120').sendStatus(503)
+    const key = type + '/' + req.params[1]
+    try {
+      const imdb = await cached(
+        'old:' + key,
+        86400000,
+        async () => (await tmdb(key + '/external_ids')).imdb_id,
+      )
+      if (typeof imdb !== 'string' || !/^tt\d{7,10}$/.test(imdb)) return next()
+      return res.redirect(301, '/titre/' + (type === 'tv' ? 'series-' : 'movie-') + imdb)
+    } catch (e) {
+      if (e instanceof Error && e.message.endsWith('HTTP 404')) return next()
+      return res.set('Retry-After', '120').sendStatus(503)
+    }
+  },
+)
+app.get('/{*path}', async (req, res) => {
+  const path = req.path
+  const redirect = redirectPath(path)
+  if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(path.length))
+  const { template, render } = await layout()
+  const page = await resolvePage(path, origin, new URLSearchParams(req.originalUrl.split('?')[1]))
+  res.set('Content-Language', languages[page.locale ?? 'fr'].tag)
+  if (!isPublic(page))
+    res.set({
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': 'private, no-store',
+      'Referrer-Policy': 'no-referrer',
+    })
+  else res.set('Cache-Control', 'public,max-age=0,must-revalidate')
+  if (page.status === 503) res.set('Retry-After', '120')
+  const markup = path === '/design-system' ? '' : render(page)
+  res
+    .status(page.status)
+    .type('html')
+    .send(htmlPage(template, page, markup))
+})
+app.use(((err, req, res, next) => {
+  if (res.headersSent) return next(err)
+  res.status(err.status === 400 ? 400 : 503).json({ error: 'Service indisponible' })
+}) as express.ErrorRequestHandler)
+const port = Number(process.env.PORT ?? 8080)
+app.listen(port, prod ? '0.0.0.0' : '127.0.0.1', () =>
+  console.log('Watch Peak http://127.0.0.1:' + port),
+)

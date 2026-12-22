@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 36" fill="#b3a2ff">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      path { animation: rise 1.45s cubic-bezier(.4,0,.2,1) infinite }
+      path + path { animation-delay: .14s }
+    }
+    @keyframes rise {
+      0%,64%,100% { transform:translateY(0);opacity:1 }
+      16% { transform:translateY(4px);opacity:.48 }
+      38% { transform:translateY(-4px);opacity:1 }
+      54% { transform:translateY(1px) }
+    }
+  </style>
+  <path d="M1 30 13 9l4.8 8.4L10.6 30Z"/>
+  <path d="M14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z"/>
+</svg>

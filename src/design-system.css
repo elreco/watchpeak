@@ -1,0 +1,54 @@
+.library,
+.library section {
+  display: grid;
+  gap: var(--s5);
+  grid-template-columns: minmax(0, 1fr);
+}
+.library .panel p {
+  font-size: var(--small);
+}
+.specimens,
+.sampleHeat {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  flex-wrap: wrap;
+}
+.swatches,
+.fieldSamples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: var(--s5);
+  align-items: start;
+}
+.swatches {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.swatches i {
+  display: block;
+  width: 100%;
+  height: 62px;
+  border-radius: var(--r-sm);
+  border: 1px solid #ffffff15;
+  margin-bottom: 10px;
+}
+.swatches b {
+  display: block;
+  font-size: var(--small);
+}
+.sampleHeat {
+  gap: 6px;
+}
+.sampleHeat b {
+  width: 53px;
+  display: grid;
+  place-items: center;
+}
+.library .wrap {
+  width: 100%;
+}
+@media (max-width: 740px) {
+  .swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

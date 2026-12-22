@@ -1,0 +1,36 @@
+import { useLocale } from '../Locale.tsx'
+import logos from '../../shared/logos.json'
+const marks: Record<string, { path: string; fill: string }> = logos
+const ink: Record<string, string> = {
+  Steam: '#e2efff',
+  TMDB: '#66dbea',
+  Trakt: '#ff5059',
+  IGDB: '#ba9bf4',
+}
+export function Source({ name }: { name: string }) {
+  const { tr } = useLocale()
+  const key = name.split(' ')[0] === 'IGDB' ? 'IGDB' : name
+  const icon = marks[key]
+  if (name === 'TVmaze' || name === 'RAWG') return <span className="source">{name}</span>
+  if (!Object.hasOwn(marks, key) && name !== 'Watch Peak') return <>{tr(name)}</>
+  return (
+    <span data-source={name} className="source">
+      {name === 'Watch Peak' ? (
+        <img width="20" height="17" src="/brand/mark.svg" alt="" />
+      ) : (
+        icon && (
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill={ink[key] ?? icon.fill}
+          >
+            <path d={icon.path} />
+          </svg>
+        )
+      )}
+      {name === 'IMDb' ? <span className="sr-only">IMDb</span> : tr(name)}
+    </span>
+  )
+}

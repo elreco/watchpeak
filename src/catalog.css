@@ -1,0 +1,336 @@
+.page {
+  padding-top: clamp(38px, 5vw, 68px);
+}
+.page h1 + p {
+  margin: 12px 0 var(--s8);
+  max-width: 72ch;
+}
+.page > .catalogTools {
+  margin-bottom: var(--s6);
+}
+.page > .notice {
+  margin-bottom: var(--s5);
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s8) var(--s5);
+}
+.shelf.games {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.games .artwork {
+  aspect-ratio: 2.14;
+}
+.shelf a {
+  text-align: left;
+  align-self: start;
+  border-radius: var(--r-md);
+  transition: color var(--fast);
+}
+.shelf a:hover {
+  color: var(--primary-hover);
+}
+.shelf a:hover img {
+  transform: scale(1.055);
+}
+.shelf b {
+  display: block;
+  margin: 13px 0 4px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.shelf small {
+  font-size: var(--small);
+}
+.ranking.panel {
+  padding: 6px;
+}
+.ranking a,
+.results a {
+  padding: 12px;
+  border-radius: var(--r-sm);
+}
+.ranking a + a {
+  border-top: 1px solid var(--stroke);
+}
+.ranking .artwork,
+.results .artwork {
+  width: 42px;
+  border-radius: var(--r-xs);
+  flex: none;
+}
+.ranking em {
+  width: 36px;
+  font-size: 1.35rem;
+}
+.ranking small,
+.results small {
+  display: block;
+  margin-top: 4px;
+}
+.ranking strong {
+  font-size: 1.3rem;
+  color: var(--success);
+}
+.ranking svg,
+.results a > svg {
+  color: var(--quiet);
+}
+.results {
+  height: min(446px, 48dvh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.results > small {
+  margin: 0 8px 6px;
+}
+.results a {
+  padding: 8px;
+}
+.results a .artwork {
+  width: 35px;
+}
+.results a > svg {
+  margin-left: auto;
+}
+.results > .emptyState {
+  min-height: 90%;
+  align-content: center;
+}
+.moreTitles {
+  margin-top: var(--s5);
+  text-align: center;
+}
+form,
+.menu {
+  display: grid;
+  gap: var(--s5);
+}
+.menu {
+  gap: 4px;
+  margin-top: var(--s6);
+}
+.menu .button {
+  justify-content: flex-start;
+}
+.dialogBody form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sourceList:not(:empty) {
+  border-block: 1px solid var(--stroke);
+}
+.sourceInfo + .sourceInfo {
+  border-top: 1px solid var(--stroke);
+}
+.dialogBody p.sourceInfo {
+  display: flex;
+  margin: 0;
+  padding: 12px 0;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.sourceInfo b {
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sourceInfo > :last-child {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sourceInfo small {
+  display: block;
+  color: var(--quiet);
+  font-size: var(--caption);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+}
+.numbers button {
+  border-radius: var(--r-sm);
+  background: var(--secondary);
+  height: 44px;
+  font-weight: 680;
+}
+.numbers button:hover {
+  background: var(--secondary-hover);
+}
+.numbers button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.episodeDetail {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.episodeDetail .artwork {
+  width: 40%;
+  aspect-ratio: 16/10;
+  flex: none;
+}
+.episodeDetail > div {
+  flex: 1;
+}
+.episodeDetail p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.episodeDetail b {
+  color: var(--text);
+}
+.docs {
+  max-width: 760px;
+}
+.docs h2 {
+  margin: 40px 0 14px;
+}
+.docs code {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  padding: 18px;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-sm);
+  margin: 16px 0;
+}
+.docs a {
+  text-decoration: none;
+}
+.docs a:hover code {
+  border-color: var(--edge);
+}
+@media (max-width: 1050px) {
+  .shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+  .shelf.games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+  .ranking a {
+    gap: 10px;
+    padding: 10px 6px;
+  }
+  .ranking a em {
+    font-size: 1rem;
+    width: 24px;
+    flex: none;
+  }
+  .ranking a svg {
+    display: none;
+  }
+  .ranking strong {
+    font-size: 1.1rem;
+  }
+  .ranking small {
+    font-size: var(--micro);
+  }
+  .numbers {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (max-width: 530px) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shelf.games {
+    grid-template-columns: 1fr;
+  }
+  .shelf b {
+    font-size: var(--label);
+    margin: 10px 0 2px;
+  }
+  .shelf small {
+    font-size: var(--caption);
+  }
+}
+
+.standingsInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  min-height: 24px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.standingsInfo .loader {
+  font-size: var(--caption);
+}
+.ranking small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+@media (max-width: 540px) {
+  .catalogTools .choice,
+  .catalogTools .choiceTrigger {
+    width: 100%;
+  }
+  .catalogTools .filters {
+    max-width: 100%;
+  }
+  .ranking a {
+    gap: 9px;
+    padding: 10px 6px;
+  }
+  .ranking em {
+    width: 24px;
+  }
+}
+
+.shelf a,
+.ranking a,
+.results a {
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.catalogFilter a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-size: var(--small);
+  font-weight: 620;
+  min-height: var(--control-sm);
+  border-radius: var(--r-xs);
+  border: 1px solid var(--stroke);
+  color: var(--muted);
+  padding-inline: 16px;
+}
+.catalogFilter a:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+.catalogFilter a[aria-current='page'] {
+  background: var(--text);
+  color: var(--canvas);
+}
+.collectionNote {
+  margin-top: 32px;
+  font-size: var(--small);
+}
+@media (max-width: 540px) {
+  .catalogFilter a {
+    padding-inline: clamp(7px, 2.4vw, 14px);
+    font-size: var(--caption);
+  }
+}

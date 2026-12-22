@@ -1,0 +1,211 @@
+.loader {
+  display: inline-flex;
+  font-size: var(--small);
+  color: var(--muted);
+  font-weight: 550;
+}
+.loader img {
+  display: block;
+  flex: none;
+}
+.emptyState {
+  text-align: center;
+  padding: clamp(34px, 6vw, 80px) 20px;
+  display: grid;
+  justify-items: center;
+  gap: var(--s5);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.emptyState h3 {
+  color: var(--text);
+  font-size: var(--heading);
+}
+.emptyState p {
+  max-width: 42ch;
+  margin: var(--s2) auto 0;
+  font-size: var(--label);
+  text-wrap: pretty;
+}
+.emptyState.compact {
+  gap: var(--s3);
+  padding: var(--s6) 0;
+}
+.emptyState.compact h3 {
+  font-size: 1.15rem;
+}
+.emptyState.compact p {
+  font-size: var(--small);
+}
+.emptyState .actions {
+  justify-content: center;
+}
+.emptyArt {
+  width: 148px;
+  position: relative;
+  color: var(--primary-hover);
+  background: radial-gradient(closest-side, var(--tint), transparent);
+}
+.compact .emptyArt {
+  width: 110px;
+}
+[data-kind='sent'] .emptyArt {
+  color: var(--success);
+}
+.emptyArt svg:first-child {
+  width: 100%;
+  display: block;
+}
+.emptyArt svg.lucide {
+  position: absolute;
+  width: 18%;
+  height: auto;
+  left: 41%;
+  top: 30%;
+}
+.skeleton,
+.artwork {
+  background: var(--raised);
+  border-radius: var(--r-xs);
+  display: block;
+  overflow: hidden;
+  position: relative;
+}
+.skeleton:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 10%, #ffffff0d 50%, transparent 90%);
+  animation: glint 1.65s ease-in-out 0.18s infinite;
+}
+@keyframes glint {
+  to {
+    transform: translateX(100%);
+  }
+}
+.artwork {
+  aspect-ratio: 2/3;
+  width: 100%;
+  border-radius: var(--r-md);
+  isolation: isolate;
+}
+.artwork:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+  z-index: 1;
+  pointer-events: none;
+}
+.artwork.missing {
+  display: grid;
+  place-items: center;
+  color: var(--quiet);
+}
+.artwork img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition:
+    opacity var(--normal),
+    transform 0.42s var(--ease);
+}
+.artwork.skeleton img {
+  position: relative;
+  z-index: 1;
+}
+.bars {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  width: 100%;
+}
+.bars i {
+  height: 13px;
+  width: 84%;
+}
+.bars i + i {
+  height: 10px;
+  width: 52%;
+}
+.collectionLoading > .loader {
+  margin-bottom: var(--s4);
+}
+.ghostRows > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 10px 0;
+}
+.ghostRows .artwork {
+  width: 42px;
+  border-radius: var(--r-xs);
+  flex: none;
+}
+.ghostRows .bars {
+  max-width: 235px;
+  margin: 0;
+}
+.ghostHero {
+  min-height: var(--hero-height);
+  display: flex;
+  gap: var(--s8);
+  align-items: center;
+}
+.ghostHero > div:last-child {
+  width: min(360px, 100%);
+}
+.ghostHero .loader {
+  margin: var(--s3) 0;
+}
+.ghostTitle {
+  height: 48px;
+  width: 90%;
+}
+.ghostHero .actions i {
+  width: 31%;
+  height: var(--control);
+}
+.ghostHero .actions i:last-child {
+  width: var(--control);
+}
+.ghostPoster {
+  width: 100%;
+  aspect-ratio: 2/3;
+  border-radius: var(--r-md);
+}
+.titleLoading .tools i {
+  height: 26px;
+  width: 32%;
+}
+.ghostHeat,
+.ghostStats {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--s8);
+}
+.ghostHeat {
+  grid-template-columns: repeat(16, 1fr);
+}
+.ghostHeat i {
+  height: 40px;
+}
+.ghostStats {
+  gap: var(--s6);
+}
+.ghostStats i {
+  height: 24px;
+}
+@media (max-width: 920px) {
+  .ghostPoster {
+    height: 52px;
+    aspect-ratio: auto;
+  }
+  .ghostHeat {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}

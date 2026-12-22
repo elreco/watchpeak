@@ -1,0 +1,29 @@
+import type { Title } from './model.ts'
+
+// Separate live exports from older URLs that browsers may have cached for hours.
+export const cardPath = (id: string) => '/ui/card/live/' + id + '.png'
+
+export function scope(query: URLSearchParams, title?: Title) {
+  const season = Number(query.get('season'))
+  const source = query.get('source') || ''
+  const x = query.get('axes')
+  const axes = (x === 'seasons' || x === 'episodes') && (!title || title.episodes.length) ? x : undefined
+  const params = new URLSearchParams()
+  const validSeason =
+    Number.isInteger(season) &&
+    season > 0 &&
+    season <= 9999 &&
+    (!title || title.episodes.some((p) => p.s === season))
+  const validSource =
+    /^[\p{L}0-9 .-]{1,32}$/u.test(source) &&
+    (!title || title.episodes.some((p) => Object.hasOwn(p.scores, source)))
+  if (validSeason) params.set('season', String(season))
+  if (validSource) params.set('source', source)
+  if (axes) params.set('axes', axes)
+  return {
+    axes,
+    season: validSeason ? season : undefined,
+    source: validSource ? source : undefined,
+    query: params.size ? '?' + params : '',
+  }
+}

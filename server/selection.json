@@ -1,0 +1,387 @@
+[
+  {
+    "kind": "series",
+    "id": "series-tt0903747",
+    "name": "Breaking Bad",
+    "year": "2008",
+    "poster": "https://images.metahub.space/poster/small/tt0903747/img",
+    "genres": [],
+    "episodes": [
+      {
+        "s": 1,
+        "e": 1,
+        "name": "S1 E1",
+        "scores": {}
+      },
+      {
+        "s": 1,
+        "e": 2,
+        "name": "S1 E2",
+        "scores": {}
+      },
+      {
+        "s": 1,
+        "e": 3,
+        "name": "S1 E3",
+        "scores": {}
+      },
+      {
+        "s": 1,
+        "e": 4,
+        "name": "S1 E4",
+        "scores": {}
+      },
+      {
+        "s": 1,
+        "e": 5,
+        "name": "S1 E5",
+        "scores": {}
+      },
+      {
+        "s": 1,
+        "e": 6,
+        "name": "S1 E6",
+        "scores": {}
+      },
+      {
+        "s": 1,
+        "e": 7,
+        "name": "S1 E7",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 1,
+        "name": "S2 E1",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 2,
+        "name": "S2 E2",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 3,
+        "name": "S2 E3",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 4,
+        "name": "S2 E4",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 5,
+        "name": "S2 E5",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 6,
+        "name": "S2 E6",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 7,
+        "name": "S2 E7",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 8,
+        "name": "S2 E8",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 9,
+        "name": "S2 E9",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 10,
+        "name": "S2 E10",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 11,
+        "name": "S2 E11",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 12,
+        "name": "S2 E12",
+        "scores": {}
+      },
+      {
+        "s": 2,
+        "e": 13,
+        "name": "S2 E13",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 1,
+        "name": "S3 E1",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 2,
+        "name": "S3 E2",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 3,
+        "name": "S3 E3",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 4,
+        "name": "S3 E4",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 5,
+        "name": "S3 E5",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 6,
+        "name": "S3 E6",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 7,
+        "name": "S3 E7",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 8,
+        "name": "S3 E8",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 9,
+        "name": "S3 E9",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 10,
+        "name": "S3 E10",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 11,
+        "name": "S3 E11",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 12,
+        "name": "S3 E12",
+        "scores": {}
+      },
+      {
+        "s": 3,
+        "e": 13,
+        "name": "S3 E13",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 1,
+        "name": "S4 E1",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 2,
+        "name": "S4 E2",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 3,
+        "name": "S4 E3",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 4,
+        "name": "S4 E4",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 5,
+        "name": "S4 E5",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 6,
+        "name": "S4 E6",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 7,
+        "name": "S4 E7",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 8,
+        "name": "S4 E8",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 9,
+        "name": "S4 E9",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 10,
+        "name": "S4 E10",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 11,
+        "name": "S4 E11",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 12,
+        "name": "S4 E12",
+        "scores": {}
+      },
+      {
+        "s": 4,
+        "e": 13,
+        "name": "S4 E13",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 1,
+        "name": "S5 E1",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 2,
+        "name": "S5 E2",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 3,
+        "name": "S5 E3",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 4,
+        "name": "S5 E4",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 5,
+        "name": "S5 E5",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 6,
+        "name": "S5 E6",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 7,
+        "name": "S5 E7",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 8,
+        "name": "S5 E8",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 9,
+        "name": "S5 E9",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 10,
+        "name": "S5 E10",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 11,
+        "name": "S5 E11",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 12,
+        "name": "S5 E12",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 13,
+        "name": "S5 E13",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 14,
+        "name": "S5 E14",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 15,
+        "name": "S5 E15",
+        "scores": {}
+      },
+      {
+        "s": 5,
+        "e": 16,
+        "name": "S5 E16",
+        "scores": {}
+      }
+    ],
+    "ratings": [],
+    "cached": true,
+    "fetchedAt": "2000-01-01T00:00:00.000Z"
+  }
+]

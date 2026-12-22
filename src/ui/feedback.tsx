@@ -1,0 +1,169 @@
+import { useLocale } from '../Locale.tsx'
+import { useState, type ReactNode } from 'react'
+import {
+  Bookmark,
+  Search,
+  ImageOff,
+  CloudOff,
+  Star,
+  MailCheck,
+  ChartNoAxesColumn,
+  Film,
+} from 'lucide-react'
+import { Loader } from './components.tsx'
+
+const symbols = {
+  saved: Bookmark,
+  search: Search,
+  offline: CloudOff,
+  votes: Star,
+  sent: MailCheck,
+  rank: ChartNoAxesColumn,
+  film: Film,
+}
+export function EmptyState({
+  kind,
+  title,
+  children,
+  actions,
+  compact = false,
+}: {
+  kind: keyof typeof symbols
+  title: string
+  children: ReactNode
+  actions?: ReactNode
+  compact?: boolean
+}) {
+  const Icon = symbols[kind]
+  return (
+    <div className={'emptyState' + (compact ? ' compact' : '')} data-kind={kind}>
+      <div className="emptyArt" aria-hidden="true">
+        <svg viewBox="0 0 160 108" fill="none">
+          <g stroke="var(--edge)" fill="var(--raised)">
+            <rect x="34" y="24" width="48" height="66" rx="8" transform="rotate(-17 58 57)" />
+            <rect x="78" y="24" width="48" height="66" rx="8" transform="rotate(17 102 57)" />
+            <rect x="52" y="15" rx="9" width="56" height="76" fill="var(--secondary)" />
+          </g>
+          <path stroke="var(--quiet)" strokeWidth="2" strokeLinecap="round" d="M66 77h28" />
+          <path
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="1.8"
+            d="M25 14v10m-5-5h10M140 69v8m-4-4h8M119 10l-2 5m7 5 5-2M20 78l-4 3"
+          />
+        </svg>
+        <Icon />
+      </div>
+      <div role={kind === 'offline' ? 'alert' : 'status'}>
+        <h3>{title}</h3>
+        <p>{children}</p>
+      </div>
+      {actions && <div className="actions">{actions}</div>}
+    </div>
+  )
+}
+
+export function Artwork({ src, priority = false }: { src?: string; priority?: boolean }) {
+  const [result, setResult] = useState<{ src: string; ok: boolean }>()
+  const done = !!src && result?.src === src
+  if (!src || (done && !result?.ok))
+    return (
+      <span className="artwork missing" aria-hidden="true">
+        <ImageOff />
+      </span>
+    )
+  return (
+    <span className={'artwork' + (done ? '' : ' skeleton')} aria-hidden="true">
+      <img
+        key={src}
+        ref={(node) => {
+          if (node?.complete && !done) setResult({ src, ok: node.naturalWidth > 0 })
+        }}
+        src={src}
+        alt=""
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        onLoad={() => setResult({ src, ok: true })}
+        onError={() => setResult({ src, ok: false })}
+      />
+    </span>
+  )
+}
+
+function Bars() {
+  return (
+    <span className="bars">
+      <i className="skeleton" />
+      <i className="skeleton" />
+    </span>
+  )
+}
+export function CollectionLoading({
+  rows = false,
+  search = false,
+  games = false,
+}: {
+  rows?: boolean
+  search?: boolean
+  games?: boolean
+}) {
+  const { tr } = useLocale()
+
+  return (
+    <div className="collectionLoading">
+      <Loader
+        label={
+          search
+            ? tr('Recherche en cours…')
+            : rows
+              ? tr('Chargement du classement…')
+              : tr('Chargement des titres…')
+        }
+      />
+      <div
+        aria-busy="true"
+        aria-hidden="true"
+        className={rows ? 'ghostRows' : 'shelf' + (games ? ' games' : '')}
+      >
+        {Array.from({ length: rows ? 4 : games ? 3 : 6 }, (_, i) => (
+          <div key={i}>
+            <span className="skeleton artwork" />
+            <Bars />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+export function TitleLoading({ series = true }: { series?: boolean }) {
+  const { tr } = useLocale()
+
+  return (
+    <div className="wrap titlePage titleLoading">
+      <div className="skeleton ghostPoster rail" />
+      <div className="panel ghostHero">
+        <div>
+          <div className="skeleton ghostTitle" />
+          <Bars />
+          <Loader label={tr('Chargement des notes…')} />
+          <div className="actions" aria-hidden="true">
+            <i className="skeleton" />
+            <i className="skeleton" />
+            <i className="skeleton" />
+          </div>
+        </div>
+      </div>
+      <div className="panel" aria-busy="true" aria-hidden="true">
+        <div className="tools">
+          <i className="skeleton" />
+          <i className="skeleton" />
+        </div>
+        <div className={series ? 'ghostHeat' : 'ghostStats'}>
+          {Array.from({ length: series ? 80 : 3 }, (_, i) => (
+            <i className="skeleton" key={i} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

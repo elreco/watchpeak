@@ -1,0 +1,11 @@
+# Watch Peak
+
+Copyright 2026 elreco and contributors. The original source code is licensed under AGPL-3.0-only. See [LICENSE](LICENSE). Keep this notice and identify modifications. The hosted service provides a source link in the footer. When deploying a modified version, make its corresponding source and build instructions available to its users and point the footer at that version.
+
+## Assets and data
+
+- The Watch Peak name and mark identify the official service. This release grants no right to present a fork as the official service. Use your own identity for public forks.
+- The Figtree fonts and web subset are distributed under the [SIL Open Font License](public/brand/OFL.txt). Country flags use [flag-icons](public/flags/LICENSE.txt).
+- Provider marks in shared/logos.json come from [Simple Icons](https://github.com/simple-icons/simple-icons). Individual marks and the Apple and Google sign-in assets remain subject to their respective owners’ brand guidelines. [Lucide](https://lucide.dev/license) supplies interface icons.
+- The project includes integrations and a small set of title identifiers. Runtime posters, artwork, episode data, platform ratings and user data are outside the code licence. Provide attribution, review each provider’s terms before use, and obtain any commercial permissions needed. [TVmaze](https://www.tvmaze.com/api#licensing) provides metadata under CC BY-SA. [TMDB](https://developer.themoviedb.org/docs/faq) has separate commercial terms. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- No payment credentials, hosted database contents, vote exports or private deployment history are required to run this project.

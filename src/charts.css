@@ -1,0 +1,992 @@
+.chart,
+.comparisons,
+.best {
+  font-variant-numeric: tabular-nums;
+}
+.chart .tools {
+  margin-bottom: var(--s6);
+}
+.unratedHint {
+  margin-bottom: var(--s4);
+  font-size: var(--small);
+}
+.chart .actions {
+  margin-left: auto;
+}
+.scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: -5px;
+  padding: 5px;
+}
+.heat {
+  --cell-h: clamp(34px, 3vw, 43px);
+  display: grid;
+  grid-template-columns: 40px repeat(var(--n), minmax(0, 1fr)) 54px;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.heat > span,
+.season strong,
+.seasonLabel {
+  color: var(--muted);
+  font-size: var(--caption);
+  font-weight: 600;
+}
+.heat > span {
+  padding-bottom: 4px;
+  color: var(--quiet);
+}
+.season {
+  display: contents;
+}
+.season strong {
+  text-align: left;
+  color: var(--text);
+  font-size: var(--small);
+}
+.season b {
+  font-size: var(--label);
+  font-weight: 710;
+}
+.season b.avg {
+  padding-left: 6px;
+}
+.tile,
+.blank {
+  border-radius: var(--r-xs);
+  width: 100%;
+  height: var(--cell-h, 40px);
+  font-size: var(--label);
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.tile {
+  border: 1px solid #ffffff0f;
+}
+.blank {
+  background: #ffffff04;
+  border: 1px solid #ffffff06;
+}
+.tile[data-empty='true'] {
+  border: 1px dashed var(--edge);
+}
+.tile:hover,
+.tile:focus-visible {
+  position: relative;
+  z-index: 1;
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 2px var(--text),
+    0 6px 12px #0005;
+}
+.tile:active {
+  transform: scale(0.97);
+}
+.transposed {
+  grid-template-columns: 34px repeat(var(--n), minmax(0, 1fr));
+  gap: 5px;
+  --cell-h: 38px;
+}
+.transposed strong {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  font-size: var(--caption);
+  color: var(--muted);
+}
+.transposed .season:last-child > * {
+  padding-block: 6px;
+}
+.seasonBlocks {
+  max-height: 70vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.seasonLabel {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.seasonBlocks > div + div {
+  margin-top: 24px;
+}
+.singleHeat {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(55px, 1fr));
+  text-align: center;
+  gap: 12px 6px;
+}
+.singleHeat small {
+  display: block;
+  margin-bottom: 5px;
+}
+.legendRow,
+.legend,
+.legend span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.legendRow,
+.chart > .legend {
+  margin-top: var(--s5);
+}
+.legendRow {
+  gap: var(--s3);
+  justify-content: space-between;
+}
+.legend {
+  gap: 8px 17px;
+  font-size: var(--caption);
+  font-weight: 520;
+  color: var(--muted);
+}
+.legend span {
+  gap: 7px;
+  white-space: nowrap;
+}
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.chartTip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+  transform: translate(-50%, -100%);
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  width: max-content;
+  max-width: 224px;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.chartTip[data-below='true'] {
+  transform: translateX(-50%);
+}
+.chartTip small {
+  color: var(--muted);
+}
+.chartTip b {
+  font-size: var(--label);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.chartTip span {
+  font-size: var(--micro);
+  color: var(--muted);
+}
+.curve {
+  position: relative;
+  height: 222px;
+  margin: 18px 22px 46px 36px;
+}
+.curve > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.line {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed var(--edge);
+}
+.line span,
+.axis {
+  position: absolute;
+  font-size: var(--caption);
+  color: var(--muted);
+}
+.line span {
+  left: -32px;
+  transform: translateY(-50%);
+}
+.axis {
+  bottom: -34px;
+  transform: translateX(-50%);
+}
+.point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+.point:after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.point:hover,
+.point:focus-visible {
+  box-shadow: 0 0 0 2px var(--text);
+  z-index: 2;
+}
+.best h2,
+.also h2 {
+  margin-bottom: var(--s5);
+}
+.best h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.best h2 svg {
+  color: var(--primary);
+  width: 22px;
+  height: 22px;
+}
+.leaders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.epList {
+  max-height: 530px;
+  overflow: auto;
+  padding-right: 6px;
+}
+.epList .ep + .ep {
+  border-top: 1px solid var(--stroke);
+}
+.epList .ep {
+  padding: 10px;
+}
+.ep,
+.ranking a,
+.results a {
+  display: flex;
+  width: 100%;
+  gap: var(--s4);
+  text-align: left;
+  align-items: center;
+}
+.leaders .ep {
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  padding: 14px;
+  gap: 14px;
+}
+.leaders .ep:hover,
+.ep:hover,
+.results a:hover,
+.ranking a:hover,
+.compare:hover {
+  background: var(--raised);
+}
+.leaders .ep:hover {
+  border-color: var(--edge);
+}
+.ep em,
+.ranking em {
+  color: var(--quiet);
+  font-size: 1.13rem;
+  min-width: 16px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 700;
+}
+.ep strong,
+.ranking strong {
+  margin-left: auto;
+  font-size: 1.16rem;
+  letter-spacing: -0.04em;
+}
+.ep .artwork {
+  width: clamp(66px, 6.6vw, 102px);
+  aspect-ratio: 1.65;
+  flex: none;
+  border-radius: var(--r-xs);
+}
+.ep b,
+.ranking b,
+.results b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ep span,
+.ranking span,
+.results span {
+  min-width: 0;
+}
+.ep small {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.ep:focus-visible,
+.ranking a:focus-visible,
+.results a:focus-visible {
+  outline-offset: -3px;
+}
+.comparisons .tools {
+  margin-bottom: var(--s4);
+}
+.compare {
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  grid-template-columns: minmax(124px, 15%) minmax(0, 1fr) auto 18px;
+  font-size: var(--label);
+  text-decoration: none;
+  color: var(--text);
+  padding: 17px 8px;
+  font-weight: 620;
+  border-radius: var(--r-xs);
+}
+.compare svg {
+  width: 15px;
+  color: var(--quiet);
+}
+.compare b {
+  text-align: right;
+  min-width: 72px;
+}
+.track {
+  height: 9px;
+  overflow: hidden;
+  background: var(--stroke);
+  border-radius: 8px;
+}
+.track div {
+  height: 100%;
+  border-radius: inherit;
+}
+.comparisons p {
+  font-size: var(--small);
+  margin-top: 10px;
+}
+@media (min-width: 921px) and (max-width: 1100px) {
+  .leaders .ep {
+    gap: 9px;
+    padding: 12px;
+  }
+  .legendRow small {
+    display: none;
+  }
+}
+@media (max-width: 920px) {
+  .chart .actions {
+    margin-left: 0;
+  }
+  .leaders {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .leaders .ep {
+    padding: 12px;
+  }
+  .ep .artwork {
+    width: 92px;
+  }
+  .chart .tools {
+    margin-bottom: var(--s4);
+  }
+  .chart .actions {
+    width: 100%;
+  }
+  .chart .choice:last-of-type {
+    margin-left: auto;
+  }
+}
+@media (max-width: 740px) {
+  .legend {
+    gap: 8px 12px;
+    font-size: var(--micro);
+  }
+  .legend span {
+    gap: 5px;
+  }
+  .legend i {
+    width: 10px;
+    height: 10px;
+  }
+  .tile {
+    font-size: var(--small);
+  }
+  .chart .switch button {
+    padding-inline: 10px;
+  }
+  .chart .switch button span {
+    display: none;
+  }
+  .chart .switch svg {
+    width: 17px;
+    height: 17px;
+  }
+  .compare {
+    gap: 10px;
+    grid-template-columns: 100px minmax(0, 1fr) auto 15px;
+    padding-inline: 0;
+    font-size: var(--small);
+  }
+  .compare b {
+    min-width: 52px;
+  }
+  .compare:has(small) {
+    grid-template-columns: 1fr auto 16px;
+    row-gap: 5px;
+  }
+  .compare small {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .singleHeat {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  .ep,
+  .leaders .ep {
+    gap: 10px;
+  }
+  .ep .artwork {
+    width: 66px;
+  }
+  .ep b {
+    font-size: var(--label);
+  }
+  .switch button {
+    font-size: var(--caption);
+  }
+}
+@media (max-width: 540px) {
+  .chart .actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .chart .choice:first-of-type:not(:last-of-type) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .chart .choice,
+  .chart .choice .choiceTrigger {
+    width: 100%;
+  }
+  .chart .choice .choiceTrigger {
+    font-size: var(--caption);
+    padding-left: 8px;
+    padding-right: 22px;
+  }
+  .chart .choice svg {
+    right: 6px;
+  }
+  .chart .switch button {
+    padding-inline: 8px;
+  }
+  .chart .switch {
+    gap: 1px;
+  }
+}
+@media (max-width: 395px) {
+  .chart.panel {
+    padding-inline: 12px;
+  }
+  .chart .switch button {
+    padding-inline: 6px;
+  }
+  .chart .actions {
+    gap: 4px;
+  }
+  .transposed {
+    gap: 4px;
+  }
+  .chart .choice .choiceTrigger {
+    font-size: var(--micro);
+  }
+  .leaders .ep {
+    gap: 8px;
+  }
+  .ep .artwork {
+    width: 54px;
+  }
+}
+@media (max-width: 360px) {
+  .chart .actions {
+    grid-template-columns: 1fr auto;
+  }
+  .chart .switch button {
+    flex: 1;
+  }
+  .chart .choice:last-of-type {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .chart .choice:first-of-type:not(:last-of-type) {
+    grid-row: 3;
+  }
+}
+.chartStart {
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+.chart .tools {
+  margin-bottom: 18px;
+}
+.chart .tools .actions {
+  gap: 7px;
+}
+.chart .switch button {
+  padding-inline: 10px;
+}
+.chart .choiceTrigger {
+  font-size: var(--caption);
+}
+.legendRow .legend {
+  width: 100%;
+  justify-content: space-between;
+}
+.indicators {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  margin: 0 0 20px;
+  padding: 16px 0;
+  border-block: 1px solid var(--stroke);
+  font-variant-numeric: tabular-nums;
+}
+.indicators.sourceStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.indicators div + div {
+  border-left: 1px solid var(--stroke);
+  padding-left: clamp(12px, 1.8vw, 26px);
+}
+.indicators small,
+.indicators span {
+  font-size: var(--caption);
+  color: var(--muted);
+}
+.indicators small {
+  display: block;
+  font-weight: 510;
+  margin-bottom: 4px;
+}
+.indicators b {
+  font-size: clamp(1.25rem, 1.7vw, 1.65rem);
+  letter-spacing: -0.03em;
+}
+.indicators span {
+  color: var(--quiet);
+  margin-left: 5px;
+}
+.insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.insights h2,
+.seasons h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1.13rem, 1.5vw, 1.3rem);
+}
+.insights h2 svg,
+.seasons h2 svg {
+  color: var(--primary);
+  width: 21px;
+  height: 21px;
+}
+.insights,
+.seasons {
+  font-variant-numeric: tabular-nums;
+}
+.hist {
+  height: 170px;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.hist div {
+  display: grid;
+  text-align: center;
+  gap: 7px;
+  font-size: var(--caption);
+  font-weight: 600;
+}
+.hist i {
+  border-radius: 5px 5px 2px 2px;
+}
+.hist small {
+  font-size: var(--micro);
+}
+.insights p,
+.seasons p {
+  font-size: var(--small);
+  color: var(--quiet);
+}
+.insights p b {
+  color: var(--text);
+}
+.highlights h2 {
+  margin-bottom: 14px;
+}
+.highlights button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding-block: 12px;
+  gap: 8px;
+  font-weight: 600;
+  font-size: var(--label);
+}
+.highlights small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 450;
+}
+.highlights b {
+  color: var(--primary-hover);
+  font-size: 1.16rem;
+  white-space: nowrap;
+}
+.highlights button + button,
+.seasons button {
+  border-top: 1px solid var(--stroke);
+}
+.highlights button:hover span,
+.seasons button:hover b:first-child {
+  color: var(--primary-hover);
+}
+.seasonLine {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  grid-template-columns: 0.7fr 0.8fr 1.4fr 1fr 1fr 1fr;
+  text-align: center;
+  align-items: center;
+  padding: 10px 0;
+  font-size: var(--label);
+}
+.seasonLine.labels {
+  color: var(--quiet);
+  font-size: var(--caption);
+  margin-top: 12px;
+}
+.seasonLine > *:first-child {
+  text-align: left;
+}
+.seasonLine > *:last-child {
+  text-align: right;
+}
+.seasonLine > svg {
+  margin: auto;
+  max-width: 100%;
+}
+.seasonLine > span svg {
+  width: 16px;
+  vertical-align: middle;
+}
+.seasonLine .gain {
+  color: var(--success);
+}
+.seasonLine .loss {
+  color: var(--error);
+}
+.seasons p {
+  margin-top: 14px;
+}
+.best h2 {
+  margin: 0;
+}
+.best .tools {
+  margin-bottom: 14px;
+}
+@media (min-width: 921px) and (max-width: 1320px) {
+  .chart .switch button span {
+    display: none;
+  }
+  .chart .switch button {
+    padding-inline: 9px;
+  }
+  .legend {
+    gap: 7px;
+    font-size: var(--micro);
+  }
+  .leaders .ep {
+    gap: 8px;
+    padding: 10px;
+  }
+  .leaders .artwork {
+    width: 52px;
+  }
+}
+@media (max-width: 1090px) {
+  .chart .tools .actions {
+    margin: 0;
+    width: 100%;
+  }
+  .chart .tools .choice:first-of-type {
+    margin-left: auto;
+  }
+  .chart .tools .choice:last-of-type {
+    margin-left: 0;
+  }
+  .indicators span {
+    display: none;
+  }
+  .chart .legend {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 10px;
+  }
+}
+@media (max-width: 740px) {
+  .insights {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .indicators {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-block: 12px;
+    margin-bottom: 16px;
+  }
+  .indicators:not(.sourceStats) > div:nth-child(3) {
+    display: none;
+  }
+  .indicators div + div {
+    padding-left: 8px;
+  }
+  .indicators small {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .indicators b {
+    font-size: 1.15rem;
+  }
+  .chart .tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .chart .tools .actions {
+    display: contents;
+  }
+  .chart .tools h2 {
+    font-size: 1.13rem;
+  }
+  .chart .tools .gridActions {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .chart .tools .switch {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .chart .switch button {
+    flex: 1;
+  }
+  .chart .switch button span {
+    display: inline;
+  }
+  .chart .tools .choice:first-of-type,
+  .chart .tools .choice:last-of-type {
+    grid-row: 3;
+    grid-column: 1/-1;
+    width: calc(50% - 4px);
+    margin: 0;
+  }
+  .chart .tools .choice:last-of-type {
+    justify-self: end;
+  }
+  .chart .choice .choiceTrigger {
+    width: 100%;
+    font-size: var(--micro);
+    padding-right: 21px;
+    padding-left: 9px;
+  }
+  .legendRow .legend,
+  .chart > .legend {
+    font-size: 11px;
+    gap: 8px 4px;
+  }
+  .seasonLine {
+    grid-template-columns: 0.75fr 0.9fr 0.9fr 0.9fr 1.1fr;
+    font-size: var(--small);
+  }
+  .seasonLine.labels {
+    font-size: 11px;
+  }
+  .seasonLine > *:nth-child(3) {
+    display: none;
+  }
+  .hist {
+    gap: 5px;
+  }
+  .best .tools,
+  .seasons .tools {
+    gap: 10px;
+  }
+  .best h2,
+  .seasons h2 {
+    font-size: 1.1rem;
+  }
+}
+@media (max-width: 420px) {
+  .chart .tools .switch button {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .chart .tools .switch svg {
+    width: 15px;
+  }
+  .indicators small {
+    min-height: 24px;
+    display: flex;
+    align-items: end;
+  }
+  .seasonLine {
+    gap: 4px;
+  }
+  .hist small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 350px) {
+  .chart .tools .switch svg,
+  .seasonLine span svg {
+    display: none;
+  }
+  .chart .legend {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.viewerScores .hist {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(3px, 0.8vw, 16px);
+}
+.viewerScores p {
+  font-size: var(--small);
+}
+@media (max-width: 540px) {
+  .viewerScores .hist div {
+    font-size: 10px;
+  }
+  .viewerScores .hist div span {
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 921px) and (max-width: 1150px) {
+  .heat:not(.transposed) {
+    --pitch: 31px;
+    --axes: 74px;
+    grid-template-columns: 30px repeat(var(--n), minmax(0, 1fr)) 40px;
+    gap: 4px;
+  }
+  .heat:not(.transposed) .tile {
+    font-size: var(--caption);
+  }
+  .heat:not(.transposed) .avg {
+    padding-left: 0;
+    font-size: var(--small);
+  }
+}
+@media (max-width: 365px) {
+  .indicators small {
+    font-size: 10px;
+  }
+  .indicators div + div {
+    padding-left: 6px;
+  }
+}
+
+.gridActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.gridActions [aria-pressed='true'] {
+  color: var(--primary-hover);
+  background: var(--tint);
+  border-color: #b3a2ff55;
+}
+.gridActions svg {
+  transition: transform var(--normal) var(--ease);
+}
+.gridActions [aria-pressed='true'] svg {
+  transform: rotate(90deg);
+}
+.chart .scroll:has(.heat) {
+  max-height: 72dvh;
+  scroll-padding: 36px 0 42px 44px;
+}
+.heat > span {
+  position: sticky;
+  z-index: 3;
+  top: -5px;
+  padding-block: 6px;
+  background: var(--surface);
+}
+.heat .season strong {
+  position: sticky;
+  left: -5px;
+  z-index: 2;
+  background: var(--surface);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+.heat.transposed .season:last-child > * {
+  position: sticky;
+  bottom: -5px;
+  background: var(--surface);
+  z-index: 2;
+}
+.heat.transposed .season:last-child > strong {
+  z-index: 3;
+}
+.heat.transposed {
+  max-width: max(360px, calc(185px * var(--n)));
+  margin-inline: auto;
+}
+@media (min-width: 1091px) and (max-width: 1180px),
+  (min-width: 1321px) and (max-width: 1375px),
+  (min-width: 741px) and (max-width: 795px) {
+  .chart .choiceFull {
+    display: none;
+  }
+  .chart .choiceShort {
+    display: inline;
+  }
+}
+@media (max-width: 365px) {
+  .gridActions {
+    gap: 4px;
+  }
+  .gridActions .iconOnly {
+    --control-sm: 32px;
+  }
+  .chart .tools h2 {
+    font-size: 1rem;
+  }
+}

@@ -1,0 +1,773 @@
+import { useEffect, useState } from 'react'
+import {
+  ArrowUpRight,
+  Check,
+  ChartNoAxesColumn,
+  Radio,
+  Telescope,
+  Users,
+  Copy,
+  Download,
+  LockKeyhole,
+} from 'lucide-react'
+import type { useAccount } from './account.tsx'
+import { useLocale } from './Locale.tsx'
+import { Button, Field, Loader, Segmented, Choice } from './ui/components.tsx'
+import { EmptyState } from './ui/feedback.tsx'
+import { plans, pollId, type Plan } from '../shared/plans.ts'
+import { picks } from '../shared/picks.ts'
+import { mean, scoreText, type Title } from '../shared/model.ts'
+import { band } from '../shared/analytics.ts'
+import './commerce.css'
+
+type Props = { account: ReturnType<typeof useAccount>; signIn: () => void }
+type Membership = { plan: 'free' | Plan['tier']; customer: boolean; until?: string; ending?: boolean }
+type Poll = {
+  id: string
+  title_id: string
+  label: string
+  season: number
+  episodes: number
+  closed: boolean
+  owner: boolean
+  voters: number
+  scores: Record<number, { mean: number; count: number; mine: number | null }>
+}
+const capabilities = {
+  plus: ['Bilan personnel', 'Répartition de tes notes', 'Moyennes par titre'],
+  creator: ['Bilan personnel', 'Jusqu’à 500 campagnes', 'Grilles de vote à partager'],
+  studio: ['Tout Creator', 'Historique de la communauté', '200 000 requêtes par mois'],
+}
+const names = { free: 'Gratuit', plus: 'Plus', creator: 'Creator', studio: 'Studio' }
+const errorText = 'Impossible de continuer. Réessaie dans une minute.'
+const series = picks.filter((x) => ['series', 'anime'].includes(x.kind))
+const titleName = (id: string) => picks.find((x) => x.id === id)?.name ?? id
+
+export function Commerce({ path, account, signIn }: Props & { path: string }) {
+  const { tr, local, tag } = useLocale()
+  const { user, db, pending } = account
+  const [member, setMember] = useState<Membership>()
+  const [error, setError] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [status, setStatus] = useState({ portal: false, checkout: false })
+  const [annual, setAnnual] = useState(false)
+  useEffect(() => {
+    void fetch('/api/billing/status')
+      .then((r) => r.json())
+      .then(setStatus)
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
+    setMember(undefined)
+    setError(false)
+    if (!user || !db || path === '/vote') return
+    let active = true
+    let attempts = 0
+    let timer: number
+    const check = async () => {
+      const result = await db.rpc('wp_membership')
+      if (!active) return
+      if (result.error) {
+        setError(true)
+        return
+      }
+      setMember(result.data)
+      if (
+        result.data.plan === 'free' &&
+        new URLSearchParams(location.search).get('checkout') === 'success' &&
+        attempts++ < 5
+      )
+        timer = window.setTimeout(check, 2500)
+    }
+    void check()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [db, user, path])
+  async function open(key: string) {
+    if (!user || !db) return signIn()
+    setBusy(key)
+    setError(false)
+    try {
+      const token = (await db.auth.getSession()).data.session?.access_token
+      if (!token) throw Error()
+      const res = await fetch('/api/billing/' + (key === 'portal' ? 'portal' : 'checkout'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ plan: key }),
+      })
+      if (!res.ok) throw Error()
+      const url = new URL((await res.json()).url)
+      if (!['https://checkout.stripe.com', 'https://billing.stripe.com'].includes(url.origin))
+        throw Error()
+      location.assign(url)
+    } catch {
+      setError(true)
+      setBusy('')
+    }
+  }
+  const portal = member?.customer && status.portal && (
+    <Button
+      disabled={!!busy}
+      busy={busy === 'portal' ? tr('Chargement…') : undefined}
+      onClick={() => open('portal')}
+    >
+      {tr('Gérer mon abonnement')}
+      <ArrowUpRight />
+    </Button>
+  )
+  const access = (
+    <Button variant="primary" onClick={signIn}>
+      {tr('Se connecter')}
+    </Button>
+  )
+  const waiting = <Loader label={tr('Chargement du compte…')} />
+  if (path === '/vote')
+    return (
+      <main className="wrap page commerce">
+        <Audience key={user?.id} account={account} signIn={signIn} />
+      </main>
+    )
+  if (path === '/espace')
+    return (
+      <main className="wrap page commerce">
+        <div className="commerceRow">
+          <h1>{tr('Mon espace')}</h1>
+          <a href={local('/offres')}>{tr('Offres et tarifs')} ↗</a>
+        </div>
+        {error && <p role="alert">{tr(errorText)}</p>}
+        {pending ? (
+          waiting
+        ) : !user ? (
+          <EmptyState kind="votes" title={tr('Lance ton premier vote')} actions={access}>
+            {tr('Invite ton audience à noter chaque épisode. La première campagne est gratuite.')}
+          </EmptyState>
+        ) : member ? (
+          <>
+            <div className="commerceRow">
+              <h2>Watch Peak {tr(names[member.plan])}</h2>
+              {member.until && (
+                <p>
+                  {tr(member.ending ? 'Fin de l’accès' : 'Prochain renouvellement')} ·{' '}
+                  {new Date(member.until).toLocaleDateString(tag)}
+                </p>
+              )}
+              {portal}
+            </div>
+            <Workspace key={user.id} member={member} account={account} />
+          </>
+        ) : (
+          !error && waiting
+        )}
+      </main>
+    )
+  const price = (amount: number) =>
+    new Intl.NumberFormat(tag, {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
+    }).format(amount / 100)
+  return (
+    <main className="wrap page commerce">
+      <div className="commerceHead">
+        <h1>{tr('Offres et tarifs')}</h1>
+        <p>
+          {tr(
+            'Explore les notes et les grilles gratuitement. Soutiens Watch Peak en choisissant une offre hébergée.',
+          )}
+        </p>
+      </div>
+      <div className="commerceFree">
+        <Users />
+        <div>
+          <h2>{tr('Gratuit')}</h2>
+          <p>{tr('Votes, partage, export de tes notes et première campagne inclus.')}</p>
+        </div>
+        <a className="button" href={local('/espace')}>
+          {tr('Mon espace')}
+          <ArrowUpRight />
+        </a>
+      </div>
+      <div className="offers">
+        {plans
+          .filter((p) => p.tier !== 'plus' || annual === (p.interval === 'year'))
+          .map((p) => {
+            const Icon = { plus: ChartNoAxesColumn, creator: Radio, studio: Telescope }[p.tier]
+            return (
+              <article className="offer" key={p.tier}>
+                <div className="commerceRow">
+                  <h2>
+                    <Icon />
+                    {names[p.tier]}
+                  </h2>
+                </div>
+                <div className="offerPrice">
+                  <strong>{price(p.amount)}</strong> / {tr(p.interval === 'year' ? 'an' : 'mois')}
+                </div>
+                {p.tier === 'plus' ? (
+                  <Segmented
+                    value={p.interval}
+                    label={tr('Facturation')}
+                    options={[
+                      ['month', 'Mensuel'],
+                      ['year', 'Annuel'],
+                    ]}
+                    onChange={(v) => setAnnual(v === 'year')}
+                  />
+                ) : (
+                  <p>{tr(p.tier === 'creator' ? 'Pour ton audience' : 'Pour tes applications')}</p>
+                )}
+                <ul>
+                  {capabilities[p.tier].map((c) => (
+                    <li key={c}>
+                      <Check />
+                      {tr(c)}
+                    </li>
+                  ))}
+                </ul>
+                {member?.plan === p.tier ? (
+                  <strong>{tr('Offre actuelle')}</strong>
+                ) : status.checkout && (!member || member.plan === 'free') ? (
+                  <Button
+                    variant="primary"
+                    disabled={pending || !!busy || (!!user && !member)}
+                    busy={busy === p.key ? tr('Chargement…') : undefined}
+                    onClick={() => open(p.key)}
+                  >
+                    {tr('Choisir')} {names[p.tier]}
+                  </Button>
+                ) : (
+                  !status.checkout && <small>{tr('Bientôt disponible')}</small>
+                )}
+              </article>
+            )
+          })}
+      </div>
+      {annual && (
+        <p>
+          Plus · {tr('Économie annuelle')} {price(12 * plans[0].amount - plans[1].amount)}
+        </p>
+      )}
+      {error && <p role="alert">{tr(errorText)}</p>}
+      {status.checkout && (
+        <p>
+          {tr(
+            'Prix TTC en euros. Renouvellement automatique, résiliation en fin de période depuis ton espace.',
+          )}
+        </p>
+      )}
+      <div className="commerceRow">
+        <a href={local('/api')}>{tr('API et MCP')} ↗</a>
+        {portal}
+        <a href="https://github.com/elreco/watchpeak-oss">GitHub · AGPL-3.0 ↗</a>
+      </div>
+    </main>
+  )
+}
+
+function Workspace({ account, member }: { account: Props['account']; member: Membership }) {
+  const { tr, local } = useLocale()
+  const db = account.db!
+  const [items, setItems] = useState<Poll[]>()
+  const [caption, setCaption] = useState('')
+  const [media, setMedia] = useState(series[0].id)
+  const [seasons, setSeasons] = useState<Record<string, number>>()
+  const [season, setSeason] = useState('')
+  const [error, setError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const allowed = items && (items.length === 0 || ['creator', 'studio'].includes(member.plan))
+  useEffect(() => {
+    let active = true
+    void db
+      .from('wp_polls')
+      .select('id,title_id,label,season,closed')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (active) error ? setError(true) : setItems(data as Poll[])
+      })
+    return () => {
+      active = false
+    }
+  }, [db])
+  useEffect(() => {
+    if (!allowed) return
+    const controller = new AbortController()
+    setSeasons(undefined)
+    setSeason('')
+    void fetch('/ui/title/' + media, { signal: controller.signal })
+      .then((r) => r.json())
+      .then((title: Title) => {
+        if (controller.signal.aborted) return
+        const values: Record<string, number> = {}
+        for (const ep of title.episodes)
+          if (ep.s > 0 && ep.s <= 500 && ep.e > 0) values[ep.s] = Math.max(values[ep.s] ?? 0, ep.e)
+        for (const s of Object.keys(values)) if (values[s] > 1000) delete values[s]
+        setSeasons(values)
+        setSeason(Object.keys(values)[0] ?? '')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSeasons({})
+      })
+    return () => controller.abort()
+  }, [allowed, media])
+  async function create() {
+    if (!seasons?.[season] || !caption.trim()) return
+    setBusy(true)
+    setError(false)
+    const { data, error } = await db.rpc('wp_create_poll', {
+      media,
+      caption: caption.trim(),
+      season_number: Number(season),
+      episode_count: seasons[season],
+    })
+    if (error || !data) {
+      setError(true)
+      setBusy(false)
+      return
+    }
+    location.assign(local('/vote?id=' + data))
+  }
+  return (
+    <>
+      {error && <p role="alert">{tr(errorText)}</p>}
+      <section className="commercePanel">
+        <h2>{tr('Mes campagnes')}</h2>
+        <p>
+          {tr(
+            'Les résultats sont visibles avec le lien. Ces votes restent séparés de la note publique.',
+          )}
+        </p>
+        {!items && !error && <Loader label={tr('Chargement…')} />}
+        {items?.map((p) => (
+          <a key={p.id} className="pollLink" href={local('/vote?id=' + p.id)}>
+            <b>{p.label}</b>
+            <span>
+              {titleName(p.title_id)} · S{p.season} {p.closed ? '· ' + tr('Terminé') : ''} ↗
+            </span>
+          </a>
+        ))}
+        {allowed ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void create()
+            }}
+          >
+            <Field
+              label={tr('Question')}
+              value={caption}
+              required
+              maxLength={72}
+              placeholder={tr('Quel est le meilleur épisode ?')}
+              onChange={(e) => setCaption(e.target.value)}
+            />
+            <div className="commerceRow">
+              <Choice
+                label={tr('Série')}
+                value={media}
+                options={series.map((x) => x.id)}
+                onChange={(v) => {
+                  setSeason('')
+                  setMedia(v)
+                }}
+                renderOption={titleName}
+              />
+              {!seasons ? (
+                <Loader label={tr('Chargement…')} />
+              ) : season ? (
+                <Choice
+                  label={tr('Saison')}
+                  value={season}
+                  options={Object.keys(seasons)}
+                  renderOption={(s) => tr('Saison') + ' ' + s}
+                  onChange={setSeason}
+                />
+              ) : (
+                <p>{tr('Épisodes indisponibles')}</p>
+              )}
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={!caption.trim() || !season}
+                busy={busy ? tr('Chargement…') : undefined}
+              >
+                {tr('Créer la campagne')}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          items && <a href={local('/offres')}>{tr('Plus de campagnes avec Creator')} ↗</a>
+        )}
+      </section>
+      <Personal account={account} member={member} />
+      {member.plan === 'studio' && <Studio account={account} />}
+    </>
+  )
+}
+function Personal({ account, member }: { account: Props['account']; member: Membership }) {
+  const { tr, local } = useLocale()
+  const [rows, setRows] =
+    useState<{ title_id: string; season: number; episode: number; score: number }[]>()
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    let active = true
+    async function load() {
+      const all = []
+      for (let i = 0; active; i += 500) {
+        const { data, error } = await account
+          .db!.from('wp_votes')
+          .select('title_id,season,episode,score')
+          .order('title_id')
+          .order('season')
+          .order('episode')
+          .range(i, i + 499)
+        if (error) {
+          if (active) setError(true)
+          return
+        }
+        all.push(...data)
+        if (data.length < 500) break
+      }
+      if (active) setRows(all)
+    }
+    void load()
+    return () => {
+      active = false
+    }
+  }, [account.db])
+  const groups = Object.groupBy(rows ?? [], (x) => x.title_id)
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob(
+        [
+          [
+            'title_id,season,episode,score',
+            ...rows!.map((v) => [v.title_id, v.season, v.episode, v.score].join(',')),
+          ].join('\n'),
+        ],
+        { type: 'text/csv' },
+      ),
+    )
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'watchpeak.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+  return (
+    <section className="commercePanel">
+      <div className="commerceRow">
+        <h2>{tr('Mes notes')}</h2>
+        <Button disabled={!rows?.length} onClick={download}>
+          <Download />
+          CSV
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert">{tr(errorText)}</p>
+      ) : !rows ? (
+        <Loader label={tr('Chargement…')} />
+      ) : !rows.length ? (
+        <a href={local('/')}>{tr('Explorer')} ↗</a>
+      ) : member.plan !== 'free' ? (
+        <>
+          <h3>
+            {tr('Répartition de tes notes')} · {rows.length}
+          </h3>
+          <div className="scoreBars">
+            {Array.from({ length: 10 }, (_, i) => {
+              const count = rows.filter((v) => v.score === i + 1).length
+              return (
+                <div key={i}>
+                  <small>{count}</small>
+                  <div
+                    style={{
+                      height: Math.max(1, (count / rows.length) * 120),
+                      background: band(i + 1)?.[3],
+                    }}
+                  />
+                  <b>{i + 1}</b>
+                </div>
+              )
+            })}
+          </div>
+          <h3>{tr('Moyennes par titre')}</h3>
+          {Object.entries(groups).map(([id, list]) => (
+            <a key={id} href={local('/titre/' + id)} className="pollLink">
+              {titleName(id)} <b>{scoreText(mean(list!.map((v) => v.score)))}/10</b>
+            </a>
+          ))}
+        </>
+      ) : (
+        <p>
+          {rows.length} · {tr('Mes notes')}
+        </p>
+      )}
+    </section>
+  )
+}
+function Studio({ account }: { account: Props['account'] }) {
+  const { tr, local } = useLocale()
+  const [token, setToken] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const hex = (v: Uint8Array) => Array.from(v, (x) => x.toString(16).padStart(2, '0')).join('')
+  async function update(create: boolean) {
+    setBusy(true)
+    setError(false)
+    try {
+      const next = create ? 'wp_' + hex(crypto.getRandomValues(new Uint8Array(32))) : ''
+      const digest = create
+        ? hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(next))))
+        : null
+      await account.db!.rpc('wp_set_key', { digest }).throwOnError()
+      setToken(next)
+    } catch {
+      setError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="commercePanel">
+      <h2>
+        <LockKeyhole /> Studio
+      </h2>
+      <p>{tr('La nouvelle clé remplace la précédente. Copie-la avant de quitter cette page.')}</p>
+      {token && (
+        <Field
+          autoComplete="off"
+          label={tr('Clé API')}
+          readOnly
+          value={token}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
+      <div className="commerceRow">
+        <Button disabled={busy} onClick={() => update(true)}>
+          {tr('Nouvelle clé')}
+        </Button>
+        <Button disabled={busy} variant="danger" onClick={() => update(false)}>
+          {tr('Révoquer la clé')}
+        </Button>
+        <a href={local('/api')}>{tr('API et MCP')} ↗</a>
+      </div>
+      {error && <p role="alert">{tr(errorText)}</p>}
+    </section>
+  )
+}
+
+function Audience({ account: { db, user, pending }, signIn }: Props) {
+  const { tr, local } = useLocale()
+  const [poll, setPoll] = useState<Poll>()
+  const [error, setError] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [ep, setEp] = useState(1)
+  const [busy, setBusy] = useState(false)
+  const [version, refresh] = useState(0)
+  useEffect(() => {
+    if (pending) return
+    const id = new URLSearchParams(location.search).get('id')
+    if (!db || !id || !pollId.test(id)) {
+      setUnavailable(true)
+      return
+    }
+    let active = true
+    let timer: number
+    async function load() {
+      const { data, error } = await db!.rpc('wp_poll', { poll: id })
+      if (!active) return
+      if (error || !data) {
+        setUnavailable(true)
+        return
+      }
+      setUnavailable(false)
+      setPoll(data)
+      if (!data.closed) timer = window.setTimeout(load, 15000)
+    }
+    void load()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [db, pending, version])
+  if (unavailable)
+    return (
+      <EmptyState
+        kind="offline"
+        title={tr('Vote indisponible')}
+        actions={<Button onClick={() => refresh((v) => v + 1)}>{tr('Réessayer')}</Button>}
+      >
+        {tr('Vérifie le lien de la campagne.')}
+      </EmptyState>
+    )
+  if (!poll) return <Loader label={tr('Chargement…')} />
+  const current = poll
+  const mine = poll.scores[ep]?.mine
+  async function change(value: number | null) {
+    setBusy(true)
+    setError(false)
+    const { error } =
+      value === null
+        ? await db!.from('wp_polls').update({ closed: !current.closed }).eq('id', current.id)
+        : await db!.rpc('wp_poll_vote', { poll: current.id, ep, vote: value })
+    setError(!!error)
+    setBusy(false)
+    refresh((v) => v + 1)
+  }
+  async function share() {
+    try {
+      await navigator.clipboard.writeText(location.origin + local('/vote?id=' + current.id))
+      setCopied(true)
+      setError(false)
+    } catch {
+      setError(true)
+    }
+  }
+  function exportGrid() {
+    const columns = Math.min(12, current.episodes)
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 285 + Math.ceil(current.episodes / columns) * 100
+    const c = canvas.getContext('2d')!
+    c.fillStyle = '#0d0e15'
+    c.fillRect(0, 0, 1200, canvas.height)
+    c.fillStyle = '#b3a2ff'
+    c.font = 'bold 30px sans-serif'
+    c.fillText(
+      'Watch Peak   /   ' + titleName(current.title_id) + '   ·   S' + current.season,
+      55,
+      66,
+      1080,
+    )
+    c.font = 'bold 48px sans-serif'
+    c.fillStyle = 'white'
+    c.fillText(current.label, 55, 145, 1080)
+    c.textAlign = 'center'
+    for (let i = 0; i < current.episodes; i++) {
+      const x = 55 + (i % columns) * 91,
+        y = 185 + Math.floor(i / columns) * 100
+      const score = current.scores[i + 1]?.mean
+      const scale = band(score)
+      c.fillStyle = scale?.[3] ?? '#282d38'
+      c.beginPath()
+      c.roundRect(x, y, 82, 88, 10)
+      c.fill()
+      c.fillStyle = scale && (scale[1] >= 5 || scale[1] === 1) ? '#071620' : '#fff'
+      c.font = '17px sans-serif'
+      c.fillText('E' + (i + 1), x + 41, y + 30)
+      c.font = 'bold 26px sans-serif'
+      c.fillText(scoreText(score), x + 41, y + 64)
+    }
+    c.textAlign = 'left'
+    c.fillStyle = '#b6bdcc'
+    c.font = '24px sans-serif'
+    c.fillText(
+      current.voters + ' ' + tr('participants') + '   ·   ' + location.host,
+      55,
+      canvas.height - 42,
+    )
+    canvas.toBlob((b) => {
+      if (!b) {
+        setError(true)
+        return
+      }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(b)
+      a.download = 'watchpeak-' + current.id + '.png'
+      a.click()
+      URL.revokeObjectURL(a.href)
+    })
+  }
+  return (
+    <>
+      <div className="commerceRow">
+        <a href={local('/titre/' + poll.title_id)}>
+          {titleName(poll.title_id)} · {tr('Saison')} {poll.season}
+        </a>
+        <Button onClick={share}>
+          <Copy />
+          {tr(copied ? 'Lien copié' : 'Copier le lien')}
+        </Button>
+      </div>
+      <h1>{poll.label}</h1>
+      <div className="commerceRow">
+        <p>
+          {poll.voters} {tr('participants')} · {tr('Vote de la communauté')}
+        </p>
+        {poll.owner && (
+          <>
+            <Button onClick={exportGrid}>
+              <Download />
+              PNG
+            </Button>
+            <Button disabled={busy} onClick={() => change(null)}>
+              {tr(poll.closed ? 'Rouvrir le vote' : 'Clore le vote')}
+            </Button>
+          </>
+        )}
+      </div>
+      <section className="commercePanel">
+        <div className="pollGrid">
+          {Array.from({ length: poll.episodes }, (_, i) => {
+            const score = poll.scores[i + 1]
+            const b = band(score?.mean)
+            return (
+              <button
+                key={i}
+                style={{
+                  background: b?.[3],
+                  color: b && (b[1] >= 5 || b[1] === 1) ? 'var(--on-light)' : 'var(--on-dark)',
+                }}
+                aria-pressed={ep === i + 1}
+                onClick={() => setEp(i + 1)}
+              >
+                <small>E{i + 1}</small>
+                <b>{scoreText(score?.mean)}</b>
+              </button>
+            )
+          })}
+        </div>
+        <p>
+          {tr('Épisode')} {ep} · {poll.scores[ep]?.count ?? 0} {tr('votes')}
+        </p>
+        {poll.closed ? (
+          <h2>{tr('Terminé')}</h2>
+        ) : !user ? (
+          <Button variant="primary" onClick={signIn}>
+            {tr('Se connecter')}
+          </Button>
+        ) : (
+          <>
+            <h2>{tr('Ta note sur 10')}</h2>
+            <div className="numbers">
+              {Array.from({ length: 10 }, (_, i) => (
+                <button
+                  key={i}
+                  disabled={busy}
+                  aria-pressed={mine === i + 1}
+                  onClick={() => change(i + 1)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            {mine && (
+              <Button variant="ghost" disabled={busy} onClick={() => change(0)}>
+                {tr('Retirer')}
+              </Button>
+            )}
+          </>
+        )}
+        {error && <p role="alert">{tr(errorText)}</p>}
+        <p>
+          {tr(
+            'Les résultats sont visibles avec le lien. Ces votes restent séparés de la note publique.',
+          )}
+        </p>
+      </section>
+    </>
+  )
+}

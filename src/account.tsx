@@ -1,0 +1,562 @@
+import { useLocale } from './Locale.tsx'
+import { returnPathAfterLogin } from '../shared/auth.ts'
+import type { PageData } from '../shared/pages.ts'
+import { loadApple, prepareApple } from './apple.ts'
+import { Source } from './ui/Source.tsx'
+import { useEffect, useState } from 'react'
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { type Community, type Episode, type UserVotes, keyOf, type Title } from '../shared/model.ts'
+import { Mail, LockKeyhole, Star, Trash2, LogOut } from 'lucide-react'
+
+import { Button, Field, Loader, Segmented } from './ui/components.tsx'
+import { Artwork, EmptyState } from './ui/feedback.tsx'
+export type Config = PageData['config']
+export function useAccount(
+  config: Config,
+  id: string,
+  booting: boolean,
+  revision = 0,
+  initialCommunity: Community[] = [],
+  origin = 'http://127.0.0.1:8080',
+) {
+  const [db, setDb] = useState<SupabaseClient>()
+  const [providers, setProviders] = useState<Provider[]>([])
+  const [recovery, setRecovery] = useState(false)
+  const [authIssue, setAuthIssue] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [votesPending, setVotesPending] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
+  const [votes, setVotes] = useState<UserVotes>({})
+  const [community, setCommunity] = useState<Community[]>(initialCommunity)
+  const [updatedAt, setUpdatedAt] = useState(0)
+  const [error, setError] = useState(false)
+  const [version, refresh] = useState(0)
+  useEffect(() => {
+    if (!config) return
+    const callback = location.pathname === '/auth/callback'
+    const params = new URLSearchParams(location.search)
+    const token_hash = callback ? params.get('token_hash') : null
+    const reset =
+      callback &&
+      (params.get('type') === 'recovery' ||
+        new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery')
+    const invalid = callback && (params.has('error') || location.hash.includes('error='))
+    if (token_hash || invalid) history.replaceState(null, '', location.pathname)
+    const client = createClient(config.url, config.key, {
+      auth: { detectSessionInUrl: callback && !token_hash && !invalid },
+    })
+    if (callback) setAuthIssue(invalid)
+    const providersController = new AbortController()
+    async function readProviders() {
+      try {
+        const r = await fetch(config!.url + '/auth/v1/settings', {
+          headers: { apikey: config!.key },
+          cache: 'no-store',
+          signal: AbortSignal.any([providersController.signal, AbortSignal.timeout(6000)]),
+        })
+        if (!r.ok) return
+        const data = await r.json()
+        if (!providersController.signal.aborted)
+          setProviders(
+            (['google', 'apple'] as const).filter(
+              (k) =>
+                data.external?.[k] === true &&
+                (k !== 'apple' || !config?.appleServiceId || location.origin === origin),
+            ),
+          )
+      } catch {
+        /* Keep the email form available during a provider outage. */
+      }
+    }
+    void readProviders()
+    window.addEventListener('online', readProviders)
+    window.addEventListener('wp:account', readProviders)
+    if (token_hash) {
+      void client.auth
+        .verifyOtp({ token_hash, type: reset ? 'recovery' : 'email' })
+        .then(({ error }) => {
+          setAuthIssue(!!error)
+          setRecovery(!error && reset)
+          setReady(true)
+        })
+        .catch(() => {
+          setAuthIssue(true)
+          setReady(true)
+        })
+    }
+    setDb(client)
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      if (_event === 'PASSWORD_RECOVERY' || (reset && session && _event === 'INITIAL_SESSION'))
+        setRecovery(true)
+      if (_event === 'SIGNED_OUT') setRecovery(false)
+      if (!token_hash) setReady(true)
+    })
+    return () => {
+      providersController.abort()
+      window.removeEventListener('online', readProviders)
+      window.removeEventListener('wp:account', readProviders)
+      data.subscription.unsubscribe()
+    }
+  }, [config, origin])
+  useEffect(() => {
+    let current = true
+    setVotesPending(!!db && !!user && !!id)
+    setVotes({})
+    setError(false)
+    if (db && id) {
+      db.rpc('wp_scores', { media: id })
+        .abortSignal(AbortSignal.timeout(8000))
+        .then(({ data, error }) => {
+          if (current) {
+            if (error) setError(true)
+            setUpdatedAt(Date.now())
+            setCommunity(data ?? [])
+          }
+        })
+      if (user)
+        db.from('wp_votes')
+          .select('season,episode,score')
+          .eq('title_id', id)
+          .eq('user_id', user.id)
+          .then(({ data, error }) => {
+            if (!current) return
+            setVotesPending(false)
+            if (error) setError(true)
+            if (data)
+              setVotes(
+                Object.fromEntries(data.map((row) => [row.season + 'x' + row.episode, row.score])),
+              )
+          })
+    }
+    return () => {
+      current = false
+    }
+  }, [id, user, version, db, revision])
+  async function vote(ep: Episode | null, score: number) {
+    if (!db || !user) throw Error('Connexion requise')
+    const row = { title_id: id, season: ep?.s ?? 0, episode: ep?.e ?? 0, user_id: user.id }
+    const { error } = score
+      ? await db.from('wp_votes').upsert({ ...row, score })
+      : await db.from('wp_votes').delete().match(row)
+    if (error) throw error
+    refresh((n) => n + 1)
+  }
+  return {
+    redirectTo: origin + '/auth/callback',
+    appleServiceId: config?.appleServiceId,
+    recovery,
+    finishRecovery: () => setRecovery(false),
+    authIssue,
+    providers,
+    pending: booting || (!!config && !ready) || votesPending,
+    db,
+    user,
+    votes,
+    community,
+    updatedAt,
+    error,
+    vote,
+  }
+}
+type AccountProps = { account: ReturnType<typeof useAccount>; close: () => void }
+
+type Provider = 'apple' | 'google'
+export function Account({ account, close }: AccountProps) {
+  const { tr, local, locale } = useLocale()
+
+  const { user, db, pending, recovery, providers, redirectTo } = account
+  useEffect(() => {
+    window.dispatchEvent(new Event('wp:account'))
+  }, [])
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState('')
+  const [sent, setSent] = useState(false)
+  const [mode, setMode] = useState<'link' | 'password' | 'forgot'>('link')
+  const [socialError, setSocialError] = useState('')
+  const [appleAttempt, retryApple] = useState(0)
+  const [apple, setApple] = useState<Awaited<ReturnType<typeof prepareApple>> | 'failed'>()
+  const appleId =
+    !user && !recovery && !sent && mode !== 'forgot' && providers.includes('apple')
+      ? account.appleServiceId
+      : undefined
+  useEffect(() => {
+    setApple(undefined)
+    if (!appleId) return
+    let active = true
+    loadApple(locale)
+      .then((auth) => prepareApple(auth, appleId, location.origin))
+      .then((start) => {
+        if (active) setApple(() => start)
+      })
+      .catch(() => {
+        if (active) setApple('failed')
+      })
+    return () => {
+      active = false
+    }
+  }, [appleId, appleAttempt, locale])
+  function switchTo(next: typeof mode) {
+    setMode(next)
+    setPassword('')
+    setSent(false)
+    setMessage('')
+    setSocialError('')
+  }
+  async function submit(action: 'email' | Provider | 'logout') {
+    if (!db || busy) return
+    if (
+      action !== 'logout' &&
+      !(action === 'apple' && appleId) &&
+      !recovery &&
+      (action !== 'email' || mode !== 'password') &&
+      location.pathname !== '/auth/callback'
+    ) {
+      try {
+        sessionStorage.setItem('wp.origin', returnPathAfterLogin(location.pathname + location.search))
+      } catch {}
+    }
+    setBusy(action)
+    setMessage('')
+    setSocialError('')
+    try {
+      if (action === 'logout') {
+        const { error } = await db.auth.signOut({ scope: 'local' })
+        if (error) throw error
+        close()
+      } else if (action === 'apple' && appleId) {
+        if (typeof apple !== 'function') return
+        const { error } = await db.auth.signInWithIdToken(await apple())
+        if (error) throw error
+        close()
+      } else if (action !== 'email') {
+        const { error } = await db.auth.signInWithOAuth({ provider: action, options: { redirectTo } })
+        if (error) throw error
+      } else if (recovery) {
+        const { error } = await db.auth.updateUser({ password })
+        if (error) throw error
+        account.finishRecovery()
+        close()
+      } else if (mode === 'password') {
+        const { error } = await db.auth.signInWithPassword({ email: email.trim(), password })
+        if (error) throw error
+        close()
+      } else {
+        const { error } =
+          mode === 'forgot'
+            ? await db.auth.resetPasswordForEmail(email.trim(), { redirectTo })
+            : await db.auth.signInWithOtp({
+                email: email.trim(),
+                options: { emailRedirectTo: redirectTo, data: { watch_peak_email_language: locale } },
+              })
+        if (error) throw error
+        setSent(true)
+      }
+    } catch (error) {
+      if (action === 'apple' || action === 'google') {
+        if (
+          action === 'apple' &&
+          appleId &&
+          (error as { error?: string })?.error === 'popup_closed_by_user'
+        )
+          return
+        setSocialError(tr('Impossible de continuer. Réessaie dans une minute.'))
+        return
+      }
+      setMessage(
+        action === 'logout'
+          ? tr('Déconnexion impossible. Réessaie.')
+          : recovery
+            ? tr('Impossible de modifier ce mot de passe. Essaie un mot de passe différent.')
+            : mode === 'password'
+              ? tr('Connexion impossible. Vérifie ton adresse et ton mot de passe.')
+              : tr('Impossible de continuer. Réessaie dans une minute.'),
+      )
+    } finally {
+      if (action === 'apple' && appleId) retryApple((n) => n + 1)
+      setBusy('')
+    }
+  }
+  if (pending) return <Loader label={tr('Chargement du compte…')} />
+  if (!db)
+    return (
+      <EmptyState compact kind="offline" title={tr('Connexion indisponible')}>
+        {tr('Tu peux continuer à explorer les notes et enregistrer des favoris sur cet appareil.')}
+      </EmptyState>
+    )
+  if (user && !recovery)
+    return (
+      <>
+        <h2>{tr('Mon compte')}</h2>
+        <p>{user.email}</p>
+        <a className="button" href={local('/espace')}>
+          {tr('Mon espace')}
+        </a>
+        <Button busy={busy ? tr('Déconnexion…') : undefined} onClick={() => submit('logout')}>
+          <LogOut />
+          {tr('Se déconnecter')}
+        </Button>
+        {message && <p role="alert">{message}</p>}
+      </>
+    )
+  if (sent)
+    return (
+      <EmptyState
+        compact
+        kind="sent"
+        title={tr('Vérifie ta boîte mail')}
+        actions={<Button onClick={() => switchTo('link')}>Retour à la connexion</Button>}
+      >
+        {mode === 'forgot' ? (
+          tr(
+            'Si cette adresse possède un compte, tu recevras un lien pour choisir un nouveau mot de passe.',
+          )
+        ) : (
+          <>
+            {tr('Ouvre le lien envoyé à')} <b>{email.trim()}</b> {tr('pour te connecter.')}
+          </>
+        )}
+      </EmptyState>
+    )
+  return (
+    <>
+      <h2>
+        {recovery
+          ? tr('Nouveau mot de passe')
+          : mode === 'forgot'
+            ? tr('Mot de passe oublié')
+            : tr('Connexion à Watch Peak')}
+      </h2>
+      {!recovery && mode !== 'forgot' && (
+        <>
+          <p>
+            {tr(
+              'Retrouve ton compte avec ton adresse habituelle pour noter les titres et les épisodes.',
+            )}
+          </p>
+          {!!providers.length && (
+            <div className="socialLogin">
+              {providers.map((provider) =>
+                provider === 'apple' && appleId && apple === 'failed' ? (
+                  <Button key={provider} disabled={!!busy} onClick={() => retryApple((n) => n + 1)}>
+                    <img src="/brand/apple.svg" width="19" height="19" alt="" />
+                    {tr('Réessayer')} · Apple
+                  </Button>
+                ) : (
+                  <Button
+                    key={provider}
+                    disabled={!!busy}
+                    busy={
+                      busy === provider
+                        ? tr('Connexion…')
+                        : provider === 'apple' && appleId && !apple
+                          ? tr('Chargement…')
+                          : undefined
+                    }
+                    onClick={() => submit(provider)}
+                  >
+                    <img src={'/brand/' + provider + '.svg'} width="19" height="19" alt="" />
+                    {tr('Continuer avec')} {provider === 'apple' ? 'Apple' : 'Google'}
+                  </Button>
+                ),
+              )}
+              {socialError && <p role="alert">{socialError}</p>}
+            </div>
+          )}
+          <Segmented
+            label={tr('Méthode de connexion')}
+            value={mode}
+            options={[
+              ['link', 'Lien par e-mail'],
+              ['password', 'Mot de passe'],
+            ]}
+            onChange={(v) => switchTo(v === 'password' ? 'password' : 'link')}
+          />
+        </>
+      )}
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          const invalid = e.currentTarget.querySelector<HTMLInputElement>('input:invalid')
+          if (invalid) {
+            setMessage(
+              invalid.type === 'password'
+                ? recovery
+                  ? 'Utilise au moins 8 caractères.'
+                  : 'Indique ton mot de passe.'
+                : email.trim()
+                  ? 'Vérifie le format de ton adresse e-mail.'
+                  : 'Indique ton adresse e-mail.',
+            )
+            invalid.focus()
+            return
+          }
+          void submit('email')
+        }}
+      >
+        {!recovery && (
+          <Field
+            required
+            type="email"
+            label={tr('Adresse e-mail')}
+            autoComplete="email"
+            placeholder={tr('toi@exemple.fr')}
+            icon={Mail}
+            error={!email.trim() || mode !== 'password' ? message : undefined}
+            value={email}
+            readOnly={!!busy}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              setMessage('')
+            }}
+          />
+        )}
+        {(mode === 'password' || recovery) && (
+          <Field
+            required
+            icon={LockKeyhole}
+            type="password"
+            label={recovery ? tr('Nouveau mot de passe') : tr('Mot de passe')}
+            minLength={recovery ? 8 : 1}
+            autoComplete={recovery ? 'new-password' : 'current-password'}
+            value={password}
+            readOnly={!!busy}
+            error={recovery || email.trim() ? message : undefined}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              setMessage('')
+            }}
+          />
+        )}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!!busy}
+          busy={busy === 'email' ? tr('Vérification…') : undefined}
+        >
+          {recovery
+            ? tr('Enregistrer')
+            : mode === 'password'
+              ? tr('Se connecter')
+              : mode === 'forgot'
+                ? tr('Réinitialiser mon mot de passe')
+                : tr('Recevoir mon lien de connexion')}
+        </Button>
+        {!recovery && mode !== 'link' && (
+          <Button variant="ghost" onClick={() => switchTo(mode === 'forgot' ? 'password' : 'forgot')}>
+            {mode === 'forgot' ? tr('Retour') : tr('Mot de passe oublié ?')}
+          </Button>
+        )}
+      </form>
+    </>
+  )
+}
+export function Rate({
+  title,
+  episode,
+  account,
+  close,
+}: AccountProps & { title: Title; episode: Episode | null }) {
+  const { tr } = useLocale()
+
+  if (account.pending) return <Loader label={tr('Chargement de ta note…')} />
+  return <VoteForm title={title} episode={episode} account={account} close={close} />
+}
+function VoteForm({
+  title,
+  episode,
+  account,
+  close,
+}: AccountProps & { title: Title; episode: Episode | null }) {
+  const { tr } = useLocale()
+
+  const key = episode ? keyOf(episode) : '0x0'
+  const current = account.votes[key]
+  const [value, setValue] = useState(current || 0)
+  const [busy, setBusy] = useState<number>()
+  const [error, setError] = useState(false)
+  async function submit(v: number) {
+    setBusy(v)
+    setError(false)
+    try {
+      await account.vote(episode, v)
+      close()
+    } catch {
+      setError(true)
+      setBusy(undefined)
+    }
+  }
+  return (
+    <>
+      <small>
+        {title.name}
+        {episode && ' ' + tr('· Saison') + ' ' + episode.s + ' ' + tr('· Épisode') + ' ' + episode.e}
+      </small>
+      {episode && (
+        <>
+          <h2>{episode.name}</h2>
+          <div className="episodeDetail">
+            <Artwork src={episode.image} />
+            <div>
+              {Object.keys(episode.scores).length ? (
+                Object.entries(episode.scores).map(([source, n]) => (
+                  <p key={source}>
+                    <Source name={source} />
+                    <b>{n}/10</b>
+                  </p>
+                ))
+              ) : (
+                <p>{tr('Aucune note pour cet épisode. Donne la première.')}</p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      {account.user ? (
+        <>
+          <h2>{tr('Ta note sur 10')}</h2>
+          <div className="numbers" role="group" aria-label={tr('Ta note sur 10')}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <button
+                key={i}
+                disabled={busy != null}
+                aria-pressed={i + 1 === value}
+                onClick={() => setValue(i + 1)}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+          <div className="actions">
+            <Button
+              variant="primary"
+              busy={busy ? tr('Enregistrement…') : undefined}
+              disabled={!value || busy != null}
+              onClick={() => submit(value)}
+            >
+              <Star />
+              {tr('Enregistrer')}
+            </Button>
+            {!!current && (
+              <Button
+                variant="danger"
+                busy={busy === 0 ? tr('Suppression…') : undefined}
+                disabled={busy != null}
+                onClick={() => submit(0)}
+              >
+                <Trash2 />
+                {tr('Retirer')}
+              </Button>
+            )}
+          </div>
+          {error && <p role="alert">{tr('La note n’a pas été modifiée. Réessaie.')}</p>}
+        </>
+      ) : (
+        <Account account={account} close={close} />
+      )}
+    </>
+  )
+}

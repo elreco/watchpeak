@@ -1,0 +1,201 @@
+.commerce.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s6);
+  max-width: 1120px;
+  padding-block: var(--s12);
+  overflow-wrap: anywhere;
+}
+.commerce h1 {
+  font-size: var(--page-title);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.commerce p,
+.offer small,
+.pollLink span {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.commerce [role='alert'] {
+  color: var(--error);
+}
+.commerce a:not(.button) {
+  color: var(--primary);
+  font-weight: 600;
+}
+.commerce h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--heading);
+}
+.commerceHead {
+  max-width: 630px;
+  display: grid;
+  gap: var(--s3);
+}
+.commerceHead p {
+  font-size: 1.125rem;
+}
+.commerceRow,
+.commerceFree,
+.pollLink {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  justify-content: space-between;
+}
+.commerceFree,
+.offer,
+.commercePanel {
+  padding: clamp(18px, 2.4vw, 30px);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.commerceFree {
+  background: linear-gradient(115deg, var(--tint), var(--surface) 72%);
+  gap: var(--s5);
+}
+.commerceFree div {
+  flex: 1 1 270px;
+  display: grid;
+  gap: var(--s1);
+}
+.commerceFree > svg,
+.offer h2 svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.offer,
+.commercePanel,
+.commercePanel form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  min-width: 0;
+}
+.offer {
+  align-items: flex-start;
+}
+.offer p {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+}
+.offer ul {
+  list-style: none;
+  padding: var(--s5) 0 0;
+  margin: 0 0 auto;
+  width: 100%;
+  border-top: 1px solid var(--stroke);
+  display: grid;
+  gap: var(--s3);
+}
+.offer li {
+  display: flex;
+  align-items: start;
+  gap: var(--s2);
+  line-height: 1.4;
+}
+.offer li svg {
+  width: 17px;
+  flex-shrink: 0;
+  color: var(--success);
+}
+.offer small {
+  background: var(--raised);
+  border-radius: var(--r-xs);
+  padding: 5px 10px;
+}
+.offerPrice {
+  font-weight: 500;
+  color: var(--muted);
+}
+.offerPrice strong {
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  color: var(--text);
+  letter-spacing: -0.05em;
+}
+.commercePanel form {
+  border-top: 1px solid var(--stroke);
+  padding-top: var(--s5);
+}
+.commercePanel form .commerceRow {
+  justify-content: flex-start;
+}
+.commercePanel .choice {
+  max-width: 100%;
+}
+.commercePanel .choiceTrigger {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  min-height: 42px;
+}
+.pollLink {
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--stroke);
+}
+.scoreBars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2);
+  text-align: center;
+  max-width: 550px;
+}
+.scoreBars > div {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+.scoreBars > div div {
+  border-radius: 3px;
+}
+.pollGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 10px;
+}
+.pollGrid button {
+  border-radius: var(--r-sm);
+  background: var(--unrated);
+  display: grid;
+  gap: 5px;
+  padding: 12px 0;
+}
+.pollGrid button[aria-pressed='true'] {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.commerce .numbers {
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+}
+@media (max-width: 850px) {
+  .offers {
+    grid-template-columns: 1fr;
+  }
+  .commerce.wrap {
+    padding-block: var(--s6);
+  }
+  .offer p {
+    min-height: 0;
+  }
+  .commerceFree > svg {
+    display: none;
+  }
+  .commerce .numbers {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}

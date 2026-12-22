@@ -1,0 +1,48 @@
+{
+  "name": "watchpeak",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch-path=server --watch-path=shared --env-file-if-exists=.env server/index.ts",
+    "start": "node --env-file-if-exists=.env server/index.ts --production",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build && vite build --ssr src/ssr.tsx --outDir dist-ssr",
+    "test": "node --test tests/*.test.ts",
+    "smoke": "node --env-file-if-exists=.env scripts/smoke.ts",
+    "seo": "node scripts/seo-smoke.ts",
+    "editorial": "node scripts/editorial.ts",
+    "refresh": "node --env-file-if-exists=.env scripts/refresh.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@resvg/resvg-js": "^2.6.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stripe": "23.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "flag-icons": "^7.9.0",
+    "prettier": "^3.10.3",
+    "simple-icons": "^16.41.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
