@@ -204,6 +204,18 @@ app.get(
 )
 app.get('/{*path}', async (req, res) => {
   const path = req.path
+  if (
+    prod &&
+    process.env.FLY_APP_NAME &&
+    process.env.PUBLIC_URL &&
+    req.hostname === process.env.FLY_APP_NAME + '.fly.dev' &&
+    req.hostname !== new URL(origin).hostname &&
+    (path === '/' || /^\/(?:titre|explorer|classements|api|methode|offres)(?:\/|$)/.test(path))
+  ) {
+    // Keep callbacks on their original host and forward only public display parameters.
+    const query = scope(new URLSearchParams(req.originalUrl.split('?')[1])).query
+    return res.redirect(301, origin + localURL(path + query, language(req.query.lang)))
+  }
   const redirect = redirectPath(path)
   if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(path.length))
   const { template, render } = await layout()

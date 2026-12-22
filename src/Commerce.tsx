@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import type { useAccount } from './account.tsx'
 import { useLocale } from './Locale.tsx'
-import { Button, Field, Loader, Segmented, Choice } from './ui/components.tsx'
+import { Button, Field, Loader, Segmented, Choice, RepositoryLink } from './ui/components.tsx'
 import { EmptyState } from './ui/feedback.tsx'
 import { plans, pollId, type Plan } from '../shared/plans.ts'
 import { picks } from '../shared/picks.ts'
@@ -264,7 +264,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
       <div className="commerceRow">
         <a href={local('/api')}>{tr('API et MCP')} ↗</a>
         {portal}
-        <a href="https://github.com/elreco/watchpeak-oss">GitHub · AGPL-3.0 ↗</a>
+        <RepositoryLink />
       </div>
     </main>
   )

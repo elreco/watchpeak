@@ -5,9 +5,9 @@ import { optional, cached } from './network.ts'
 import { picks } from '../shared/picks.ts'
 import { mergeCommunity, type Title } from '../shared/model.ts'
 import type { Editorial } from '../shared/pages.ts'
-import archive from './editorial.json' with { type: 'json' }
+import { snapshot } from './snapshots.ts'
 
-export const editorial: Editorial = archive
+export const editorial = snapshot<Editorial>('editorial')
 const latest = new Map<string, { title: Title; expires: number }>()
 const base = new Map(selection().map((t) => [t.id, t]))
 export function summary(item: Title): Title {

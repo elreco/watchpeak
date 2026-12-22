@@ -26,6 +26,10 @@ npm start
 
 The service works without Stripe. Optional billing covers hosted features for members, creators and API clients. Payment collection is off by default. The dashboard, campaigns and REST/MCP endpoints use community data. Never commit your .env file, deployment secrets or account data.
 
+## Deployment files
+
+Copy `fly.example.toml` to `fly.toml` and configure your own app and public URL. Use `npm run refresh` and `npm run editorial` to generate local catalogue files in `server/*.local.json` if you have the required provider access. Restart the server to load them. These files and optional provider artwork stay out of version control. Files under `public/` are served to visitors, so keep secrets elsewhere.
+
 ## Source and licence
 
 The source is available under [AGPL-3.0-only](LICENSE). See [notices](NOTICE.md) for branding and third-party rights. The official service is maintained separately from installations run by others. Contributions and issue reports are welcome.

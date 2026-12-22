@@ -35,4 +35,4 @@ for (const p of picks) {
 }
 if (data.length < 20 || data[0]?.id !== home || data[0].episodes.length !== 62)
   throw Error('Sélection incomplète')
-await writeFile('server/selection.json', JSON.stringify(data, null, 2) + '\n')
+await writeFile('server/selection.local.json', JSON.stringify(data, null, 2) + '\n')

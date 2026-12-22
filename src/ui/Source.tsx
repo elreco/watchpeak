@@ -11,7 +11,19 @@ export function Source({ name }: { name: string }) {
   const { tr } = useLocale()
   const key = name.split(' ')[0] === 'IGDB' ? 'IGDB' : name
   const icon = marks[key]
-  if (name === 'TVmaze' || name === 'RAWG') return <span className="source">{name}</span>
+  if (name === 'TVmaze' || name === 'RAWG')
+    return (
+      <span className="source" data-source={name}>
+        {name === 'RAWG' && import.meta.env.HAS_RAWG_LOGO && (
+          <img width="17" height="17" src="/sources/rawg.png" alt="" />
+        )}
+        {name === 'TVmaze' && import.meta.env.HAS_TVMAZE_LOGO ? (
+          <img src="/sources/tvmaze.png" width="60" height="19" alt="TVmaze" />
+        ) : (
+          name
+        )}
+      </span>
+    )
   if (!Object.hasOwn(marks, key) && name !== 'Watch Peak') return <>{tr(name)}</>
   return (
     <span data-source={name} className="source">

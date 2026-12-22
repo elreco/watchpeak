@@ -2,6 +2,10 @@ import { useLocale } from '../Locale.tsx'
 import { useId, useLayoutEffect, useRef, type ReactNode, type ComponentProps } from 'react'
 import { X, type LucideIcon } from 'lucide-react'
 
+export function RepositoryLink() {
+  return <a href="https://github.com/elreco/watchpeak">GitHub · AGPL-3.0 ↗</a>
+}
+
 export function Brand() {
   const { local } = useLocale()
 

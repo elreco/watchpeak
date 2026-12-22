@@ -4,7 +4,7 @@ import { Source } from './ui/Source.tsx'
 import { ArrowRight, ChevronRight, CodeXml } from 'lucide-react'
 import { categoryPath, kinds, overview } from '../shared/pages.ts'
 import { type Title, labels } from '../shared/model.ts'
-import { Brand } from './ui/components.tsx'
+import { Brand, RepositoryLink } from './ui/components.tsx'
 import { Legend } from './Charts.tsx'
 
 export function TitleOverview({ title }: { title: Title }) {
@@ -194,7 +194,7 @@ export function Footer() {
           <CodeXml /> {tr('API et MCP')}
         </a>
         <a href={local('/liste')}>{tr('Ma liste')}</a>
-        <a href="https://github.com/elreco/watchpeak-oss">GitHub · AGPL-3.0 ↗</a>
+        <RepositoryLink />
       </div>
     </footer>
   )

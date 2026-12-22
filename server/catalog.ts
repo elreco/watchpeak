@@ -4,10 +4,11 @@ import { game, anime, gameSearch, animeSearch } from './other.ts'
 import { cached, optional } from './network.ts'
 import { type Card, type Title, validId } from '../shared/model.ts'
 import { picks } from '../shared/picks.ts'
-import snapshot from './selection.json' with { type: 'json' }
+import { snapshot } from './snapshots.ts'
 
+const titles = snapshot<Title[]>('selection')
 export function selection(): Title[] {
-  return (snapshot as unknown as Title[]).map(withoutScores)
+  return titles.map(withoutScores)
 }
 export function lookup(id: string): Promise<Title> {
   if (!validId.test(id)) throw Error('Identifiant invalide')
