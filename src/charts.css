@@ -264,11 +264,52 @@
   overflow: auto;
   padding-right: 6px;
 }
-.epList .ep + .ep {
+.episodeRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.epList .episodeRow + .episodeRow {
   border-top: 1px solid var(--stroke);
 }
 .epList .ep {
   padding: 10px;
+  min-width: 0;
+}
+.episodeIMDb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  font-size: var(--caption);
+  font-weight: 600;
+  color: var(--muted);
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  text-decoration: none;
+}
+.episodeIMDb .lucide {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.episodeDetail .episodeIMDb {
+  width: 100%;
+  margin-top: 6px;
+  padding-inline: 4px;
+  gap: 4px;
+  border-color: var(--stroke);
+}
+.episodeIMDb:hover {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--edge);
+}
+.epList .episodeIMDb:focus-visible {
+  outline-offset: -3px;
 }
 .ep,
 .ranking a,

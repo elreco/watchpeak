@@ -27,7 +27,7 @@ import {
   Search,
   UserRound,
 } from 'lucide-react'
-import { type Card, type Title, type Episode, mergeCommunity, validId } from '../shared/model.ts'
+import { type Card, type Title, type Episode, keyOf, mergeCommunity, validId } from '../shared/model.ts'
 import { Account, Rate, useAccount } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
 import { Catalog, Finder, Shelf, navigate, Developers } from './Catalog.tsx'
@@ -147,7 +147,7 @@ function Page({ page }: { page: PageData }) {
   }, [])
   const [saveFailed, setSaveFailed] = useState(false)
   const [screen, setScreen] = useState<keyof typeof screens | null>(null)
-  const [episode, setEpisode] = useState<Episode | null>(null)
+  const [episodeKey, setEpisodeKey] = useState<string | null>(null)
   const close = () => {
     setScreen(null)
     if (path === '/auth/callback') location.replace(returnPath)
@@ -202,8 +202,11 @@ function Page({ page }: { page: PageData }) {
       setSaveFailed(true)
     }
   }
+  // Keep the open dialog in sync with the same fresh scores as the chart.
+  const episode =
+    screen === 'rate' && episodeKey ? title?.episodes.find((e) => keyOf(e) === episodeKey) : null
   function rate(ep: Episode | null) {
-    setEpisode(ep)
+    setEpisodeKey(ep ? keyOf(ep) : null)
     setScreen('rate')
   }
   const search = () => setScreen('search')
@@ -403,7 +406,7 @@ function Page({ page }: { page: PageData }) {
       <Footer />
       <NavigationStatus />
       {screen && (
-        <Modal close={close} label={tr(screens[screen])}>
+        <Modal close={close} label={tr(screens[screen])} focusInput={screen !== 'rate' || !episodeKey}>
           {screen === 'search' && <Finder selection={selection} pending={false} />}
           {screen === 'user' && (
             <>
@@ -415,9 +418,13 @@ function Page({ page }: { page: PageData }) {
               <Account account={account} close={close} />
             </>
           )}
-          {screen === 'rate' && title && (
-            <Rate title={title} episode={episode} account={account} close={close} />
-          )}
+          {screen === 'rate' &&
+            title &&
+            (episode === undefined ? (
+              <p role="status">{tr('Sélection indisponible')}</p>
+            ) : (
+              <Rate title={title} episode={episode} account={account} close={close} />
+            ))}
           {screen === 'menu' && (
             <div className="menu">
               {links.map(([link, name, Icon]) => (

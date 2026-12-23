@@ -123,9 +123,10 @@ export function attachImdb(episodes: Episode[], rows: ImdbEpisode[]) {
   }
   for (const ep of episodes) {
     const row = coords.get(ep.s + 'x' + ep.e)
-    if (!row || duplicates.has(row.id)) continue
+    if (!row || duplicates.has(row.id) || (ep.imdbId && ep.imdbId !== row.id)) continue
     const stamp = cacheTime(row)
     if (stamp === undefined || Date.now() - stamp >= maxAgeMs) continue
+    ep.imdbId = row.id
     ep.scores.IMDb = row.ratingsSummary.aggregateRating
     ep.imdbVotes = row.ratingsSummary.voteCount
     ;(ep.cacheAt ??= {}).IMDb = stamp

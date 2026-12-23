@@ -1,5 +1,5 @@
 import { useLocale } from './Locale.tsx'
-import { Source } from './ui/Source.tsx'
+import { EpisodeIMDb, Source } from './ui/Source.tsx'
 import { useRef, useState, useEffect, type SyntheticEvent, type CSSProperties } from 'react'
 import {
   ChartNoAxesCombined,
@@ -36,10 +36,10 @@ export function Legend() {
     </div>
   )
 }
-function useTooltip() {
+function useTooltip(data: Point[]) {
   const { tr } = useLocale()
 
-  const [tip, setTip] = useState<{ p: Point; left: number; top: number; below: boolean }>()
+  const [tip, setTip] = useState<{ key: string; left: number; top: number; below: boolean }>()
   const hide = () => setTip(undefined)
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -62,11 +62,12 @@ function useTooltip() {
         : (document.querySelector('.siteHeader')?.getBoundingClientRect().bottom ?? 0)
       const below = box.top - topEdge < 170 && innerHeight - box.bottom > box.top - topEdge
       const left = Math.max(121, Math.min(innerWidth - 121, box.left + box.width / 2))
-      setTip({ p, below, left, top: below ? box.bottom + 8 : box.top - 8 })
+      setTip({ key: keyOf(p), below, left, top: below ? box.bottom + 8 : box.top - 8 })
     }
     return { onMouseEnter: show, onMouseLeave: hide, onFocus: show, onBlur: hide }
   }
-  const tooltip = tip && (
+  const point = tip && data.find((p) => keyOf(p) === tip.key)
+  const tooltip = tip && point && (
     <div
       className="chartTip"
       aria-hidden="true"
@@ -74,16 +75,16 @@ function useTooltip() {
       style={{ left: tip.left, top: tip.top }}
     >
       <small>
-        {code(tip.p)} · {tip.p.v == null ? tr('Sans note') : scoreText(tip.p.v) + '/10'}
+        {code(point)} · {point.v == null ? tr('Sans note') : scoreText(point.v) + '/10'}
       </small>
-      <b>{tip.p.name}</b>
-      {tip.p.imdbVotes && tip.p.scores.IMDb != null ? (
+      <b>{point.name}</b>
+      {point.imdbVotes && point.scores.IMDb != null ? (
         <span>
-          {num(tip.p.imdbVotes)} {tr('votes IMDb')}
+          {num(point.imdbVotes)} {tr('votes IMDb')}
         </span>
       ) : null}
       <span>
-        {Object.entries(tip.p.scores).map(([k, v]) => (
+        {Object.entries(point.scores).map(([k, v]) => (
           <span key={k}>
             <Source name={k} />
             {scoreText(v)}
@@ -115,7 +116,7 @@ function Grid({
       ? Array.from({ length: size }, (_, i) => i + 1)
       : Array.from(new Set(data.map((p) => p.e))).sort((a, b) => a - b)
   const width = columns.length
-  const { bind, tooltip, hide } = useTooltip()
+  const { bind, tooltip, hide } = useTooltip(data)
   function tile(p: Point | undefined, i: number) {
     const tone = scale(p?.v)
     return p ? (
@@ -246,7 +247,7 @@ function Grid({
   )
 }
 function Curve({ data, open }: { data: Point[]; open: Open }) {
-  const { bind, tooltip, hide } = useTooltip()
+  const { bind, tooltip, hide } = useTooltip(data)
   const max = Math.max(1, data.length - 1)
   const low = Math.min(6, Math.floor(Math.min(...data.map((p) => p.v ?? 10))))
   const x = (i: number) => (1000 * i) / max,
@@ -310,19 +311,32 @@ function Curve({ data, open }: { data: Point[]; open: Open }) {
     </>
   )
 }
-function EpisodeList({ data, open, top = false }: { data: Point[]; open: Open; top?: boolean }) {
+function EpisodeList({
+  data,
+  open,
+  top = false,
+  titleId,
+}: {
+  data: Point[]
+  open: Open
+  top?: boolean
+  titleId: string
+}) {
   return (
     <div className={top ? 'leaders' : 'epList'}>
       {data.map((p, i) => (
-        <button key={keyOf(p)} className="ep" onClick={() => open(p)}>
-          {top && <em>{i + 1}</em>}
-          <Artwork src={p.image} />
-          <span>
-            <small>{code(p)}</small>
-            <b>{p.name}</b>
-          </span>
-          <strong style={{ color: scale(p.v).label }}>{scoreText(p.v)}</strong>
-        </button>
+        <div className="episodeRow" key={keyOf(p)}>
+          <button className="ep" onClick={() => open(p)}>
+            {top && <em>{i + 1}</em>}
+            <Artwork src={p.image} />
+            <span>
+              <small>{code(p)}</small>
+              <b>{p.name}</b>
+            </span>
+            <strong style={{ color: scale(p.v).label }}>{scoreText(p.v)}</strong>
+          </button>
+          {!top && <EpisodeIMDb titleId={titleId} episode={p} compact />}
+        </div>
       ))}
     </div>
   )
@@ -330,8 +344,17 @@ function EpisodeList({ data, open, top = false }: { data: Point[]; open: Open; t
 export function Charts({ title, open, queryString }: { title: Title; open: Open; queryString: string }) {
   const { tr } = useLocale()
 
-  const [view, setView] = useState('Grille')
   const query = new URLSearchParams(queryString)
+  const [view, setView] = useState(
+    query.get('view') === 'list' ? 'Liste' : query.get('view') === 'curve' ? 'Courbe' : 'Grille',
+  )
+  function changeView(next: string) {
+    setView(next)
+    const params = new URLSearchParams(location.search)
+    if (next === 'Grille') params.delete('view')
+    else params.set('view', next === 'Liste' ? 'list' : 'curve')
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : ''))
+  }
   const [small, setSmall] = useState(false)
   useEffect(() => {
     const query = matchMedia('(max-width:920px)')
@@ -411,7 +434,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
           <Segmented
             label={tr('Vue des épisodes')}
             value={view}
-            onChange={setView}
+            onChange={changeView}
             options={[
               ['Grille', 'Grille', Grid2X2],
               ['Courbe', 'Courbe', ChartNoAxesCombined],
@@ -503,13 +526,13 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
       ) : view === 'Courbe' ? (
         <Curve data={data} open={open} />
       ) : (
-        <EpisodeList data={data} open={open} />
+        <EpisodeList data={data} open={open} titleId={title.id} />
       )}
     </figure>
   )
   return (
     <>
-      <div className="chartStart" ref={start}>
+      <div className="chartStart" id="episodes" ref={start}>
         {body(false)}
       </div>
       {full && (
@@ -532,7 +555,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
                 onChange={setRank}
               />
             </div>
-            <EpisodeList top data={top} open={open} />
+            <EpisodeList top data={top} open={open} titleId={title.id} />
           </section>
           <StatsPanels
             stats={stats}

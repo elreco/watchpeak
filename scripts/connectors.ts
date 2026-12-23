@@ -1,5 +1,6 @@
 import { currentTitle, episodeCacheTimes, needsObservation } from '../shared/freshness.ts'
 import { home, validId, type Title } from '../shared/model.ts'
+import { imdbEpisodeLink } from '../shared/providerLinks.ts'
 
 const [origin, ...args] = process.argv.slice(2)
 const base = new URL(origin || 'http://127.0.0.1:8080')
@@ -66,6 +67,13 @@ for (const id of titles) {
         age(r.cacheAt),
       )
     }
+    const links = title.episodes.filter((ep) => imdbEpisodeLink(id, ep)?.exact)
+    if (links.length)
+      console.log(
+        '  Liens directs vers IMDb ·',
+        links.length + '/' + title.episodes.length,
+        'épisodes · hors calcul',
+      )
     for (const [source, stamp] of episodeCacheTimes(title)) {
       const covered = title.episodes.filter((ep) => ep.scores[source] !== undefined)
       const latest = covered.at(-1)!

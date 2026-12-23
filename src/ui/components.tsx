@@ -141,11 +141,13 @@ export function Modal({
   children,
   label,
   wide = false,
+  focusInput = true,
 }: {
   close: () => void
   children: ReactNode
   label: string
   wide?: boolean
+  focusInput?: boolean
 }) {
   const { tr } = useLocale()
 
@@ -153,9 +155,9 @@ export function Modal({
   useLayoutEffect(() => {
     const node = ref.current!
     node.showModal()
-    node.querySelector<HTMLInputElement>('input:not([readonly])')?.focus()
+    if (focusInput) node.querySelector<HTMLInputElement>('input:not([readonly])')?.focus()
     return () => node.close()
-  }, [])
+  }, [focusInput])
   return (
     <dialog
       ref={ref}

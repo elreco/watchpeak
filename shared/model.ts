@@ -30,6 +30,7 @@ export interface Episode {
   image?: string
   date?: string
   tvmazeUrl?: string
+  imdbId?: string
   imdbVotes?: number
   minutes?: number
   scores: Record<string, number>

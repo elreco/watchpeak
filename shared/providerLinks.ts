@@ -1,4 +1,4 @@
-import type { Title } from './model.ts'
+import type { Episode, Title } from './model.ts'
 
 // Identifier links only. Wikidata P345 ↔ P1265 (film) or P1267 (series), never its ratings.
 export const allocineIds: Readonly<Record<string, number>> = {
@@ -25,6 +25,14 @@ export const allocineIds: Readonly<Record<string, number>> = {
 }
 
 export const imdbUrl = (id: string) => 'https://www.imdb.com/title/' + id + '/'
+export function imdbEpisodeLink(title: string, episode: Pick<Episode, 's' | 'imdbId'>) {
+  const series = /^series-(tt\d{7,10})$/.exec(title)?.[1]
+  const { imdbId, s } = episode
+  if (imdbId && imdbId !== series && /^tt\d{7,10}$/.test(imdbId))
+    return { href: imdbUrl(imdbId) + 'ratings/', exact: true }
+  if (series && Number.isSafeInteger(s) && s > 0)
+    return { href: imdbUrl(series) + 'episodes/?season=' + s, exact: false }
+}
 export function allocineUrl(id: number, series: boolean) {
   const page = series ? 'series/ficheserie_gen_cserie=' : 'film/fichefilm_gen_cfilm='
   return 'https://www.allocine.fr/' + page + id + '.html'

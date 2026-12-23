@@ -1,4 +1,8 @@
 import { useLocale } from '../Locale.tsx'
+import { ArrowUpRight } from 'lucide-react'
+import { imdbEpisodeLink } from '../../shared/providerLinks.ts'
+import type { Episode } from '../../shared/model.ts'
+import { code } from '../../shared/analytics.ts'
 import logos from '../../shared/logos.json'
 const marks: Record<string, { path: string; fill: string }> = logos
 const ink: Record<string, string> = {
@@ -54,5 +58,37 @@ export function Source({ name }: { name: string }) {
       )}
       {name === 'IMDb' ? <span className="sr-only">IMDb</span> : tr(name)}
     </span>
+  )
+}
+
+export function EpisodeIMDb({
+  titleId,
+  episode,
+  compact = false,
+}: {
+  titleId: string
+  episode: Episode
+  compact?: boolean
+}) {
+  const { tr } = useLocale()
+  const link = imdbEpisodeLink(titleId, episode)
+  if (!link || (compact && !link.exact)) return null
+  const season = tr('Saison') + ' ' + episode.s
+  const label = link.exact
+    ? tr('Voir les notes sur') + ' IMDb · ' + code(episode) + ' · ' + episode.name
+    : tr('Voir les épisodes') + ' · ' + season + ' · IMDb'
+  return (
+    <a
+      className="episodeIMDb"
+      href={link.href}
+      aria-label={label}
+      title={label}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {!compact && (link.exact ? tr('Voir les notes') : season)}
+      <Source name="IMDb" />
+      <ArrowUpRight aria-hidden="true" />
+    </a>
   )
 }

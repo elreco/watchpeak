@@ -179,6 +179,15 @@ form,
 }
 .episodeDetail > div {
   flex: 1;
+  min-width: 0;
+}
+@media (max-width: 360px) {
+  .episodeDetail {
+    gap: var(--s2);
+  }
+  .episodeDetail .artwork {
+    width: 35%;
+  }
 }
 .episodeDetail p {
   display: flex;

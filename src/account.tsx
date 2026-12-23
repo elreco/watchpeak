@@ -2,10 +2,17 @@ import { useLocale } from './Locale.tsx'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import type { PageData } from '../shared/pages.ts'
 import { loadApple, prepareApple } from './apple.ts'
-import { Source } from './ui/Source.tsx'
+import { EpisodeIMDb, Source } from './ui/Source.tsx'
 import { useEffect, useState } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import { type Community, type Episode, type UserVotes, keyOf, type Title } from '../shared/model.ts'
+import {
+  type Community,
+  type Episode,
+  type UserVotes,
+  keyOf,
+  scoreText,
+  type Title,
+} from '../shared/model.ts'
 import { Mail, LockKeyhole, Star, Trash2, LogOut } from 'lucide-react'
 
 import { Button, Field, Loader, Segmented } from './ui/components.tsx'
@@ -505,12 +512,13 @@ function VoteForm({
                 Object.entries(episode.scores).map(([source, n]) => (
                   <p key={source}>
                     <Source name={source} />
-                    <b>{n}/10</b>
+                    <b>{scoreText(n)}/10</b>
                   </p>
                 ))
               ) : (
                 <p>{tr('Aucune note pour cet épisode. Donne la première.')}</p>
               )}
+              <EpisodeIMDb titleId={title.id} episode={episode} />
             </div>
           </div>
         </>

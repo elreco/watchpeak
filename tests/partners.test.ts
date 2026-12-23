@@ -2,7 +2,7 @@ import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregate, type Episode, type Title, home } from '../shared/model.ts'
 import { currentTitle, maxAgeMs, scoreDeadline } from '../shared/freshness.ts'
-import { allocineIds, ratingLinks } from '../shared/providerLinks.ts'
+import { allocineIds, imdbEpisodeLink, ratingLinks } from '../shared/providerLinks.ts'
 import { picks } from '../shared/picks.ts'
 import { cacheTime } from '../server/network.ts'
 import { imdbGraph, attachImdb } from '../server/partners.ts'
@@ -40,6 +40,22 @@ const sample: Title = {
   ratings: [],
   fetchedAt: new Date().toISOString(),
 }
+
+test('Accès IMDb par épisode, avec la page de saison si l’identifiant est absent ou invalide', () => {
+  const ep = { s: 5, imdbId: 'tt2301451' }
+  assert.deepEqual(imdbEpisodeLink(home, ep), {
+    href: 'https://www.imdb.com/title/tt2301451/ratings/',
+    exact: true,
+  })
+  for (const imdbId of [undefined, id, 'tt2301451/../', 'javascript:void(0)']) {
+    assert.deepEqual(imdbEpisodeLink(home, { ...ep, imdbId }), {
+      href: 'https://www.imdb.com/title/tt0903747/episodes/?season=5',
+      exact: false,
+    })
+  }
+  assert.equal(imdbEpisodeLink(home, { s: -1 }), undefined)
+  assert.equal(imdbEpisodeLink('anime-16498', { s: 1 }), undefined)
+})
 
 test('IMDb vérifie la source de chaque page, privilégie les épisodes récents et conserve leurs votes', async (t) => {
   configure(t, forGraph)
@@ -94,6 +110,7 @@ test('IMDb vérifie la source de chaque page, privilégie les épisodes récents
   const deadline = Date.parse(pages[1]) + maxAgeMs
   assert.equal(scoreDeadline(title), deadline)
   const current = currentTitle(title, deadline)
+  assert.equal(current.episodes[0].imdbId, 'tt9000001')
   assert.equal(current.episodes[0].imdbVotes, undefined)
   assert.deepEqual(current.episodes[0].scores, {})
   assert.equal(current.episodes[1].scores.IMDb, 8.6)
@@ -102,6 +119,9 @@ test('IMDb vérifie la source de chaque page, privilégie les épisodes récents
   const duplicates = [entry(2)]
   attachImdb(duplicates, [data!.episodes[0], data!.episodes[0]])
   assert.deepEqual(duplicates[0].scores, {})
+  const conflict = { ...entry(2), imdbId: 'tt1234567' }
+  attachImdb([conflict], data!.episodes)
+  assert.deepEqual(conflict.scores, {})
 })
 
 test('IMDb refuse les copies anciennes, les titres différents, les erreurs, les dates inconnues et les redirections', async (t) => {

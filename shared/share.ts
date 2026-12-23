@@ -7,6 +7,7 @@ export function scope(query: URLSearchParams, title?: Title) {
   const season = Number(query.get('season'))
   const source = query.get('source') || ''
   const x = query.get('axes')
+  const view = query.get('view')
   const axes = (x === 'seasons' || x === 'episodes') && (!title || title.episodes.length) ? x : undefined
   const params = new URLSearchParams()
   const validSeason =
@@ -20,6 +21,8 @@ export function scope(query: URLSearchParams, title?: Title) {
   if (validSeason) params.set('season', String(season))
   if (validSource) params.set('source', source)
   if (axes) params.set('axes', axes)
+  if ((view === 'list' || view === 'curve') && (!title || title.episodes.length))
+    params.set('view', view)
   return {
     axes,
     season: validSeason ? season : undefined,

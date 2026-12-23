@@ -87,10 +87,21 @@ async function traktRows(id: string, numbers: number[]) {
     return normalizeSeasons(seasons)
   } catch (error) {
     if (!(error instanceof StaleResponse)) throw error
-    return recentSeasons(numbers, async (number) => {
+    const identifiers = optional(
+      error
+        .readMetadata()
+        .then((data) =>
+          Array.isArray(data)
+            ? normalizeSeasons(data).map(({ s, e, date, imdb }) => ({ s, e, date, imdb }))
+            : [],
+        ),
+    )
+    const recent = await recentSeasons(numbers, async (number) => {
       const episodes = await liveJson(base + '/' + number + '?extended=full', { headers }, 2800)
       return normalizeSeasons(dated([{ number, episodes }], cacheTime(episodes)))
     })
+    const replaced = new Set(recent.map(keyOf))
+    return [...recent, ...((await identifiers) ?? []).filter((row) => !replaced.has(keyOf(row)))]
   }
 }
 function seasonScores(data: any, number: number, cacheAt?: number): EpisodeRating[] {
@@ -138,7 +149,11 @@ function datesAgree(a?: string, b?: string) {
   return Math.abs(Date.parse(a) - Date.parse(b)) <= 86400000
 }
 export function matchSeasonRows(episodes: Episode[], rows: EpisodeRating[], source: 'Trakt' | 'TMDB') {
-  const map = new Map(rows.map((r) => [keyOf(r), r]))
+  const map = new Map<string, EpisodeRating | null>()
+  for (const row of rows) {
+    const key = keyOf(row)
+    map.set(key, map.has(key) ? null : row)
+  }
   const ids = new Map<string, Episode>()
   const duplicates = new Set<string>()
   for (const ep of episodes) {
@@ -168,7 +183,9 @@ export function batchScores(ids: Map<string, Episode>, result: Record<string, Su
 
 async function enrichTrakt(episodes: Episode[], id: string, seasons: number[]) {
   const rows = await traktRows(id, seasons)
-  matchSeasonRows(episodes, rows, 'Trakt')
+  for (const [imdbId, ep] of matchSeasonRows(episodes, rows, 'Trakt')) {
+    if (imdbId !== id) ep.imdbId = imdbId
+  }
 }
 
 export async function enrichEpisodes(episodes: Episode[], id: string, tmdbId: number) {

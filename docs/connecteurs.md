@@ -22,9 +22,15 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 
 ## IMDb
 
+Sur [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?season=5&view=list#episodes), la vue **Liste** ouvre les notes sur IMDb en un clic par épisode. Dans la grille ou la courbe, sélectionner un épisode puis **Voir les notes**. En l’absence d’identifiant fiable, le lien indique la saison et ouvre le guide IMDb de la série quand il est disponible. La consultation ne nécessite aucun compte Watch Peak.
+
+Trakt fournit les identifiants. Le serveur vérifie la saison, le numéro, les doublons et les dates disponibles. Un lot périmé peut encore identifier un épisode, mais aucune de ses notes ne rejoint la grille. Les liens ne comptent jamais comme des votes ni comme une source dans la moyenne.
+
 **Objectif** — afficher la dernière moyenne publiée pour le titre et chaque épisode, avec le nombre de votes. [IMDb précise que le score est recalculé plusieurs fois par jour](https://help.imdb.com/article/imdb/track-movies-tv/faq-for-imdb-votes/G67Y87TFYYP6TWAV). Une requête instantanée ne permet donc pas de suivre chaque vote.
 
 L’[accès GraphQL officiel](https://data.imdb.com/documentation/api-documentation/getting-access) passe par AWS Data Exchange. [IMDb décrit une cadence quotidienne pour ses produits de données](https://data.imdb.com/). Le [fichier gratuit](https://data.imdb.com/non-commercial-datasets/) est quotidien et réservé à l’usage personnel non commercial. Aucun service GraphQL gratuit hors AWS offrant à la fois un usage commercial autorisé et le délai souhaité n’a été vérifié.
+
+[Agregarr](https://agregarr.org/docs/imdb-ratings/) permet de vérifier sans clé les identifiants et les votes du fichier quotidien à titre personnel. Son champ `lastUpdate` date l’import du fichier. [MDBList](https://docs.mdblist.com/docs/api_usage) nécessite une offre payante pour l’affichage public et impose au moins 48 heures entre deux lectures d’un même titre. Watch Peak n’utilise aucun des deux pour ses scores.
 
 1. Envoyer la demande ci-dessous. Demander une formule limitée aux notes ou un distributeur agréé hors AWS. Si seule une copie quotidienne est disponible, garder les liens directs.
 2. Obtenir un exemple de film, une série paginée et un épisode récemment diffusé. Comparer les votes, les identifiants et le délai entre la publication et la lecture. Confirmer le droit de calculer des moyennes, d’afficher les crédits et de partager des images.

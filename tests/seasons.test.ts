@@ -6,6 +6,59 @@ import type { Episode } from '../shared/model.ts'
 process.env.TMDB_API_KEY = 'test'
 process.env.TRAKT_CLIENT_ID = 'test'
 const { enrichEpisodes } = await import('../server/episodes.ts')
+test('Un ancien lot Trakt ne fournit que des identifiants IMDb non ambigus, jamais une note', async (t) => {
+  const episodes: Episode[] = Array.from({ length: 8 }, (_, i) => ({
+    s: 5,
+    e: i + 1,
+    name: 'Ep',
+    date: '2013-09-15',
+    scores: {},
+  }))
+  const ids = [
+    'tt2301451',
+    'tt0903747',
+    'tt9999990',
+    'tt9999990',
+    'tt9000005',
+    'tt9000006',
+    'tt9000007',
+    'invalid',
+  ]
+  t.mock.method(globalThis, 'fetch', async (address: string) => {
+    const path = new URL(address).pathname
+    if (path === '/shows/tt0903747')
+      return Response.json({ ids: { imdb: 'tt0903747', slug: 'breaking-bad' } })
+    if (path === '/shows/breaking-bad/seasons') {
+      const eps = ids.map((imdb, i) => ({
+        season: 5,
+        number: i + 1,
+        rating: 10,
+        votes: 99,
+        ids: { imdb },
+        first_aired: i === 4 ? '2014-06-07' : '2013-09-15',
+      }))
+      return Response.json(
+        [{ number: 5, episodes: [...eps, { ...eps[5], ids: { imdb: 'tt9000099' } }] }],
+        { headers: { age: '4000' } },
+      )
+    }
+    if (path === '/shows/breaking-bad/seasons/5')
+      return Response.json([{ season: 5, number: 7, ids: { imdb: 'tt9900007' }, rating: 9, votes: 8 }], {
+        headers: { age: '40' },
+      })
+    return Response.json({})
+  })
+  await enrichEpisodes(episodes, 'tt0903747', 167)
+  assert.deepEqual(
+    episodes.map((ep) => ep.imdbId),
+    ['tt2301451', undefined, undefined, undefined, undefined, undefined, 'tt9900007', undefined],
+  )
+  assert.deepEqual(
+    episodes.map((ep) => ep.scores),
+    [{}, {}, {}, {}, {}, {}, { Trakt: 9 }, {}],
+  )
+  assert.ok(episodes.every((ep) => ep.imdbVotes === undefined))
+})
 test('Un lot expiré est remplacé par cinq saisons récentes au plus, sans reprendre les caches expirés', async (t) => {
   const episodes: Episode[] = Array.from({ length: 7 }, (_, i) => ({
     s: i + 1,
