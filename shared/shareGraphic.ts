@@ -1,0 +1,488 @@
+import { band, bands, code } from './analytics.ts'
+import { translator } from './locale.ts'
+import { scoreText } from './model.ts'
+import { palettes, type Settings, type ShareModel, type GridPage } from './shareData.ts'
+import logos from './logos.json' with { type: 'json' }
+
+export const ink = '#f8f9ff',
+  muted = '#bac1d5',
+  floor = '#0d0f1b'
+export const mark = 'M1 30 13 9l4.8 8.4L10.6 30ZM14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z'
+export type Align = 'left' | 'center' | 'right'
+export type Asset = 'poster' | 'banner' | 'TVmaze' | 'AlloCiné' | 'RAWG'
+export type Art = Partial<Record<Asset, string>>
+export type Canvas = {
+  has: (name: Asset) => boolean
+  image: (name: Asset, x: number, y: number, w: number, h: number, r: number) => void
+  wash: (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    across: boolean,
+    stops: [number, string, number][],
+  ) => void
+  rect: (x: number, y: number, w: number, h: number, r: number, fill: string) => void
+  path: (d: string, x: number, y: number, scale: number, color: string) => void
+  text: (
+    value: string,
+    x: number,
+    y: number,
+    max: number,
+    size: number,
+    color?: string,
+    align?: Align,
+    bold?: boolean,
+  ) => void
+  enter: (at: number, dy: number, draw: () => void) => void
+}
+
+export function textUnits(value: string) {
+  return Array.from(value).reduce(
+    (n, c) =>
+      n +
+      (/[MW@%]/.test(c)
+        ? 0.98
+        : /[A-Z0-9]/.test(c)
+          ? 0.68
+          : /[ .il’:,·|]/.test(c)
+            ? 0.31
+            : /[\u3000-\u9fff]/.test(c)
+              ? 1
+              : 0.555),
+    0,
+  )
+}
+export function fitSize(value: string, max: number, size: number) {
+  return Math.min(size, max / Math.max(1, textUnits(value)))
+}
+function headline(name: string, max: number, size: number) {
+  const words = name.trim().split(/\s+/)
+  if (fitSize(name, max, size) > size * 0.76 || words.length < 2) return [name]
+  let parts = [name],
+    min = Infinity
+  for (let i = 1; i < words.length; i++) {
+    const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')]
+    const width = Math.max(...pair.map(textUnits))
+    if (width < min) {
+      parts = pair
+      min = width
+    }
+  }
+  return parts
+}
+const logoColor: Record<string, string> = {
+  Steam: '#e2efff',
+  TMDB: '#66dbea',
+  Trakt: '#ff5059',
+  IGDB: '#ba9bf4',
+  MyAnimeList: '#a2bdff',
+}
+function sourceMark(
+  d: Canvas,
+  name: string,
+  label: string,
+  x: number,
+  y: number,
+  max: number,
+  h: number,
+) {
+  const key = name.split(' ')[0]
+  if (name === 'TVmaze' && d.has('TVmaze')) {
+    const w = Math.min(max, 3.15 * h)
+    d.image('TVmaze', x, y - w / 6.3, w, w / 3.15, 0)
+    return
+  }
+  const icon = logos[key as keyof typeof logos]
+  const size = Math.min(h, max * 0.42)
+  let after = 0
+  if (name === 'Watch Peak') {
+    d.path(mark, x, y - size * 0.59, size / 31, '#bba9ff')
+    after = size * 1.52
+  } else if ((key === 'RAWG' || key === 'AlloCiné') && d.has(key)) {
+    d.image(key, x, y - size / 2, size, size, 3)
+    after = size * 1.24
+  } else if (icon?.path) {
+    d.path(icon.path, x, y - size / 2, size / 24, logoColor[key] ?? icon.fill)
+    after = size * 1.27
+  }
+  d.text(label, x + after, y, max - after, h * 0.94, name === 'TVmaze' ? '#65d7c6' : ink)
+}
+function drawGrid(
+  d: Canvas,
+  grid: GridPage,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  vert: boolean,
+  best: string | null,
+) {
+  const side = grid.across
+  const gap = vert ? 7 : 5
+  const gutter = vert ? 21 : 15
+  const panelWidth = (w - gutter * (side - 1)) / side
+  const stacked = side === 1 ? grid.panels.length : 1
+  const panelHeight = (h - (stacked - 1) * gutter) / stacked
+  const maxCols = Math.max(1, ...grid.panels.map((p) => p.columns.length))
+  const maxRows = Math.max(1, ...grid.panels.map((p) => p.lines.length))
+  const rowHead = Math.min(
+    panelWidth * 0.27,
+    (vert ? 61 : 47) +
+      Math.max(0, ...grid.panels.flatMap((p) => p.lines.map((l) => l.label.length - 3))) *
+        (vert ? 11 : 8),
+  )
+  const header = vert ? 36 : 24
+  const cellWidth = (panelWidth - rowHead + gap) / maxCols - gap
+  const cellHeight = Math.min(vert ? 125 : 78, (panelHeight - header + gap) / maxRows - gap)
+  const valueSize = Math.min(vert ? 51 : 29, cellHeight * 0.66, cellWidth * 0.49)
+  const axisSize = Math.min(vert ? 26 : 18, cellWidth * 0.39, cellHeight * 0.64)
+  grid.panels.forEach((p, k) => {
+    const left = x + (k % side) * (panelWidth + gutter)
+    const blockHeight = header + maxRows * (cellHeight + gap) - gap
+    const top =
+      y +
+      Math.floor(k / side) * (blockHeight + gutter) +
+      Math.max(0, (h - (blockHeight + gutter) * stacked + gutter) / 2)
+    const cx = (i: number) => left + rowHead + i * (cellWidth + gap)
+    const delay = 0.46 + k * 0.12
+    d.enter(delay, 12, () => {
+      p.columns.forEach((label, i) =>
+        d.text(label, cx(i) + cellWidth / 2, top + header * 0.38, cellWidth, axisSize, muted, 'center'),
+      )
+    })
+    p.lines.forEach(({ label, cells }, r) => {
+      const cy = top + header + r * (cellHeight + gap)
+      const t = delay + (0.45 * r) / maxRows
+      d.enter(t, 12, () => d.text(label, left, cy + cellHeight / 2, rowHead - gap, axisSize, muted))
+      cells.forEach((c, j) => {
+        const left = cx(j)
+        const radius = Math.min(vert ? 13 : 8, cellHeight * 0.21, cellWidth * 0.23)
+        d.enter(t + (0.32 * j) / maxCols, 18, () => {
+          if (!c) {
+            d.rect(left, cy, cellWidth, cellHeight, radius, '#171a29')
+            return
+          }
+          const tone = band(c.v)
+          const fg = !tone || [2, 3, 4].includes(tone[1]) ? ink : '#071528'
+          const edge = best === code(c) ? (vert ? 3 : 2) : 0
+          if (edge)
+            d.rect(
+              left - edge,
+              cy - edge,
+              cellWidth + 2 * edge,
+              cellHeight + 2 * edge,
+              radius + edge,
+              ink,
+            )
+          d.rect(left, cy, cellWidth, cellHeight, radius, tone?.[3] ?? '#35384c')
+          d.text(
+            scoreText(c.v),
+            left + cellWidth / 2,
+            cy + cellHeight / 2,
+            cellWidth - 5,
+            valueSize,
+            fg,
+            'center',
+          )
+        })
+      })
+    })
+  })
+}
+function legend(d: Canvas, left: number, y: number, w: number, vertical: boolean) {
+  const step = w / bands.length
+  const h = vertical ? 10 : 6
+  ;[...bands].reverse().forEach(([min, , , color], i) => {
+    d.rect(left + step * i, y, step - 5, h, h / 2, color)
+    d.text(
+      min ? min + '+' : '< 6',
+      left + step * (i + 0.5) - 2,
+      y + (vertical ? 37 : 21),
+      step - 4,
+      vertical ? 23 : 15,
+      muted,
+      'center',
+    )
+  })
+}
+
+export function paintShare(
+  d: Canvas,
+  m: ShareModel,
+  vertical: boolean,
+  settings: Settings,
+  host = 'watchpeak.app',
+) {
+  const v = vertical
+  const { stats, global, peak, score, best, grid, source, sources } = m
+  const { theme, author, hook } = settings
+  const tr = translator(m.locale)
+  const [accent, accent2, base, mint] = palettes[theme]
+  const W = v ? 1080 : 1200,
+    H = v ? 1920 : 630
+  const x = v ? 60 : 38,
+    right = v ? 994 : 1162,
+    w = right - x
+  const bannerHeight = v ? (stats ? 586 : 830) : stats ? 220 : 278
+  const py = v ? (stats ? 238 : 354) : stats ? 24 : 29
+  const pw = v ? (stats ? 214 : 268) : stats ? 118 : 140,
+    ph = Math.round(pw * 1.48)
+  const poster = d.has('poster'),
+    banner = d.has('banner')
+  d.rect(0, 0, W, H, 0, floor)
+  d.wash(0, 0, W, H, false, [
+    [0, base, 1],
+    [0.68, floor, 1],
+    [1, base, 0.68],
+  ])
+  if (banner || poster) {
+    if (v) d.image(banner ? 'banner' : 'poster', 0, 0, W, bannerHeight, 0)
+    else {
+      const offset = stats ? 112 : 186,
+        span = stats ? 680 : 810
+      d.image(banner ? 'banner' : 'poster', offset, 0, span, bannerHeight, 0)
+      d.wash(offset, 0, span, bannerHeight, true, [
+        [0, base, 1],
+        [0.23, base, 0.72],
+        [0.53, base, 0.08],
+        [0.75, base, 0.05],
+        [1, base, 1],
+      ])
+    }
+  } else d.path(mark, W * 0.38, -W * 0.12, W / 50, '#282843')
+  d.wash(
+    0,
+    0,
+    W,
+    bannerHeight,
+    true,
+    v
+      ? [
+          [0, floor, 0.38],
+          [0.7, floor, 0.05],
+          [1, floor, 0.18],
+        ]
+      : [
+          [0, floor, 0.25],
+          [0.32, floor, 0.42],
+          [0.48, floor, 0.02],
+          [1, floor, 0.32],
+        ],
+  )
+  d.wash(0, 0, W, bannerHeight, false, [
+    [0, floor, v ? 0.68 : 0.27],
+    [0.34, floor, banner ? 0.08 : 0.57],
+    [0.7, floor, v ? 0.79 : 0.59],
+    [1, floor, 1],
+  ])
+  if (poster)
+    d.enter(0.06, 22, () => {
+      const r = v ? 20 : 11
+      d.rect(x - 3, py - 3, pw + 6, ph + 6, r + 3, '#686979')
+      d.image('poster', x, py, pw, ph, r)
+    })
+  const tx = x + (poster ? pw + (v ? 34 : 27) : 0)
+  const bx = v ? x : tx,
+    by = v ? 106 : 48
+  const logoScale = v ? 1.86 : 1.04
+  d.enter(0, 12, () => {
+    d.path(mark, bx, by - logoScale * 18, logoScale, accent)
+    d.text('Watch Peak', bx + logoScale * 49, by, logoScale * 173, logoScale * 25, ink)
+  })
+  const nameWidth = (v ? right : stats ? 661 : 793) - tx
+  const titleFont = v ? (stats ? 82 : 92) : stats ? 53 : 64
+  const parts = headline(m.title, nameWidth, titleFont)
+  const font = Math.min(
+    !v && stats && parts.length === 2 ? 42 : titleFont,
+    ...parts.map((p) => fitSize(p, nameWidth, titleFont)),
+  )
+  const ty = v ? (stats ? 408 : 572) : stats ? 113 : 137
+  d.enter(0.11, 21, () => {
+    if (hook.trim()) {
+      if (v)
+        d.text(hook.trim(), tx, ty - (parts.length === 2 ? font : font * 0.6) - 32, nameWidth, 36, mint)
+      else d.text(hook.trim(), tx + 220, by, nameWidth - 220, 20, mint)
+    }
+    parts.forEach((line, i) =>
+      d.text(line, tx, ty + (i - (parts.length - 1) / 2) * font * 1.02, nameWidth, font),
+    )
+    d.text(
+      m.caption,
+      tx,
+      v ? py + ph - 34 : py + ph - 16,
+      nameWidth,
+      v ? 32 : 21,
+      '#e1e3ef',
+      'left',
+      false,
+    )
+  })
+  function metric(
+    cx: number,
+    cy: number,
+    width: number,
+    amount: string,
+    title: string,
+    color: string,
+    size: number,
+  ) {
+    const denom = !!amount && amount !== '—' && !amount.includes('%')
+    d.text(amount, cx - (denom ? size * 0.27 : 0), cy, width, size, color, 'center')
+    if (denom)
+      d.text('/10', cx + size * 0.76, cy + size * 0.18, width * 0.23, size * 0.3, muted, 'center', false)
+    d.text(title, cx, cy + size * 0.77, width, size * 0.374, muted, 'center')
+  }
+  if (stats) {
+    const left = v ? x : 688
+    const width = right - left
+    const mw = width / 3
+    const cy = v ? 633 : 70
+    const size = v ? 74 : 47
+    d.enter(0.22, 19, () => {
+      if (!v) d.rect(left - 9, 24, width + 12, 104, 17, '#171a2a')
+      for (const i of [1, 2])
+        d.rect(left + i * mw, cy - size * 0.43, v ? 2 : 1, size * 1.34, 0, '#383c51')
+      metric(
+        left + mw / 2,
+        cy,
+        mw - 19,
+        scoreText(global),
+        source ? tr('Note du titre') : tr('Score global'),
+        accent,
+        size,
+      )
+      metric(
+        left + mw * 1.5,
+        cy,
+        mw - 19,
+        scoreText(score),
+        tr(v ? 'Moyenne des épisodes' : 'Moy. épisodes'),
+        ink,
+        size,
+      )
+      metric(
+        left + mw * 2.5,
+        cy,
+        mw - 19,
+        scoreText(peak),
+        [tr('Pic'), best].filter(Boolean).join(' · '),
+        mint,
+        size,
+      )
+    })
+    const dy = v ? 772 : 167
+    const gap = v ? 12 : 7
+    const n = sources.length
+    const count = Math.max(1, Math.ceil(n / Math.max(1, Math.ceil(n / 4))))
+    const many = n > 4
+    const sourceLeft = many && !v ? x : left
+    const sw = (right - sourceLeft - gap * (count - 1)) / count
+    const chipH = v ? (many ? 44 : 66) : many ? 30 : 43
+    const sy = many ? (v ? 752 : 222) : dy
+    sources.forEach((a, i) => {
+      const offset = i % count
+      const sx = sourceLeft + offset * (sw + gap)
+      const y = sy + Math.floor(i / count) * (chipH + (v ? 7 : 4))
+      const inset = v ? 15 : 9
+      const numWidth = v ? 62 : 37
+      d.enter(0.35 + i * 0.044, 12, () => {
+        d.rect(sx, y - chipH / 2, sw, chipH, v ? 13 : 9, '#222537')
+        sourceMark(d, a.name, a.label, sx + inset, y, sw - numWidth - inset * 2, v ? 29 : 19)
+        d.text(a.score, sx + sw - inset, y, numWidth, v ? 34 : 22, ink, 'right')
+      })
+    })
+    const y = v ? (n > 8 ? 905 : 865) : many ? 218 + Math.ceil(n / 4) * 34 : 235
+    d.enter(0.42, 14, () => {
+      const heading = tr('Notes par épisode') + (source ? '  ·  ' + tr(source) : '')
+      d.text(heading, x, y, v ? w * 0.59 : 347, v ? 39 : 28)
+      d.text(
+        m.count,
+        v ? right : x + 364,
+        y,
+        v ? w * 0.38 : 265,
+        v ? 28 : 20,
+        muted,
+        v ? 'right' : 'left',
+        false,
+      )
+      if (!v) legend(d, 707, y - 13, right - 707, false)
+    })
+    drawGrid(d, grid, x, y + (v ? 54 : 31), w, (v ? 1595 : 554) - y - (v ? 54 : 31), v, best)
+    if (v) d.enter(0.95, 15, () => legend(d, x, 1640, w, true))
+  } else {
+    const cx = v ? W / 2 : 993,
+      cy = v ? 917 : 109
+    d.enter(0.27, 14, () => {
+      if (!v) d.rect(838, 38, 317, 178, 22, '#171a2a')
+      metric(cx, cy, v ? w : 290, m.percent ?? scoreText(score), m.label, accent, v ? 148 : 86)
+    })
+    const y = v ? 1153 : 285
+    d.enter(0.42, 14, () => {
+      d.text(tr('Les notes par plateforme'), x, y, w * 0.74, v ? 44 : 29)
+      d.text(m.count, right, y, w * 0.24, v ? 30 : 23, muted, 'right', false)
+    })
+    const rowArea = (v ? 1650 : 557) - y - (v ? 48 : 32)
+    const n = sources.length
+    const step = Math.min(v ? 123 : 66, rowArea / Math.max(n, 1))
+    if (!n) d.text(tr('En attente des premiers votes'), x, y + rowArea / 2, w, v ? 39 : 25, muted)
+    sources.forEach((a, i) => {
+      const cy = y + (v ? 48 : 32) + (i + 0.5) * step + (rowArea - n * step) * 0.35
+      const fs = Math.min(v ? 42 : 27, step * 0.56)
+      const bh = Math.min(v ? 22 : 14, step * 0.27)
+      const bar = x + w * (v ? 0.32 : 0.34)
+      const length = w * (v ? 0.49 : 0.55)
+      d.enter(0.54 + (0.65 * i) / n, 26, () => {
+        const sub = !!a.votes && v && step > 70
+        sourceMark(d, a.name, a.label, x, cy - (sub ? 12 : 0), w * (v ? 0.29 : 0.18), fs)
+        if (a.votes && (sub || !v))
+          d.text(
+            a.votes,
+            sub ? x : bar - 32,
+            cy + (sub ? 31 : 0),
+            sub ? w * 0.29 : w * 0.13,
+            sub ? 25 : Math.min(19, fs * 0.8),
+            muted,
+            sub ? 'left' : 'right',
+            false,
+          )
+        d.rect(bar, cy - bh / 2, length, bh, bh / 2, '#303346')
+        d.rect(
+          bar,
+          cy - bh / 2,
+          length * Math.min(1, Math.max(0, a.v / 10)),
+          bh,
+          bh / 2,
+          a.positive ? accent2 : (band(a.v)?.[3] ?? accent),
+        )
+        d.text(a.score, right, cy, w * (v ? 0.16 : 0.095), fs * 1.23, ink, 'right')
+      })
+    })
+  }
+  d.enter(1.02, 10, () => {
+    const y = v ? 1778 : 600
+    d.rect(x, y - (v ? 55 : 27), w, 1, 0, '#383c51')
+    d.text(host.replace(/^www\./, ''), x, y, w * 0.27, v ? 35 : 22, accent)
+    if (author.trim())
+      d.text(
+        '@' + author.trim().replace(/^@+/, ''),
+        v ? right : x + 188,
+        y,
+        v ? 540 : 238,
+        v ? 33 : 20,
+        ink,
+        v ? 'right' : 'left',
+      )
+    const secondLine = v && !!author.trim()
+    d.text(
+      m.attribution,
+      secondLine ? x : right,
+      secondLine ? y + 51 : y,
+      w * 0.62,
+      v ? 25 : 18,
+      muted,
+      secondLine ? 'left' : 'right',
+      false,
+    )
+  })
+}

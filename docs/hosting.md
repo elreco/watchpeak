@@ -30,6 +30,12 @@ Exécuter `npm test` et `npm run build`, arrêter le serveur de développement e
 
 Le [mode IMDb hébergé](connecteurs.md#imdb) utilise un cache SQLite remplaçable. Dans `fly.example.toml`, `persist_rootfs = "restart"` permet de réutiliser le cache après un arrêt automatique. Une nouvelle image ou un changement de machine peut déclencher une reconstruction. Prévoir de la place pour deux générations pendant le remplacement. Le service reste disponible pendant la synchronisation.
 
+## Images et vidéos de partage
+
+Le serveur charge les illustrations des fiches auprès des diffuseurs reconnus, les redimensionne et conserve au plus 24 images pendant 30 minutes en mémoire. Aucune image n’est envoyée à Supabase. L’installation de `sharp` nécessite les dépendances optionnelles de la plateforme cible. Sur Fly, le Dockerfile les installe dans l’image Linux.
+
+La route `/ui/share-art/:id` accepte un identifiant de titre. Elle ne reçoit ni URL fournie par le visiteur, ni pseudo, ni accroche. Les personnalisations et l’encodage vidéo restent dans le navigateur. Les cartes publiques de prévisualisation sont produites sur le serveur sans ces personnalisations. Les images absentes laissent la place au titre, aux notes et au dégradé de la marque.
+
 ## Paiements facultatifs
 
 Le mode par défaut est gratuit. Ne transmettre aucune clé serveur au navigateur. Les offres sont définies dans `shared/plans.ts`. Créer dans le bac à sable Stripe les prix récurrents en euros correspondants, avec leurs clés de recherche, leur régime fiscal et la catégorie du produit expressément validés par le vendeur. Le code actuel vérifie les prix TTC, la périodicité et les catégories de SaaS personnel ou professionnel. Adapter ces contrôles et les libellés de prix ensemble si nécessaire.

@@ -1,6 +1,6 @@
-import { useLocale } from './Locale.tsx'
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AtSign,
   Film,
   Check,
   Copy,
@@ -10,73 +10,110 @@ import {
   Share2,
   RefreshCw,
   Link2,
+  Type,
+  X,
 } from 'lucide-react'
 import type { Title } from '../shared/model.ts'
-import { cardPath, scope } from '../shared/share.ts'
-import { scoreDeadline } from '../shared/freshness.ts'
-import { Button, Field, Loader, Segmented } from './ui/components.tsx'
-import { ReelEditor } from './ReelEditor.tsx'
+import { scope } from '../shared/share.ts'
+import { useLocale } from './Locale.tsx'
+import { Button, Field, Segmented } from './ui/components.tsx'
+import { SharePreview, type ExportFile } from './SharePreview.tsx'
+import { palettes, reelModel, type Palette, type Reel } from './reel.ts'
+import { useShareArt } from './useShareArt.ts'
+import './reel.css'
+
+function download(file: File) {
+  const url = URL.createObjectURL(file)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = file.name
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
 
 export function Share({ title }: { title: Title }) {
   const { tr, local, locale } = useLocale()
-
-  const [format, setFormat] = useState(
-    title.ratings.length || title.episodes.some((e) => Object.keys(e.scores).length)
-      ? 'video'
-      : 'landscape',
+  const { query, season } = scope(new URLSearchParams(location.search), title)
+  const url = location.origin + local('/titre/' + title.id + query)
+  const [format, setFormat] = useState(() =>
+    reelModel(title, query, locale).available ? 'video' : 'landscape',
   )
   const [copy, setCopy] = useState<'ready' | 'copied' | 'manual'>('ready')
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [issue, setIssue] = useState(false)
-  const [attempt, retry] = useState(0)
-  const [image, setImage] = useState<{ url: string; file: File }>()
-  const { query, source, season } = scope(new URLSearchParams(location.search), title)
-  const url = location.origin + local('/titre/' + title.id + query)
-  const params = new URLSearchParams(query)
-  params.set('format', format)
-  params.set('lang', locale)
-  const path = cardPath(title.id) + '?' + params
-  const filename = 'watchpeak-' + title.id + (season ? '-s' + season : '') + '-' + format + '.png'
-  const deadline = scoreDeadline(title)
+  const [hook, caption] = useState('')
+  const [author, sign] = useState('')
+  const [theme, paint] = useState<Palette>('violet')
+  const [duration, seconds] = useState(7)
+  const [page, changePage] = useState(1)
+  const [expanded, expand] = useState(false)
+  const [output, save] = useState<ExportFile>()
+  const [error, warn] = useState(false)
+  const [percent, progress] = useState<number>()
+  const pending = useRef<AbortController | null>(null)
+  const video = format === 'video',
+    vertical = format !== 'landscape'
+  const { art, reload } = useShareArt(title.id)
+  const busy = percent != null
+  // Only a change to the visible data should restart a render, even when the clock ticks.
+  const data = JSON.stringify({
+    ...reelModel(title, query, locale, vertical, page),
+    hook,
+    author,
+    theme,
+    duration,
+  })
+  const model = useMemo(() => JSON.parse(data) as Reel, [data])
+  const filename = [
+    'watchpeak',
+    title.id,
+    season ? 's' + season : '',
+    model.grid.total > 1 ? 'p' + model.grid.index : '',
+    format,
+  ]
+    .filter(Boolean)
+    .join('-')
+  const signature = filename + data
+  const ready = output?.key === signature ? output.file : undefined
+  const hasNative = typeof navigator.share === 'function'
+  const nativeFile = !!ready && hasNative && navigator.canShare?.({ files: [ready] })
+  const fail = useCallback(() => warn(true), [])
   useEffect(() => {
-    setState('loading')
-    setImage(undefined)
-    setIssue(false)
-    if (format === 'video') return
-    const cancel = new AbortController()
-    let blobUrl = ''
-    async function load() {
-      try {
-        const res = await fetch(path, {
-          signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(30000)]),
-        })
-        if (!res.ok || !res.headers.get('content-type')?.includes('image/png')) throw Error()
-        const blob = await res.blob()
-        if (cancel.signal.aborted) return
-        blobUrl = URL.createObjectURL(blob)
-        setImage({ url: blobUrl, file: new File([blob], filename, { type: 'image/png' }) })
-      } catch {
-        if (!cancel.signal.aborted) setState('error')
-      }
-    }
-    void load()
-    return () => {
-      cancel.abort()
-      if (blobUrl) URL.revokeObjectURL(blobUrl)
-    }
-  }, [format, path, filename, attempt, title.fetchedAt, deadline])
-  const native = typeof navigator.share === 'function'
-  async function share() {
-    setIssue(false)
+    warn(false)
+    return () => pending.current?.abort()
+  }, [signature])
+  useEffect(() => {
+    if (copy !== 'copied') return
+    const handle = setTimeout(() => setCopy('ready'), 2500)
+    return () => clearTimeout(handle)
+  }, [copy])
+
+  async function create() {
+    if (ready) return download(ready)
+    if (!video || !art || pending.current || !model.available) return
+    const job = new AbortController()
+    pending.current = job
+    warn(false)
+    progress(0)
     try {
-      const files = image ? [image.file] : []
-      await navigator.share({
-        title: title.name + ' · Watch Peak',
-        url,
-        ...(files.length && navigator.canShare?.({ files }) ? { files } : {}),
-      })
+      const { exportVideo } = await import('./exportVideo.ts')
+      const file = await exportVideo(model, art, filename, job.signal, progress)
+      job.signal.throwIfAborted()
+      save({ key: signature, file })
+      download(file)
+    } catch {
+      if (!job.signal.aborted) warn(true)
+    } finally {
+      pending.current = null
+      progress(undefined)
+    }
+  }
+  async function share() {
+    if (!nativeFile || !ready) return
+    try {
+      await navigator.share({ files: [ready] })
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setIssue(true)
+      if (!(e instanceof DOMException && e.name === 'AbortError')) warn(true)
     }
   }
   async function copyUrl() {
@@ -87,52 +124,161 @@ export function Share({ title }: { title: Title }) {
       setCopy('manual')
     }
   }
+  const missingArt = art && ((!art.banner && title.background) || (!art.poster && title.poster))
+  const unavailable = video && !model.available
   return (
-    <>
+    <section className="shareStudio" data-format={format} data-zoom={expanded}>
       <h2>
-        {tr('Partager')} {title.name}
+        {tr('Partager')} <span>{title.name}</span>
       </h2>
-      <div className="shareOptions">
+      <div className="shareOptions" inert={busy}>
         <Segmented
           label={tr('Format de la carte')}
           value={format}
-          onChange={setFormat}
+          onChange={(v) => {
+            if (!busy) {
+              setFormat(v)
+              expand(false)
+            }
+          }}
           options={[
-            ['video', 'Reel', Film],
+            ['video', 'Vidéo', Film],
+            ['portrait', 'Portrait', RectangleVertical],
             ['landscape', 'Paysage', RectangleHorizontal],
-            ['story', 'Story', RectangleVertical],
           ]}
         />
-        <small>{format !== 'landscape' ? '1080 × 1920' : '1200 × 630'}</small>
+        <small>
+          {video
+            ? 'TikTok · YouTube Shorts · Instagram Reels'
+            : vertical
+              ? 'PNG · 9:16'
+              : 'PNG · 1.91:1'}
+        </small>
       </div>
-      <ReelEditor title={title} query={query} active={format === 'video'} />
-      {format !== 'video' && (
-        <div className="sharePreview" data-format={format}>
-          {state === 'loading' && <Loader label={tr('Création de la carte…')} />}
-          {image && state !== 'error' && (
-            <img
-              className="shareImage"
-              onLoad={() => setState('ready')}
-              onError={() => setState('error')}
-              src={image.url}
-              alt={
-                tr('Carte Watch Peak ·') +
-                ' ' +
-                [title.name, season ? tr('Saison') + ' ' + season : null, source]
-                  .filter(Boolean)
-                  .join(' · ')
-              }
-            />
-          )}
-          {state === 'error' && (
-            <div role="alert">
-              {tr('Carte indisponible. Le lien reste utilisable.')}
-              <Button size="sm" onClick={() => retry((i) => i + 1)}>
-                <RefreshCw />
-                {tr('Réessayer')}
-              </Button>
+      {unavailable ? (
+        <p role="status">{tr('La vidéo sera disponible dès qu’une note sera publiée.')}</p>
+      ) : (
+        <div className="exportWorkspace">
+          <SharePreview
+            model={model}
+            art={art}
+            format={format}
+            busy={busy}
+            expanded={expanded}
+            expand={() => expand((v) => !v)}
+            changePage={changePage}
+            save={save}
+            signature={signature}
+            filename={filename}
+            fail={fail}
+          />
+          <div className="exportControls">
+            <div className="personalFields">
+              <Field
+                label={tr('Accroche')}
+                icon={Type}
+                maxLength={38}
+                placeholder={tr('Tu lui mets combien ?')}
+                value={hook}
+                disabled={busy}
+                onChange={(e) => caption(e.target.value)}
+              />
+              <Field
+                label={tr('Ton pseudo')}
+                icon={AtSign}
+                autoComplete="off"
+                maxLength={22}
+                placeholder="watchpeak"
+                value={author}
+                disabled={busy}
+                onChange={(e) => sign(e.target.value.replace(/^@+/, ''))}
+              />
             </div>
-          )}
+            <div className="exportChoices">
+              <div role="group" aria-label={tr('Palette')} className="palette">
+                <span>{tr('Palette')}</span>
+                {(['violet', 'lagoon', 'rose'] as const).map((id, i) => (
+                  <button
+                    type="button"
+                    key={id}
+                    disabled={busy}
+                    onClick={() => paint(id)}
+                    aria-pressed={theme === id}
+                    title={tr(['Violet', 'Lagon', 'Rose'][i])}
+                    aria-label={tr(['Violet', 'Lagon', 'Rose'][i])}
+                    style={{ background: palettes[id][0] }}
+                  >
+                    {theme === id && <Check />}
+                  </button>
+                ))}
+              </div>
+              {video && (
+                <fieldset disabled={busy}>
+                  <legend>{tr('Durée')}</legend>
+                  <Segmented
+                    value={String(duration)}
+                    options={[
+                      ['5', '5 s'],
+                      ['7', '7 s'],
+                      ['10', '10 s'],
+                    ]}
+                    onChange={(value) => seconds(Number(value))}
+                    label={tr('Durée')}
+                  />
+                </fieldset>
+              )}
+            </div>
+            {video && (
+              <small>{tr('Créée sur ton appareil, sans son. Ajoute ta musique dans ton appli.')}</small>
+            )}
+            {missingArt && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  save(undefined)
+                  reload()
+                }}
+                disabled={busy}
+              >
+                <RefreshCw />
+                {tr('Réessayer les visuels')}
+              </Button>
+            )}
+            <div className="exportActions">
+              {busy ? (
+                <div className="reelProgress">
+                  <label role="status">
+                    {tr('Création de la vidéo…')} {percent} % <progress max={100} value={percent} />
+                  </label>
+                  <Button onClick={() => pending.current?.abort()} aria-label={tr('Annuler')}>
+                    <X />
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="primary" disabled={!art || (!video && !ready)} onClick={create}>
+                  <Download />
+                  {video && !ready
+                    ? tr('Télécharger la vidéo')
+                    : tr('Télécharger') + ' · ' + (ready?.type.split('/')[1].toUpperCase() ?? 'PNG')}
+                </Button>
+              )}
+              {nativeFile && !busy && (
+                <Button aria-label={tr('Partager via l’appareil')} onClick={share}>
+                  <Share2 />
+                  {tr(video ? 'Partager la vidéo' : 'Partager')}
+                </Button>
+              )}
+            </div>
+            {error && (
+              <p role="alert">
+                {tr(
+                  video
+                    ? 'Vidéo indisponible sur cet appareil. Essaie le format Portrait ou un autre navigateur.'
+                    : 'Carte indisponible. Le lien reste utilisable.',
+                )}
+              </p>
+            )}
+          </div>
         </div>
       )}
       {copy === 'manual' && (
@@ -146,41 +292,18 @@ export function Share({ title }: { title: Title }) {
         />
       )}
       <div className="actions shareButtons">
-        <Button aria-label={tr(copy === 'copied' ? 'Lien copié' : 'Copier le lien')} onClick={copyUrl}>
+        <Button
+          aria-label={tr(copy === 'copied' ? 'Lien copié' : 'Copier le lien')}
+          size="sm"
+          onClick={copyUrl}
+        >
           {copy === 'copied' ? <Check /> : <Copy />}
           <span role="status">{copy === 'copied' ? tr('Lien copié') : tr('Copier le lien')}</span>
         </Button>
-        {format !== 'video' && (
-          <Button
-            variant="primary"
-            disabled={state !== 'ready'}
-            onClick={() => {
-              if (!image) return
-              const a = document.createElement('a')
-              a.href = image.url
-              a.download = filename
-              a.click()
-            }}
-          >
-            <Download />
-            {tr('Télécharger')}
-          </Button>
-        )}
-        {native && format !== 'video' && (
-          <Button aria-label={tr('Partager via l’appareil')} onClick={share}>
-            <Share2 />
-            {tr('Partager')}
-          </Button>
-        )}
-        {title.episodes.length > 0 && (
+        {!!title.episodes.length && (
           <a href={local('/espace')}>{tr('Fais voter ton audience sur cette série')} ↗</a>
         )}
       </div>
-      {issue && (
-        <p role="alert">
-          {tr('Partage indisponible sur cet appareil. Tu peux enregistrer la carte ou copier le lien.')}
-        </p>
-      )}
-    </>
+    </section>
   )
 }

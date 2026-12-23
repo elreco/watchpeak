@@ -27,7 +27,9 @@ In the example above, each row is a season and each tile is an episode. **S3 E7*
 
 [Compare any two titles](https://www.watchpeak.app/comparer?left=series-tt0903747&right=series-tt3032476&lang=en) from the catalog. Swap sides, check each platform and compare season averages. Copy the link to keep both picks.
 
-Open **Share → Reel** on a title page to turn the current season and source into a vertical video. Add a headline, handle and colour, then export 5, 7 or 10 seconds at 1080 × 1920. Your browser creates a silent MP4 or WebM locally. Use the share sheet on supported devices or upload the file yourself. Landscape and Story export PNGs.
+Open **Share** on a title page. The **Video**, **Portrait** and **Landscape** tabs combine the cover and banner, when available, with ratings and a labelled episode heatmap. The current season, source and axis selection carry over. Use the arrows to select a section of a long series. Add a headline, a handle and your choice of colour.
+
+Your browser creates the personalized files locally. Export a silent 5, 7 or 10 second MP4 or WebM at 1080 × 1920 for TikTok, YouTube Shorts and Instagram Reels, or download a portrait (1080 × 1920) or landscape (1200 × 630) PNG. Use the share sheet on supported devices. Copied links and their public preview cards do not include your handle or headline.
 
 To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/espace?lang=en). Poll votes stay separate from the public score.
 

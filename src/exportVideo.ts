@@ -1,4 +1,4 @@
-import { drawReel, width, height, fps, type Reel } from './reel.ts'
+import { drawReel, width, height, fps, type Reel, type VideoArt } from './reel.ts'
 import {
   Output,
   BufferTarget,
@@ -13,6 +13,7 @@ const bitrate = 7_000_000
 // Encode each frame against an explicit presentation timestamp, independently of screen refresh rate.
 export async function exportVideo(
   m: Reel,
+  art: VideoArt,
   name: string,
   signal: AbortSignal,
   progress: (percent: number) => void,
@@ -39,7 +40,7 @@ export async function exportVideo(
       await out.start()
       for (let i = 0; i < frames; i++) {
         signal.throwIfAborted()
-        drawReel(ctx, m, i / fps)
+        if (i <= 2 * fps) drawReel(ctx, m, i / fps, art)
         await source.add(i / fps, 1 / fps)
         if (i % 4 === 0) {
           progress(Math.floor((100 * i) / frames))
@@ -67,7 +68,7 @@ export async function exportVideo(
     'video/webm',
   ].find((t) => MediaRecorder.isTypeSupported(t))
   if (!mimeType || !canvas.captureStream) throw Error('video')
-  drawReel(ctx, m, 0)
+  drawReel(ctx, m, 0, art)
   const stream = canvas.captureStream(fps)
   try {
     return await new Promise<File>((resolve, reject) => {
@@ -105,7 +106,7 @@ export async function exportVideo(
         const t = (performance.now() - begin) / 1000
         if (document.hidden) interrupted = true
         if (t >= m.duration || interrupted) return stop()
-        drawReel(ctx, m, t)
+        drawReel(ctx, m, t, art)
         progress(Math.floor((t / m.duration) * 100))
         timer = window.setTimeout(frame, 1000 / fps)
       }

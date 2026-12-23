@@ -1,82 +1,175 @@
-dialog:has(.reelEditor) {
-  width: min(725px, 94vw);
-  max-height: 94dvh;
+dialog:has(.shareStudio) {
+  width: min(820px, 96vw);
+  max-height: 95dvh;
+  overscroll-behavior: contain;
 }
-.reelEditor {
-  display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-  gap: clamp(16px, 3vw, 32px);
-  align-items: center;
+.dialogBody:has(.shareStudio) {
+  padding: 24px 28px 20px;
 }
-.previewFilm {
-  position: relative;
+.shareStudio {
   display: grid;
-  justify-self: center;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.shareStudio h2 {
+  padding-right: 34px;
+  font-size: var(--heading);
   overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-md);
-  width: min(100%, 32dvh);
-  background: #101120;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.03em;
 }
-.previewFilm canvas {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 9/16;
+.shareStudio h2 span {
+  color: var(--primary-hover);
 }
-.previewFilm button,
-.palette button {
-  display: grid;
-  place-items: center;
-  min-width: 34px;
-  min-height: 34px;
-  border-radius: 50%;
+.shareOptions,
+.shareStudio .shareButtons,
+.exportChoices,
+.reelProgress,
+.exportPages,
+.previewTools,
+.palette {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
 }
-.previewFilm button {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  background: #090919d0;
-  border: 1px solid #ffffff3d;
+.shareOptions,
+.shareStudio .shareButtons,
+.exportChoices,
+.previewTools {
+  justify-content: space-between;
 }
-.reelControls {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
+.shareOptions {
+  flex-wrap: wrap;
 }
-.reelControls h3 {
-  margin-bottom: 3px;
-}
-.reelControls small,
-.shareOptions small {
+.shareOptions small,
+.exportControls small,
+.previewTools {
   color: var(--muted);
   font-size: var(--caption);
   line-height: 1.45;
 }
-.reelControls fieldset,
-.reelProgress,
-.palette {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.shareOptions .switch button {
+  padding-inline: 13px;
+  min-height: 34px;
 }
-.reelControls fieldset {
+.exportWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 34px);
+}
+.exportPreview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  border-radius: var(--r-md);
+  border: 1px solid var(--stroke);
+  background: var(--canvas);
+  padding: 10px 10px 0;
+  overflow: hidden;
+}
+.previewScreen {
+  position: relative;
+  width: min(100%, max(228px, 31dvh));
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 6px 26px #05071666;
+  isolation: isolate;
+}
+.previewScreen canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.previewScreen .loader {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  flex-direction: column;
+  background: var(--raised);
+  font-size: var(--small);
+}
+.previewTools {
+  min-height: 46px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+  padding-left: 4px;
+}
+.previewTools .iconOnly {
+  border-radius: 50%;
+}
+.exportPages {
+  gap: 4px;
+}
+.exportControls,
+.personalFields {
+  display: grid;
+  gap: var(--s5);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+.exportChoices {
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.exportControls fieldset {
   margin: 0;
   padding: 0;
   min-width: 0;
   border: 0;
-  flex-wrap: wrap;
-  justify-content: space-between;
 }
-.reelControls .switch button {
-  padding-inline: 10px;
+.exportControls .switch button {
+  padding-inline: 11px;
+  font-size: var(--small);
+}
+.exportControls legend,
+.palette span {
+  display: block;
+  font-weight: 640;
+  font-size: var(--small);
+  padding: 0;
+}
+.exportControls legend {
+  margin-bottom: var(--s2);
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 10px;
+}
+.palette span {
+  grid-column: 1/-1;
 }
 .palette button {
-  color: #15112a;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 50%;
+  color: var(--on-primary);
+  transition: transform var(--fast);
 }
 .palette button[aria-pressed='true'] {
   box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 3px var(--text);
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--edge);
+}
+.palette button:hover {
+  transform: translateY(-2px);
+}
+.exportActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.exportActions > .button,
+.reelProgress {
+  flex: auto;
 }
 .reelProgress label {
   display: grid;
@@ -86,70 +179,174 @@ dialog:has(.reelEditor) {
 }
 .reelProgress progress {
   width: 100%;
-  accent-color: #b3a4ff;
+  accent-color: var(--primary);
   height: 9px;
 }
-.reelEditor + .actions {
-  justify-content: space-between;
+.exportControls [role='alert'] {
+  font-size: var(--small);
+  color: var(--error);
 }
-.dialogBody:has(.reelEditor) .shareButtons .button {
-  flex: 0 1 auto;
-}
-.dialogBody:has(.reelEditor) .shareButtons {
+.shareStudio .shareButtons {
   border-top: 1px solid var(--stroke);
-  padding-top: 12px;
+  padding-top: 15px;
+  flex-wrap: wrap;
 }
-.shareButtons > a {
-  text-align: center;
-  margin-inline: auto;
-}
-.dialogBody:has(.reelEditor) .shareButtons > a {
-  margin: 0;
-}
-.shareButtons > a {
+.shareStudio .shareButtons a {
   font-size: var(--small);
 }
-@media (max-width: 620px) {
-  .reelEditor {
-    grid-template-columns: minmax(0, 1fr);
+.shareStudio[data-format='landscape'] .exportWorkspace {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.shareStudio[data-format='landscape'] .previewScreen {
+  width: min(100%, 76dvh);
+}
+.shareStudio[data-format='landscape'] .exportControls {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s4);
+}
+.shareStudio[data-format='landscape'] .personalFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.shareStudio[data-format='landscape'] .exportActions,
+.shareStudio[data-format='landscape'] .exportControls > [role='alert'] {
+  grid-column: 1/-1;
+}
+.shareStudio[data-format='landscape'] .palette {
+  padding: 0 5px 7px;
+}
+.shareStudio[data-zoom='true'] :is(.shareButtons, .shareOptions, .exportControls, h2) {
+  display: none;
+}
+.shareStudio[data-zoom='true'] .exportWorkspace {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.dialogBody:has(.shareStudio[data-zoom='true']) {
+  padding: 9px;
+}
+.dialogBody:has(.shareStudio[data-zoom='true']) > .close {
+  z-index: 2;
+  background: var(--canvas);
+  border-radius: var(--r-sm);
+}
+.shareStudio[data-zoom='true'] .previewScreen {
+  width: min(100%, calc((94dvh - 94px) * 0.5625));
+}
+.shareStudio[data-zoom='true'][data-format='landscape'] .previewScreen {
+  width: min(100%, calc((94dvh - 108px) * 1.90476));
+}
+dialog:has(.shareStudio[data-zoom='true'][data-format='landscape']) {
+  width: min(1240px, 98vw);
+}
+@media (max-width: 740px) {
+  .dialogBody:has(.shareStudio) {
+    padding: 20px 16px 16px;
   }
-  .dialogBody:has(.reelEditor) .shareButtons > a {
-    margin-inline: auto;
+  .shareStudio {
+    gap: 14px;
   }
-  .dialogBody:has(.reelEditor) .shareButtons .button {
-    flex: auto;
-  }
-  .previewFilm {
-    width: min(49%, 18.5dvh);
-  }
-  .reelControls {
-    gap: 11px;
-  }
-  .reelControls > div:first-child {
-    display: none;
-  }
-  .reelControls .switch button {
-    padding-inline: 7px;
-  }
-  .dialogBody:has(.reelEditor) {
-    gap: 11px;
+  .shareOptions {
+    gap: 6px;
+    justify-content: center;
   }
   .shareOptions .switch {
-    display: flex;
     width: 100%;
+    display: flex;
   }
   .shareOptions .switch button {
+    padding-inline: 4px;
     flex: 1;
-    font-size: var(--caption);
-  }
-  .shareOptions .switch button svg {
-    display: none;
+    font-size: var(--small);
   }
   .shareOptions small {
-    display: none;
+    font-size: 12px;
+  }
+  .exportWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .previewScreen {
+    width: min(100%, max(200px, 27dvh));
+  }
+  .exportControls,
+  .personalFields {
+    gap: 14px;
+  }
+  .personalFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .personalFields .inputWrap {
+    min-height: 42px;
+    padding-inline: 10px;
+    font-size: var(--small);
+    gap: 7px;
+  }
+  .personalFields .inputWrap svg {
+    width: 16px;
+  }
+  .exportControls .switch button {
+    padding-inline: 8px;
+  }
+  .shareStudio .shareButtons {
+    justify-content: center;
+  }
+  .shareStudio[data-format='landscape'] .exportControls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shareStudio[data-format='landscape'] .palette {
+    padding-left: 0;
+    grid-template-columns: auto repeat(3, 32px);
+    align-items: center;
+  }
+  .shareStudio[data-format='landscape'] .palette span {
+    grid-column: auto;
+  }
+  .palette {
+    grid-template-columns: repeat(3, 30px);
   }
   .palette button {
-    min-width: 30px;
-    min-height: 30px;
+    width: 30px;
+    height: 30px;
+  }
+  .exportChoices {
+    gap: 10px;
+  }
+  .shareStudio[data-zoom='true'] .exportPreview {
+    padding: 0;
+    border: none;
+  }
+}
+@media (max-width: 440px) {
+  .shareOptions .switch button svg,
+  .personalFields .inputWrap svg {
+    display: none;
+  }
+  .exportControls .switch button {
+    padding-inline: 6px;
+  }
+  .shareStudio h2 {
+    font-size: 1.09rem;
+  }
+  .shareStudio .shareButtons a {
+    text-align: center;
+  }
+}
+@media (max-width: 370px) {
+  .shareOptions .switch button {
+    font-size: 12px;
+  }
+  .personalFields,
+  .shareStudio[data-format='landscape'] .personalFields {
+    grid-template-columns: 1fr;
+  }
+  .exportChoices {
+    row-gap: 16px;
+  }
+  .previewTools {
+    font-size: 11px;
   }
 }

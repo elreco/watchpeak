@@ -19,7 +19,6 @@
   "Création de la vidéo…": ["Creating video…", "Creando vídeo…", "Video wird erstellt…", "Creazione video…", "Criando vídeo…"],
   "Télécharger la vidéo": ["Download video", "Descargar vídeo", "Video herunterladen", "Scarica video", "Baixar vídeo"],
   "Partager la vidéo": ["Share video", "Compartir vídeo", "Video teilen", "Condividi video", "Compartilhar vídeo"],
-  "Vidéo indisponible sur cet appareil. Essaie le format Story ou un autre navigateur.": ["Video is unavailable on this device. Try Story or another browser.", "Vídeo no disponible en este dispositivo. Prueba Story u otro navegador.", "Video ist auf diesem Gerät nicht verfügbar. Versuche es mit Story oder einem anderen Browser.", "Video non disponibile su questo dispositivo. Prova Story o un altro browser.", "Vídeo indisponível neste dispositivo. Tente o formato Story ou outro navegador."],
   "La vidéo sera disponible dès qu’une note sera publiée.": ["Video will be available once there’s a rating.", "El vídeo estará disponible cuando haya una nota.", "Das Video ist verfügbar, sobald eine Bewertung vorliegt.", "Il video sarà disponibile appena ci sarà un voto.", "O vídeo ficará disponível quando houver uma nota."],
   "Pause": ["Pause", "Pausar", "Pause", "Pausa", "Pausar"],
   "Lecture": ["Play", "Reproducir", "Abspielen", "Riproduci", "Reproduzir"],
@@ -583,5 +582,13 @@
   "Impossible de modifier ton nom. Réessaie.": ["Couldn’t update your name. Try again.", "No se pudo cambiar tu nombre. Inténtalo de nuevo.", "Dein Name konnte nicht geändert werden. Versuche es erneut.", "Impossibile modificare il nome. Riprova.", "Não foi possível alterar seu nome. Tente novamente."],
   "Vos titres enregistrés sur Watch Peak.": ["Your saved titles on Watch Peak.", "Tus títulos guardados en Watch Peak.", "Deine gespeicherten Titel auf Watch Peak.", "I tuoi titoli salvati su Watch Peak.", "Seus títulos salvos no Watch Peak."],
   "Connecte-toi pour noter les titres et les épisodes et retrouver ta liste sur tous tes appareils.": ["Sign in to rate titles and episodes and access your list on all your devices.", "Inicia sesión para puntuar títulos y episodios y ver tu lista en todos tus dispositivos.", "Melde dich an, um Titel und Folgen zu bewerten und deine Liste auf allen Geräten zu nutzen.", "Accedi per valutare titoli ed episodi e ritrovare la tua lista su tutti i dispositivi.", "Entre para avaliar títulos e episódios e acessar sua lista em todos os dispositivos."],
-  "Annuler le retrait": ["Undo removal", "Deshacer eliminación", "Entfernen rückgängig machen", "Annulla rimozione", "Desfazer remoção"]
+  "Annuler le retrait": ["Undo removal", "Deshacer eliminación", "Entfernen rückgängig machen", "Annulla rimozione", "Desfazer remoção"],
+  "Vidéo": ["Video", "Vídeo", "Video", "Video", "Vídeo"],
+  "Portrait": ["Portrait", "Vertical", "Hochformat", "Verticale", "Retrato"],
+  "Note du titre": ["Title rating", "Nota del título", "Titelwertung", "Voto del titolo", "Nota do título"],
+  "Extrait précédent": ["Previous section", "Sección anterior", "Vorheriger Ausschnitt", "Sezione precedente", "Seção anterior"],
+  "Extrait suivant": ["Next section", "Sección siguiente", "Nächster Ausschnitt", "Sezione successiva", "Próxima seção"],
+  "Réessayer les visuels": ["Retry artwork", "Volver a cargar imágenes", "Bilder erneut laden", "Ricarica immagini", "Recarregar imagens"],
+  "Vidéo indisponible sur cet appareil. Essaie le format Portrait ou un autre navigateur.": ["Video is unavailable on this device. Try Portrait or a different browser.", "El vídeo no está disponible en este dispositivo. Prueba el formato vertical u otro navegador.", "Video ist auf diesem Gerät nicht verfügbar. Verwende das Hochformat oder einen anderen Browser.", "Video non disponibile su questo dispositivo. Prova il formato verticale o un altro browser.", "Vídeo indisponível neste dispositivo. Tente o formato retrato ou outro navegador."],
+  "Moy. épisodes": ["Episode avg.", "Media episodios", "Folgenschnitt", "Media episodi", "Média episódios"]
 }

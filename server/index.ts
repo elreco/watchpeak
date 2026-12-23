@@ -11,6 +11,8 @@ import { openapi } from './openapi.ts'
 import { studioRoute } from './studio.ts'
 import { community, config } from './community.ts'
 import { findPicks, mcp, votes } from './mcp.ts'
+import { shareArt } from './shareArt.ts'
+import { pageNumber } from '../shared/shareData.ts'
 import { siteCard, renderCard } from './share.ts'
 import { scope } from '../shared/share.ts'
 import { comparisonIds, duelPath } from '../shared/compare.ts'
@@ -88,6 +90,20 @@ app.get('/ui/votes/:id', async (req, res) => {
     .json(rows)
 })
 
+// Same-origin rasters keep the video canvas exportable when publishers disallow cross-origin drawing.
+app.get(
+  '/ui/share-art/:id',
+  rateLimit({ limit: 20, windowMs: 60000, standardHeaders: true, legacyHeaders: false }),
+  async (req, res) => {
+    const id = req.params.id
+    if (typeof id !== 'string' || !validId.test(id)) return res.sendStatus(400)
+    const title = await detail(id)
+    if (!title) return res.sendStatus(404)
+    const art = await shareArt(title)
+    res.set('Cache-Control', art.banner && art.poster ? 'private,max-age=1800' : 'no-store').json(art)
+  },
+)
+
 const cards = new Map<string, { until: number; image: Promise<Buffer> }>()
 app.get(
   ['/ui/card/live/:id.png', '/ui/card/:id.png'],
@@ -103,17 +119,21 @@ app.get(
       '|' +
       language(params.get('lang')) +
       '|' +
-      (params.get('format') === 'story' ? 'story' : 'landscape')
+      (['story', 'portrait'].includes(params.get('format') ?? '') ? 'story' : 'landscape') +
+      '|' +
+      pageNumber(params.get('page'))
     let item = cards.get(key)
     if (!item || item.until <= Date.now()) {
       if (cards.size >= 24) cards.delete(cards.keys().next().value!)
-      const image = Promise.all([detail(id), optional(community(id))]).then(([value, votes]) => {
+      const image = Promise.all([detail(id), optional(community(id))]).then(async ([value, votes]) => {
         if (!value) throw Error('Fiche indisponible')
+        const art = await shareArt(value)
         const title = currentTitle(value, Date.now())
         entry.until = Math.min(entry.until, scoreDeadline(title))
         return renderCard(
           localTitle(mergeCommunity(title, votes ?? []), language(params.get('lang'))),
           params,
+          art,
         )
       })
       const entry = { until: Date.now() + 60000, image }
