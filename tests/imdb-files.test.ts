@@ -7,9 +7,13 @@ import { tmpdir } from 'node:os'
 import express from 'express'
 import { once } from 'node:events'
 import { syncDataset } from '../server/imdb/dataset.ts'
-import { mountDataset, openDataset } from '../server/imdb/local.ts'
+import { mountDataset } from '../server/imdb/local.ts'
+import { openDataset } from '../server/imdb/reader.ts'
 import { currentTitle, maxDailyAgeMs, maxAgeMs, scoreDeadline } from '../shared/freshness.ts'
 import { type Title } from '../shared/model.ts'
+import { shareSVG } from '../server/share.ts'
+import { scope } from '../shared/share.ts'
+import { displayRatings } from '../server/imdb/runtime.ts'
 
 const tsv =
   'tconst\taverageRating\tnumVotes\n' +
@@ -101,6 +105,7 @@ test('Le fichier personnel date le titre et les épisodes sans modifier le cache
   t.after(() => db.close())
   const title = sample()
   const local = db.enhance(title)
+  assert.equal(local.imdbDaily?.personal, true)
   assert.equal(local.ratings[0].value, 7.9)
   assert.equal(local.ratings[0].count, 200)
   assert.equal(local.ratings[0].cacheAt, feed.stamp)
@@ -129,6 +134,26 @@ test('Le fichier personnel date le titre et les épisodes sans modifier le cache
   assert.equal(expired.episodes[0].imdbVotes, undefined)
   assert.equal(db.enhance(title, deadline), title)
   assert.equal(currentTitle(local, Date.parse(local.fetchedAt) + maxAgeMs).imdbDaily, undefined)
+})
+
+test('Affichage autorisé · attribution, priorité au direct et dates des cartes de partage', async (t) => {
+  const { file, feed } = await fixture(t)
+  await syncDataset(file)
+  const title = sample()
+  assert.equal(displayRatings(title), title)
+  const db = openDataset(file, 'display')
+  t.after(() => db.close())
+  const shown = db.enhance(title)
+  assert.equal(shown.imdbDaily?.personal, false)
+  assert.equal(shown.ratings[0].via, 'IMDb Datasets')
+  assert.equal(shown.episodes[0].scores.IMDb, 8.3)
+  assert.equal(db.enhance({ ...title, id: 'tv-1', imdbSeriesId: 'tt9200000' }).ratings[0].value, 7.9)
+  const params = new URLSearchParams('source=IMDb&lang=en')
+  assert.equal(scope(params, shown).source, 'IMDb')
+  assert.ok(shareSVG(shown, params).includes('IMDb · Updated daily · ' + feed.day))
+  const live = { ...title, ratings: [{ ...shown.ratings[0], via: 'GraphQL', value: 8.5 }] }
+  assert.equal(db.enhance(live), live)
+  assert.equal(db.enhance(title, feed.stamp + maxDailyAgeMs), title)
 })
 
 test('API personnelle IMDb · ordre des identifiants, inconnus, limites et périmètre local', async (t) => {

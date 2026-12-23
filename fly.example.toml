@@ -21,5 +21,7 @@ primary_region = "cdg"
   path = "/health"
 
 [[vm]]
+  # Retain rebuildable caches across auto-stop without provisioning a volume.
+  persist_rootfs = "restart"
   size = "shared-cpu-1x"
   memory = "512mb"

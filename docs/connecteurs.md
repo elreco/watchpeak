@@ -9,13 +9,15 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | État sur [Watch Peak](https://www.watchpeak.app) | Sources | Prochaine action |
 | --- | --- | --- |
 | Configurées | TMDB, Trakt, TVmaze, Steam, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
-| Liens disponibles, notes en attente | IMDb et AlloCiné | Obtenir les droits et un exemple horodaté, vérifier le format puis tester les adaptateurs. |
+| Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). La date est affichée sur la fiche. Le flux GraphQL reste facultatif. |
+| Liens disponibles, notes en attente | AlloCiné | Obtenir les droits et un exemple horodaté, vérifier le format puis tester les adaptateurs. |
 | Intégrations en attente d’identifiants | MyAnimeList, IGDB, RAWG | [Configurer les trois accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
 
 ## Quelle fraîcheur peut-on garantir ?
 
 - La fiche visible redemande les notes toutes les **deux minutes**. Le serveur partage la collecte pendant deux minutes. Le bouton d’actualisation peut donc retrouver la même collecte. Après cinq minutes sans collecte, les notes externes disparaissent. Le navigateur vérifie les échéances toutes les dix secondes et au retour sur la page.
+- Pour le **fichier quotidien IMDb**, la date affichée correspond à la journée des données. Dans le détail des sources, l’heure de publication est celle du fichier. Le serveur recherche une nouvelle livraison toutes les 30 minutes lorsqu’il tourne. Une consultation de la fiche ne modifie aucune de ces deux dates. Les notes expirent 36 heures après la publication.
 - Pour les **flux partenaires IMDb et AlloCiné**, le flux doit dater la dernière vérification de la valeur auprès de la plateforme d’origine. Un relevé sans date fiable ou âgé de **cinq minutes ou plus** est écarté. L’heure de réception chez Watch Peak ne remplace jamais cette date. Une ancienne note inchangée peut être valide si la plateforme vient de la confirmer.
 - Pour les autres API directes, une réponse dont l’en-tête HTTP `Age` atteint une heure est rejetée. Une valeur inconnue est indiquée comme telle dans **Score global**. Un cache HTTP récent ne garantit pas la date de calcul d’une moyenne. [TVmaze annonce jusqu’à une heure de propagation](https://www.tvmaze.com/api#caching).
 - Les notes d’une fiche, les épisodes et leurs votes peuvent expirer séparément. Les cartes PNG sont régénérées au plus tard au bout d’une minute ou dès l’échéance la plus proche. Un réseau social peut conserver sa copie. Les archives de notes et les relevés Wikidata ne sont jamais utilisés pour compléter les absences.
@@ -36,30 +38,40 @@ Watch Peak lit directement [les fichiers officiels](https://data.imdb.com/non-co
 
 La décompression se fait en continu. L’index SQLite privé réside dans `~/.cache/watchpeak/imdb/ratings.sqlite`. Les deux fichiers doivent porter la même date. Une archive incomplète, une date antérieure ou une baisse de plus de 10 % du nombre de notes ou d’épisodes empêche le remplacement. Au bout de 36 heures après la publication du fichier de notes, les valeurs disparaissent et les trois routes locales répondent avec le statut 503 tant qu’une publication valide manque.
 
-Les [conditions d’IMDb](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) réservent ces fichiers à un usage personnel non commercial. Ne pas exposer cette instance sur Internet. Aucun fichier IMDb n’est versionné ou intégré dans l’image Fly. Les cartes de partage, le serveur MCP et les routes publiques `/v1` ne lisent pas cet index.
+Le mode personnel ignore la configuration de la base de production, de la facturation et des comptes. Il conserve les favoris sur l’appareil. Les [conditions d’IMDb](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) réservent ces fichiers à un usage personnel non commercial. Ne pas exposer cette instance sur Internet. Aucun fichier IMDb n’est versionné ou intégré dans l’image Fly. Les cartes de partage, le serveur MCP et les routes publiques `/v1` ne lisent pas l’index personnel.
 
 Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 ## IMDb
 
+### Affichage sur un service hébergé
+
+Sur Watch Peak, les notes [des épisodes de Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb) et [du film Interstellar](https://www.watchpeak.app/titre/movie-tt0816692) proviennent de la dernière livraison quotidienne valide. La fréquence de publication est celle [annoncée par IMDb](https://data.imdb.com/non-commercial-datasets/). Une nouvelle note peut donc apparaître sur IMDb avant d’apparaître ici.
+
+Pour une autre instance, les droits sur les données sont distincts de la licence du code. L’affichage hébergé est désactivé par défaut. Avec les droits couvrant la diffusion, les moyennes et les cartes de partage, régler `IMDB_DAILY_DISPLAY=licensed` côté serveur et lancer la version de production. Les routes de consultation brute restent locales. Les produits REST et MCP ne distribuent que les notes de la communauté.
+
+Le serveur ouvre un index SQLite en lecture seule. Au premier démarrage, il commence à servir les autres sources pendant la construction de l’index. Un processus séparé lit directement les deux fichiers IMDb et remplace l’index après validation. Si une réponse GraphQL récente est disponible pour le titre ou ses épisodes, elle a priorité sur le fichier pour toute la fiche. IMDb ne compte jamais deux fois.
+
 Sur [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?season=5&view=list#episodes), la vue **Liste** ouvre les notes sur IMDb en un clic par épisode. Dans la grille ou la courbe, sélectionner un épisode puis **Voir les notes**. En l’absence d’identifiant fiable, le lien indique la saison et ouvre le guide IMDb de la série quand il est disponible. La consultation ne nécessite aucun compte Watch Peak.
 
-Trakt fournit les identifiants. Le serveur vérifie la saison, le numéro, les doublons et les dates disponibles. Un lot périmé peut encore identifier un épisode, mais aucune de ses notes ne rejoint la grille. Les liens ne comptent jamais comme des votes ni comme une source dans la moyenne.
+Le fichier quotidien et Trakt peuvent fournir les identifiants. Le serveur vérifie la saison, le numéro, les doublons et les dates disponibles. Un lot périmé peut encore identifier un épisode, mais aucune de ses notes ne rejoint la grille. Les liens ne comptent jamais comme des votes ni comme une source dans la moyenne.
 
-**Objectif** — afficher la dernière moyenne publiée pour le titre et chaque épisode, avec le nombre de votes. [IMDb précise que le score est recalculé plusieurs fois par jour](https://help.imdb.com/article/imdb/track-movies-tv/faq-for-imdb-votes/G67Y87TFYYP6TWAV). Une requête instantanée ne permet donc pas de suivre chaque vote.
+### Flux GraphQL facultatif
+
+Le flux horodaté permet de suivre les mises à jour entre deux publications du fichier quotidien. [IMDb précise que le score est recalculé plusieurs fois par jour](https://help.imdb.com/article/imdb/track-movies-tv/faq-for-imdb-votes/G67Y87TFYYP6TWAV). Une requête instantanée ne permet donc pas de suivre chaque vote.
 
 L’[accès GraphQL officiel](https://data.imdb.com/documentation/api-documentation/getting-access) passe par AWS Data Exchange. [IMDb décrit une cadence quotidienne pour ses produits de données](https://data.imdb.com/). Le [fichier gratuit](https://data.imdb.com/non-commercial-datasets/) est quotidien et réservé à l’usage personnel non commercial. Aucun service GraphQL gratuit hors AWS offrant à la fois un usage commercial autorisé et le délai souhaité n’a été vérifié.
 
 [Agregarr](https://agregarr.org/docs/imdb-ratings/) permet de vérifier sans clé les identifiants et les votes du fichier quotidien à titre personnel. Son champ `lastUpdate` date l’import du fichier. [MDBList](https://docs.mdblist.com/docs/api_usage) nécessite une offre payante pour l’affichage public et impose au moins 48 heures entre deux lectures d’un même titre. Watch Peak n’utilise aucun des deux pour ses scores.
 
-1. Envoyer la demande ci-dessous. Demander une formule limitée aux notes ou un distributeur agréé hors AWS. Si seule une copie quotidienne est disponible, garder les liens directs.
+1. Envoyer la demande ci-dessous. Demander une formule limitée aux notes ou un distributeur agréé hors AWS. Préciser la fréquence de mise à jour souhaitée.
 2. Obtenir un exemple de film, une série paginée et un épisode récemment diffusé. Comparer les votes, les identifiants et le délai entre la publication et la lecture. Confirmer le droit de calculer des moyennes, d’afficher les crédits et de partager des images.
 3. Vérifier le format avec [le connecteur](../server/partners.ts). Régler `IMDB_GRAPHQL_URL` et, si nécessaire, `IMDB_GRAPHQL_TOKEN` sur le serveur. Le jeton est transmis en Bearer. Une URL publique du site IMDb ou une clé AWS seule ne convient pas.
 4. Tester [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747) et [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692), puis un titre en cours de diffusion. Contrôler les épisodes les plus récents, la pagination et le retrait des notes après une panne.
 
-### Demande IMDb
+### Exemple de demande pour une autre instance
 
-À copier dans **Use case summary** du [formulaire IMDb](https://help.imdb.com/contact/developer/). Compléter les coordonnées de l’exploitant dans les champs dédiés.
+Remplacer le nom et le domaine par ceux de votre instance. À copier dans **Use case summary** du [formulaire IMDb](https://help.imdb.com/contact/developer/). Compléter les coordonnées de l’exploitant dans les champs dédiés.
 
 > Watch Peak (https://www.watchpeak.app) is a multilingual open-source ratings comparison site with optional paid features. We are looking for a ratings-only licence for films, series and individual episodes, with delivery outside AWS Data Exchange. Can you offer this directly or refer us to an authorised distributor?
 >
@@ -128,7 +140,7 @@ Sur une instance de test, configurer uniquement les variables nécessaires dans 
 
 ```sh
 npm run connectors -- https://www.watchpeak.app
-npm run connectors -- http://127.0.0.1:8080 series-tt0903747 --require=IMDb,IMDb:episodes
+npm run connectors -- https://www.watchpeak.app series-tt0903747 --require=IMDb,IMDb:episodes
 npm run connectors -- http://127.0.0.1:8080 movie-tt0816692 '--require=AlloCiné,AlloCiné presse'
 npm test
 npm run build

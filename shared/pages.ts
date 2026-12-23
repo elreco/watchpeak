@@ -54,6 +54,7 @@ export type PageData = {
   query: string
   title?: Title
   community?: Community[]
+  communityAt?: number
   config: { url: string; key: string; appleServiceId?: string } | null
   selection: Title[]
   editorial?: Editorial

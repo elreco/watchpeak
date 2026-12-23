@@ -10,9 +10,19 @@ Renseigner `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et `PUBLIC_URL` avec l’o
 
 Les membres lancent leur première campagne sur `/espace`. Le lien privé de découverte donne à toute personne qui le possède accès à la question et aux résultats agrégés. Se connecter pour voter. Les votes sont distincts des notes d’une fiche. Une campagne fermée reste consultable.
 
+### Maîtriser la consommation de Supabase
+
+Les fichiers IMDb, leur téléchargement et les recherches de notes utilisent uniquement le disque du serveur et IMDb. Aucun import de catalogue ne remplit Postgres ou Storage. Le processus d’import ne reçoit aucun identifiant Supabase.
+
+Les moyennes publiques de Watch Peak sont partagées en mémoire pendant deux minutes par titre et par machine, y compris les résultats vides. Les requêtes simultanées partagent la même lecture. Le navigateur reprend la réponse du rendu serveur. Les votes individuels restent propres au membre connecté. Après un vote, seul ce membre relit immédiatement la moyenne. Les méthodes de connexion sont demandées à l’ouverture du formulaire.
+
+Vérifier régulièrement [Usage dans Supabase](https://supabase.com/dashboard) au niveau de l’organisation, puis du projet. Surveiller en priorité le trafic sortant, les journaux, la taille de la base et les utilisateurs actifs. Un cache applicatif réduit les appels à Supabase sans imposer de plafond aux connexions, écritures ou volumes de données.
+
 ## Déploiement
 
 Exécuter `npm test` et `npm run build`, arrêter le serveur de développement et lancer `npm start`. Le Dockerfile fournit une image de production. Pour Fly.io, personnaliser le modèle de configuration, créer sa propre application, renseigner l’origine publique et charger les secrets avec Fly Secrets. Déployer avec `fly deploy`. Vérifier `/health`, les liens de connexion, les langues et les routes privées. Les scripts `npm run smoke -- URL` et `npm run seo -- URL` vérifient une instance avec ses connecteurs et Supabase configurés.
+
+Le [mode IMDb hébergé](connecteurs.md#imdb) utilise un cache SQLite remplaçable. Dans `fly.example.toml`, `persist_rootfs = "restart"` permet de réutiliser le cache après un arrêt automatique. Une nouvelle image ou un changement de machine peut déclencher une reconstruction. Prévoir de la place pour deux générations pendant le remplacement. Le service reste disponible pendant la synchronisation.
 
 ## Paiements facultatifs
 

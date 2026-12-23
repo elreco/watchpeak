@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { detail, search, selection } from './catalog.ts'
+import { startDisplay } from './imdb/runtime.ts'
 import { billing, getHistory } from './billing.ts'
 import { community, config } from './community.ts'
 import { findPicks, mcp, votes } from './mcp.ts'
@@ -12,7 +13,7 @@ import { siteCard, renderCard } from './share.ts'
 import { scope } from '../shared/share.ts'
 import { currentTitle, scoreDeadline } from '../shared/freshness.ts'
 import { hasTmdb, tmdb } from './episodes.ts'
-import { cached, optional } from './network.ts'
+import { cached, cacheTime, optional } from './network.ts'
 import { htmlPage, resolvePage, redirectPath } from './html.ts'
 import { robots, guide, sitemap, isPublic } from './seo.ts'
 import { standing } from './directory.ts'
@@ -27,14 +28,15 @@ if (personal && (!prod || process.env.FLY_APP_NAME))
 const port = Number(personal ? (process.env.IMDB_LOCAL_PORT ?? 8091) : (process.env.PORT ?? 8080))
 const app = express()
 app.disable('x-powered-by')
-// Only decorate local title views. Public REST, MCP, cards and rankings use the original providers.
+// Only the loopback server mounts the raw file lookup routes.
+if (prod && !personal) await startDisplay()
 const decorate = personal ? await (await import('./imdb/local.ts')).startPersonal(app) : undefined
 async function readDetail(id: string) {
   const item = await detail(id)
   return item && decorate ? decorate(item) : item
 }
 if (process.env.FLY_APP_NAME) app.set('trust proxy', 1)
-app.use('/api/billing', billing)
+if (!personal) app.use('/api/billing', billing)
 app.use(compression(), express.json({ limit: '32kb' }))
 app.use((_req, res, next) => {
   if (/^\/(?:health|v1|mcp|ui(?!\/card\/))(?:\/|$)/.test(_req.path)) res.set('X-Robots-Tag', 'noindex')
@@ -76,7 +78,11 @@ app.get('/ui/search', async (req, res) => {
 })
 app.get('/ui/votes/:id', async (req, res) => {
   if (!validId.test(req.params.id)) return res.sendStatus(400)
-  res.set('Cache-Control', 'no-store').json(await community(req.params.id))
+  const rows = await community(req.params.id)
+  res
+    .set('Cache-Control', 'no-store')
+    .set('X-Observed-At', String(cacheTime(rows) ?? Date.now()))
+    .json(rows)
 })
 
 const cards = new Map<string, { until: number; image: Promise<Buffer> }>()

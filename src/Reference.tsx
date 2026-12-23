@@ -100,6 +100,10 @@ export function Method() {
       <h2>{tr('D’où viennent les notes ?')}</h2>
       <p>
         {tr('Films et séries ·')}{' '}
+        <a href="https://www.imdb.com/">
+          <Source name="IMDb" />
+        </a>
+        ,{' '}
         <a href="https://www.themoviedb.org/">
           <Source name="TMDB" />
         </a>
@@ -136,6 +140,11 @@ export function Method() {
         )}
       </p>
       <h2>{tr('À quelle fréquence les notes changent-elles ?')}</h2>
+      <p>
+        {tr(
+          'Quand la mention « Mise à jour quotidienne » apparaît, la date indique le jour des données IMDb. Les notes sont retirées 36 heures après la publication du fichier si aucune nouvelle version ne le remplace.',
+        )}
+      </p>
       <p>
         {tr(
           'Watch Peak interroge les sources toutes les deux minutes sur une fiche ouverte. L’heure de collecte ne donne pas la date du dernier vote. Les plateformes ont leurs propres délais. Les archives et les notes de relais sans date fiable sont exclues.',

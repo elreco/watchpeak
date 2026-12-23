@@ -359,6 +359,17 @@ export function shareSVG(title: Title, params: URLSearchParams) {
       ),
     )
   }
+  if (title.imdbDaily && !title.imdbDaily.personal && (!source || source === 'IMDb')) {
+    put(
+      label(
+        x,
+        h - (story ? 75 : 24),
+        'IMDb · ' + tr('Mise à jour quotidienne') + ' · ' + title.imdbDaily.runDate,
+        story ? 26 : 17,
+        muted,
+      ),
+    )
+  }
   const host = new URL(process.env.PUBLIC_URL || 'http://127.0.0.1:8080').hostname
   put(label(right, h - (story ? 145 : 60), host, story ? 34 : 23, lavender, true, 'end'), '</svg>')
   return body.join('')

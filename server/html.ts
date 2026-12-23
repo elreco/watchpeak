@@ -6,7 +6,7 @@ import { scope } from '../shared/share.ts'
 import { detail, selection } from './catalog.ts'
 import { config, community } from './community.ts'
 import { directory, remember, editorial, standing } from './directory.ts'
-import { optional } from './network.ts'
+import { cacheTime, optional } from './network.ts'
 import { pageHead, serialized } from './seo.ts'
 
 // Stop delaying HTML when a provider is slow. The shared request may finish and populate the cache.
@@ -81,11 +81,12 @@ async function resolveContent(
   const title = item ?? (fallback ? { ...fallback, cached: true } : undefined)
   if (!title) return { ...base, status: 503 }
   const complete = mergeCommunity(title, votes ?? [])
-  if (!title.imdbDaily) remember(complete)
+  if (!title.imdbDaily?.personal) remember(complete)
   return {
     ...base,
     title,
     community: votes,
+    communityAt: cacheTime(votes),
     query: scope(params, complete).query,
     selection: directory()
       .filter((t) => t.kind === title.kind && t.id !== id)

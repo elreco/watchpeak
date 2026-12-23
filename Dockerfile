@@ -18,6 +18,7 @@ COPY --from=build /app/dist dist
 COPY --from=build /app/dist-ssr dist-ssr
 COPY --from=build /app/shared shared
 COPY --from=build /app/server server
+COPY scripts/imdb-sync.ts scripts/imdb-sync.ts
 USER node
 EXPOSE 8080
 CMD ["node","server/index.ts","--production"]

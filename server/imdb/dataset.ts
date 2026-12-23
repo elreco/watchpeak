@@ -71,7 +71,7 @@ async function build(db: DatabaseSync, ratings: Response, runDate: string) {
   db.exec(`
     PRAGMA journal_mode=OFF;
     PRAGMA synchronous=OFF;
-    PRAGMA cache_size=-32768;
+    PRAGMA cache_size=-16384;
     BEGIN;
     CREATE TABLE ratings (id TEXT PRIMARY KEY, rating REAL NOT NULL, votes INTEGER NOT NULL) WITHOUT ROWID;
     CREATE TABLE episodes (
@@ -83,7 +83,10 @@ async function build(db: DatabaseSync, ratings: Response, runDate: string) {
       totalRatings INTEGER, totalEpisodes INTEGER
     );
   `)
-  const rated = new Set<number>()
+  // One bit per numeric ID, allocated in 8 KiB pages. Keep the Fly worker small
+  // while scanning millions of unrated episodes. Joins still use the full tconst.
+  const rated = new Map<number, Uint8Array>()
+  let total = 0
   const put = db.prepare('INSERT INTO ratings VALUES (?,?,?)')
   await readFileRows(ratings, 'tconst\taverageRating\tnumVotes', ([id, raw, count, extra]) => {
     const score = Number(raw)
@@ -97,7 +100,11 @@ async function build(db: DatabaseSync, ratings: Response, runDate: string) {
     )
       throw Error('Note IMDb invalide')
     put.run(id, score, votes)
-    rated.add(Number(id.slice(2)))
+    const n = Number(id.slice(2))
+    const page = Math.floor(n / 65536)
+    if (!rated.has(page)) rated.set(page, new Uint8Array(8192))
+    rated.get(page)![(n & 65535) >> 3] |= 1 << (n & 7)
+    total++
   })
   const episodes = await download('episode')
   if (episodes.headers.get('x-amz-meta-run-date') !== runDate) {
@@ -121,7 +128,9 @@ async function build(db: DatabaseSync, ratings: Response, runDate: string) {
         extra !== undefined
       )
         throw Error('Épisode IMDb invalide')
-      if (!rated.has(Number(id.slice(2)))) return
+      const n = Number(id.slice(2))
+      const bits = rated.get(Math.floor(n / 65536))
+      if (!bits || !(bits[(n & 65535) >> 3] & (1 << (n & 7)))) return
       const season = Number(s),
         ep = Number(e)
       if (Number.isSafeInteger(season) && season > 0 && Number.isSafeInteger(ep) && ep > 0)
@@ -129,13 +138,13 @@ async function build(db: DatabaseSync, ratings: Response, runDate: string) {
     },
   )
   const count = db.prepare('SELECT count(id) AS n FROM episodes').get()!.n
-  if (!rated.size || !count) throw Error('Import IMDb incomplet')
+  if (!total || !count) throw Error('Import IMDb incomplet')
   db.prepare('INSERT INTO publication VALUES (?,?,?,?,?,?)').run(
     runDate,
     Date.parse(ratings.headers.get('last-modified')!),
     Date.now(),
     ratings.headers.get('etag')!,
-    rated.size,
+    total,
     count,
   )
   db.exec('COMMIT')

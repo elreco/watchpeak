@@ -120,6 +120,7 @@ export async function film(id: string): Promise<Title> {
   return {
     id,
     name: old?.title ?? d?.name ?? c.name,
+    imdbSeriesId: category === 'tv' && /^tt\d{7,10}$/.test(imdb) ? imdb : undefined,
     originalName: d?.name ?? c?.name,
     kind,
     year: c?.releaseInfo || year + (last && last !== year ? '–' + last : ''),

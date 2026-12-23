@@ -9,3 +9,4 @@
 !public/**
 !shared/**
 !server/**
+!scripts/imdb-sync.ts

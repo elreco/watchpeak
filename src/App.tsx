@@ -22,6 +22,7 @@ import {
   ChartNoAxesColumn,
   CodeXml,
   Compass,
+  Info,
   Menu,
   House,
   RefreshCw,
@@ -155,7 +156,7 @@ function Page({ page }: { page: PageData }) {
   }
   const id = path.startsWith('/titre/') ? path.slice(7) : ''
   const detail = useResource<Title>(validId.test(id) ? '/ui/title/' + id : '', 0, refreshMs, page.title)
-  const account = useAccount(page.config, id, false, detail.revision, page.community, page.origin)
+  const account = useAccount(page, id, detail.revision)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -315,7 +316,27 @@ function Page({ page }: { page: PageData }) {
             share={() => setScreen('share')}
           />
           <div className="details">
-            {daily && (
+            {daily && !daily.personal && (
+              <button
+                type="button"
+                className="dailySource"
+                onClick={() => setScreen('method')}
+                aria-label={
+                  'IMDb · ' +
+                  tr('Mise à jour quotidienne') +
+                  ' · ' +
+                  runDate +
+                  ' · ' +
+                  tr('Méthode de calcul')
+                }
+              >
+                <Source name="IMDb" />
+                <span>{tr('Mise à jour quotidienne')}</span>
+                <time dateTime={daily.runDate}>{runDate}</time>
+                <Info aria-hidden="true" size={15} />
+              </button>
+            )}
+            {daily?.personal && (
               <div className="dailyFile">
                 <Source name="IMDb" />
                 <div>
@@ -483,7 +504,7 @@ function Page({ page }: { page: PageData }) {
               </Button>
             </div>
           )}
-          {screen === 'share' && title && !daily && <Share title={title} />}
+          {screen === 'share' && title && !daily?.personal && <Share title={title} />}
           {screen === 'method' && (
             <>
               <h2>{tr('Comment lire les notes ?')}</h2>
@@ -533,7 +554,16 @@ function Page({ page }: { page: PageData }) {
                 <p>
                   {tr(
                     'Les notes IMDb proviennent du fichier quotidien. Les autres sources conservent leurs propres délais de mise à jour.',
-                  )}
+                  )}{' '}
+                  {tr('Publié le')}{' '}
+                  <time dateTime={new Date(daily.publishedAt).toISOString()}>
+                    {new Date(daily.publishedAt).toLocaleString(tag, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: 'UTC',
+                    })}{' '}
+                    UTC
+                  </time>
                 </p>
               ) : (
                 <p>

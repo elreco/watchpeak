@@ -5,6 +5,7 @@ import { cached, optional } from './network.ts'
 import { type Card, type Title, validId } from '../shared/model.ts'
 import { picks } from '../shared/picks.ts'
 import { snapshot } from './snapshots.ts'
+import { displayRatings } from './imdb/runtime.ts'
 
 const titles = snapshot<Title[]>('selection')
 export function selection(): Title[] {
@@ -18,9 +19,9 @@ export function lookup(id: string): Promise<Title> {
 }
 export async function detail(id: string) {
   const item = await optional(lookup(id))
-  if (item) return currentTitle(item, Date.now())
+  if (item) return displayRatings(currentTitle(item, Date.now()))
   const old = selection().find((s) => s.id === id)
-  return old ? { ...old, cached: true } : undefined
+  return old ? displayRatings(old) : undefined
 }
 export const fold = (q: string) =>
   q

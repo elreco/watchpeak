@@ -17,27 +17,21 @@ import { Mail, LockKeyhole, Star, Trash2, LogOut } from 'lucide-react'
 
 import { Button, Field, Loader, Segmented } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
-export type Config = PageData['config']
-export function useAccount(
-  config: Config,
-  id: string,
-  booting: boolean,
-  revision = 0,
-  initialCommunity: Community[] = [],
-  origin = 'http://127.0.0.1:8080',
-) {
+export function useAccount(page: PageData, id: string, revision: number) {
+  const { config, origin } = page
   const [db, setDb] = useState<SupabaseClient>()
-  const [providers, setProviders] = useState<Provider[]>([])
   const [recovery, setRecovery] = useState(false)
   const [authIssue, setAuthIssue] = useState(false)
   const [ready, setReady] = useState(false)
   const [votesPending, setVotesPending] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const [votes, setVotes] = useState<UserVotes>({})
-  const [community, setCommunity] = useState<Community[]>(initialCommunity)
-  const [updatedAt, setUpdatedAt] = useState(0)
-  const [error, setError] = useState(false)
-  const [version, refresh] = useState(0)
+  const [snapshot, setSnapshot] = useState({
+    rows: page.community ?? [],
+    at: page.communityAt ?? 0,
+  })
+  const [communityError, setCommunityError] = useState(false)
+  const [voteError, setVoteError] = useState(false)
   useEffect(() => {
     if (!config) return
     const callback = location.pathname === '/auth/callback'
@@ -53,6 +47,126 @@ export function useAccount(
       auth: { detectSessionInUrl: callback && !token_hash && !invalid },
     })
     if (callback) setAuthIssue(invalid)
+    if (token_hash) {
+      void client.auth
+        .verifyOtp({ token_hash, type: reset ? 'recovery' : 'email' })
+        .then(({ error }) => {
+          setAuthIssue(!!error)
+          setRecovery(!error && reset)
+          setReady(true)
+        })
+        .catch(() => {
+          setAuthIssue(true)
+          setReady(true)
+        })
+    }
+    setDb(client)
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      if (_event === 'PASSWORD_RECOVERY' || (reset && session && _event === 'INITIAL_SESSION'))
+        setRecovery(true)
+      if (_event === 'SIGNED_OUT') setRecovery(false)
+      if (!token_hash) setReady(true)
+    })
+    return () => {
+      data.subscription.unsubscribe()
+    }
+  }, [config])
+  useEffect(() => {
+    // An empty SSR result is a successful observation as well.
+    if (!config || !id || (revision === 0 && page.community !== undefined)) return
+    const cancel = new AbortController()
+    async function readCommunity() {
+      try {
+        const response = await fetch('/ui/votes/' + id, {
+          signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(8000)]),
+        })
+        if (!response.ok) throw Error()
+        const rows: Community[] = await response.json()
+        const at = Number(response.headers.get('X-Observed-At')) || Date.now()
+        if (cancel.signal.aborted) return
+        setSnapshot((prev) => (prev.at > at ? prev : { rows, at }))
+        setCommunityError(false)
+      } catch {
+        if (!cancel.signal.aborted) setCommunityError(true)
+      }
+    }
+    void readCommunity()
+    return () => cancel.abort()
+  }, [id, config, revision, page.community])
+  const userId = user?.id
+  useEffect(() => {
+    setVotes({})
+    setVoteError(false)
+    setVotesPending(!!db && !!userId && !!id)
+    if (!db || !id || !userId) return
+    const cancel = new AbortController()
+    db.from('wp_votes')
+      .select('season,episode,score')
+      .eq('title_id', id)
+      .eq('user_id', userId)
+      .abortSignal(AbortSignal.any([cancel.signal, AbortSignal.timeout(8000)]))
+      .then(({ data, error }) => {
+        if (cancel.signal.aborted) return
+        setVotesPending(false)
+        if (error) setVoteError(true)
+        if (data)
+          setVotes(Object.fromEntries(data.map((row) => [row.season + 'x' + row.episode, row.score])))
+      })
+    return () => cancel.abort()
+  }, [id, userId, db])
+  async function vote(ep: Episode | null, score: number) {
+    if (!db || !user) throw Error('Connexion requise')
+    const row = { title_id: id, season: ep?.s ?? 0, episode: ep?.e ?? 0, user_id: user.id }
+    const { error } = score
+      ? await db.from('wp_votes').upsert({ ...row, score })
+      : await db.from('wp_votes').delete().match(row)
+    if (error) throw error
+    setVotes((prev) => {
+      const next = { ...prev }
+      const key = ep ? keyOf(ep) : '0x0'
+      if (score) next[key] = score
+      else delete next[key]
+      return next
+    })
+    // Only the voter asks for a fresh aggregate after a successful write.
+    const at = Date.now()
+    void db
+      .rpc('wp_scores', { media: id })
+      .abortSignal(AbortSignal.timeout(8000))
+      .then(({ data, error }) => {
+        setCommunityError(!!error)
+        if (!error && data) setSnapshot((prev) => (prev.at > at ? prev : { rows: data, at }))
+      })
+  }
+  return {
+    redirectTo: origin + '/auth/callback',
+    appleServiceId: config?.appleServiceId,
+    recovery,
+    finishRecovery: () => setRecovery(false),
+    authIssue,
+    config,
+    origin,
+    pending: (!!config && !ready) || votesPending,
+    db,
+    user,
+    votes,
+    community: snapshot.rows,
+    updatedAt: snapshot.at,
+    error: voteError || communityError,
+    vote,
+  }
+}
+type AccountProps = { account: ReturnType<typeof useAccount>; close: () => void }
+
+type Provider = 'apple' | 'google'
+export function Account({ account, close }: AccountProps) {
+  const { tr, local, locale } = useLocale()
+
+  const { user, db, pending, recovery, config, origin, redirectTo } = account
+  const [providers, setProviders] = useState<Provider[]>([])
+  useEffect(() => {
+    if (!config || user || recovery) return
     const providersController = new AbortController()
     async function readProviders() {
       try {
@@ -77,105 +191,11 @@ export function useAccount(
     }
     void readProviders()
     window.addEventListener('online', readProviders)
-    window.addEventListener('wp:account', readProviders)
-    if (token_hash) {
-      void client.auth
-        .verifyOtp({ token_hash, type: reset ? 'recovery' : 'email' })
-        .then(({ error }) => {
-          setAuthIssue(!!error)
-          setRecovery(!error && reset)
-          setReady(true)
-        })
-        .catch(() => {
-          setAuthIssue(true)
-          setReady(true)
-        })
-    }
-    setDb(client)
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      if (_event === 'PASSWORD_RECOVERY' || (reset && session && _event === 'INITIAL_SESSION'))
-        setRecovery(true)
-      if (_event === 'SIGNED_OUT') setRecovery(false)
-      if (!token_hash) setReady(true)
-    })
     return () => {
       providersController.abort()
       window.removeEventListener('online', readProviders)
-      window.removeEventListener('wp:account', readProviders)
-      data.subscription.unsubscribe()
     }
-  }, [config, origin])
-  useEffect(() => {
-    let current = true
-    setVotesPending(!!db && !!user && !!id)
-    setVotes({})
-    setError(false)
-    if (db && id) {
-      db.rpc('wp_scores', { media: id })
-        .abortSignal(AbortSignal.timeout(8000))
-        .then(({ data, error }) => {
-          if (current) {
-            if (error) setError(true)
-            setUpdatedAt(Date.now())
-            setCommunity(data ?? [])
-          }
-        })
-      if (user)
-        db.from('wp_votes')
-          .select('season,episode,score')
-          .eq('title_id', id)
-          .eq('user_id', user.id)
-          .then(({ data, error }) => {
-            if (!current) return
-            setVotesPending(false)
-            if (error) setError(true)
-            if (data)
-              setVotes(
-                Object.fromEntries(data.map((row) => [row.season + 'x' + row.episode, row.score])),
-              )
-          })
-    }
-    return () => {
-      current = false
-    }
-  }, [id, user, version, db, revision])
-  async function vote(ep: Episode | null, score: number) {
-    if (!db || !user) throw Error('Connexion requise')
-    const row = { title_id: id, season: ep?.s ?? 0, episode: ep?.e ?? 0, user_id: user.id }
-    const { error } = score
-      ? await db.from('wp_votes').upsert({ ...row, score })
-      : await db.from('wp_votes').delete().match(row)
-    if (error) throw error
-    refresh((n) => n + 1)
-  }
-  return {
-    redirectTo: origin + '/auth/callback',
-    appleServiceId: config?.appleServiceId,
-    recovery,
-    finishRecovery: () => setRecovery(false),
-    authIssue,
-    providers,
-    pending: booting || (!!config && !ready) || votesPending,
-    db,
-    user,
-    votes,
-    community,
-    updatedAt,
-    error,
-    vote,
-  }
-}
-type AccountProps = { account: ReturnType<typeof useAccount>; close: () => void }
-
-type Provider = 'apple' | 'google'
-export function Account({ account, close }: AccountProps) {
-  const { tr, local, locale } = useLocale()
-
-  const { user, db, pending, recovery, providers, redirectTo } = account
-  useEffect(() => {
-    window.dispatchEvent(new Event('wp:account'))
-  }, [])
+  }, [config, origin, user, recovery])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')

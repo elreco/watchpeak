@@ -1,6 +1,7 @@
 import { json, optional } from './network.ts'
 
 export async function legacy(imdb: string, tmdb: number, series: boolean) {
+  if (process.argv.includes('--imdb-personal')) return
   const base = process.env.WATCHPEAK_DATA_URL?.replace(/\/$/, '')
   if (!base || !/^tt\d+$/.test(imdb)) return
   const type = series ? 'shows' : 'movies'

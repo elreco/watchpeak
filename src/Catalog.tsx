@@ -178,7 +178,7 @@ export function useLivePicks(
   const cache = useRef(new Map<string, Title>())
   const priority = priorityIds.join(',')
   const now = useClock()
-  const cycle = now ? Math.floor(now / refreshMs) : 0
+  const cycle = now && !document.hidden ? Math.floor(now / refreshMs) : 0
   const allItems = initial.map((t) => localTitle(currentTitle(byId.get(t.id) ?? t, now), locale))
   const subset = initial
     .filter((t) => !t.cached)

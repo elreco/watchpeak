@@ -46,8 +46,8 @@ export interface Title extends Card {
   cached?: boolean
   // A verified season may belong to a larger IMDb series.
   imdbSeriesId?: string
-  // Only present on a personal, loopback-only view of the IMDb daily file.
-  imdbDaily?: { runDate: string; publishedAt: number }
+  // The personal reader has local lookup links, and never generates share cards.
+  imdbDaily?: { runDate: string; publishedAt: number; personal: boolean }
   peak?: {
     cacheAt?: number
     url: string

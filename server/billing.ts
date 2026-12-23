@@ -16,7 +16,7 @@ const {
   WATCHPEAK_CHECKOUT,
 } = process.env
 const db =
-  SUPABASE_URL && SUPABASE_SECRET_KEY
+  !process.argv.includes('--imdb-personal') && SUPABASE_URL && SUPABASE_SECRET_KEY
     ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       })

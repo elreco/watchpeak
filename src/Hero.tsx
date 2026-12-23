@@ -232,7 +232,7 @@ export function Hero({
                 {saved ? <Check /> : <Bookmark />}
                 {saved ? tr('Dans ma liste') : tr('Ma liste')}
               </Button>
-              {!title.imdbDaily && (
+              {!title.imdbDaily?.personal && (
                 <Button className="shareAction" aria-label={tr('Partager')} onClick={share}>
                   <Share2 />
                   <span>{tr('Partager')}</span>
