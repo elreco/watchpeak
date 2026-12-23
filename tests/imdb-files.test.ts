@@ -197,3 +197,51 @@ test('API personnelle IMDb · ordre des identifiants, inconnus, limites et péri
     403,
   )
 })
+
+test('Les sondes IMDb sont conditionnelles, légères et attendent une publication cohérente', async (t) => {
+  const { checkMinutes } = await import('../server/imdb/runtime.ts')
+  const { releaseReady } = await import('../server/imdb/dataset.ts')
+  const now = Date.now(),
+    hour = 3600000
+  assert.equal(checkMinutes(now - 21 * hour, now), 5)
+  assert.equal(checkMinutes(now - 22 * hour, now), 1)
+  assert.equal(maxDailyAgeMs, 27 * hour)
+  const previous = {
+    etag: 'old',
+    publishedAt: now - hour * 23,
+    runDate: '2026-01-01',
+    importedAt: now,
+    totalRatings: 1,
+    totalEpisodes: 1,
+  }
+  let etag = 'old',
+    day = '2026-01-01',
+    status = 304
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (address: string, options: RequestInit) => {
+    const url = new URL(address)
+    assert.equal(url.origin, 'https://datasets.imdbws.com')
+    assert.equal(options.method, 'HEAD')
+    assert.equal(options.redirect, 'error')
+    const ratings = url.pathname.includes('ratings')
+    const headers = new Headers(options.headers)
+    assert.equal(headers.get('if-none-match'), ratings ? 'old' : null)
+    assert.equal(headers.get('cache-control'), 'no-cache')
+    calls.push(url.pathname)
+    return new Response(null, {
+      status: ratings ? status : 200,
+      headers: { etag, 'x-amz-meta-run-date': ratings ? '2026-01-02' : day },
+    })
+  })
+  assert.equal(await releaseReady(previous), false)
+  status = 200
+  assert.equal(await releaseReady(previous), false)
+  assert.equal(calls.length, 2)
+  etag = 'new'
+  assert.equal(await releaseReady(previous), false)
+  day = '2026-01-02'
+  assert.equal(await releaseReady(previous), true)
+  assert.equal(calls.length, 6)
+  status = 503
+  await assert.rejects(releaseReady(previous))
+})

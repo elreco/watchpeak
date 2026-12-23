@@ -1,30 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregate, mergeCommunity, mean, validId, type Episode } from '../shared/model.ts'
-import { rating, omdbScores, mdbScores, attachEpisodes, unique, wikiScores } from '../server/ratings.ts'
+import { rating, attachEpisodes, unique } from '../server/ratings.ts'
 import { selection } from '../server/catalog.ts'
 import { findPicks } from '../server/mcp.ts'
 
 test('Normalisation, doublons et recommandations', () => {
   const ratings = unique([
-    ...omdbScores(
-      {
-        imdbRating: '8.2',
-        imdbVotes: '45,001',
-        Metascore: '72',
-        Ratings: [{ Source: 'Rotten Tomatoes', Value: '96%' }],
-      },
-      'tt0903747',
-    ),
-    ...mdbScores(
-      {
-        ratings: [
-          { source: 'imdb', score: 83 },
-          { source: 'trakt', score: 74 },
-        ],
-      },
-      'tt0903747',
-    ),
+    rating('IMDb', 'IMDb Datasets', '', 8.2, 10, 45001),
+    rating('TMDB', 'TMDB', '', 7.2),
+    rating('Steam', 'Steam', '', 96, 100, 10, true),
+    rating('IMDb', 'GraphQL', '', 8.3),
+    rating('Trakt', 'Trakt', '', 7.4),
   ])
   assert.equal(ratings.length, 4)
   assert.equal(ratings[0].count, 45001)
@@ -34,21 +21,6 @@ test('Normalisation, doublons et recommandations', () => {
   for (const x of ['N/A', NaN, null, undefined, 11, -1])
     assert.equal(rating('test', '', '', x), undefined)
   assert.equal(mean([]), null)
-})
-test('Wikidata ne retient que les sources identifiées et le relevé le plus récent', () => {
-  const r = (q: string, time: string, v: string) => ({
-    mainsnak: { datavalue: { value: v } },
-    qualifiers: {
-      P447: [{ datavalue: { value: { id: q } } }],
-      P585: [{ datavalue: { value: { time } } }],
-    },
-  })
-  const result = wikiScores(
-    [r('Q105584', '+2023', '80%'), r('Q105584', '+2025', '75%'), r('Q1822317', '+2025', '5/5')],
-    'Q123',
-  )
-  assert.equal(result.length, 1)
-  assert.equal(result[0].raw, '75 %')
 })
 test('Épisodes non contigus et conflits de saisons', () => {
   const row: Episode = { s: 2, e: 3, name: 'Trois', scores: {} }

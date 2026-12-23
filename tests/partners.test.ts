@@ -230,70 +230,82 @@ test('Les liens directs ne sont jamais des notes et les fiches françaises ouvre
   )
 })
 
-test('AlloCiné sans clé ne fait aucun appel. La clé optionnelle exige une réponse récente et un titre exact.', async (t) => {
-  configure(t, { ALLOCINE_FEED_URL: '', MAVI_API_KEY: '', TRAKT_CLIENT_ID: '' })
-  const payload = {
-    id: 114782,
-    url: 'https://www.allocine.fr/film/fichefilm_gen_cfilm=114782.html',
-    fetched_at: secondsAgo(80),
-    age: 80,
-    ratings: {
-      spectators: { rating: 4.7, out_of: 5, ratings_count: 85, reviews_count: 10 },
-      press: { rating: 3.9, out_of: 5, reviews_count: 14 },
-    },
-  }
+test('AlloCiné utilise exclusivement des identifiants locaux non ambigus, même hors sélection', async (t) => {
+  const { frenchId } = await import('../server/allocine.ts')
+  const { matchIdentifiers } = await import('../scripts/allocine-links.ts')
   const { allocineFeed } = await import('../server/partners.ts')
-  const calls: string[] = []
-  t.mock.method(globalThis, 'fetch', async (url: string, opts: RequestInit) => {
-    calls.push(url)
-    assert.equal(new Headers(opts.headers).get('authorization'), 'Bearer mock')
-    assert.equal(opts.redirect, 'error')
-    return Response.json(payload)
+  configure(t, { ALLOCINE_RATINGS_DIR: '', ALLOCINE_FEED_URL: '' })
+  const req = t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('Network forbidden')
   })
-  const read = () => allocineFeed('tt0816692', false)
-  assert.deepEqual(await read(), [])
-  assert.deepEqual(calls, [])
-  process.env.MAVI_API_KEY = 'mock'
-  const rows = await read()
-  assert.deepEqual(calls, ['https://api.maviapi.com/v1/sites/allocine/movie?id=114782&max_age=120'])
+  assert.equal(frenchId('movie-tt0109830'), 10568)
+  assert.equal(frenchId('series-tt0108778'), 49)
+  assert.equal(frenchId('series-tt0109830'), undefined)
+  assert.equal(frenchId('movie-tt0109830/'), undefined)
+  assert.equal(frenchId('movie-tt010983'), undefined)
+  assert.deepEqual(await allocineFeed(id, true), [])
+  assert.equal(req.mock.callCount(), 0)
+  const rows = [
+    ['tt1000000', 1],
+    ['tt1000000', 2],
+    ['tt1000001', 3],
+    ['tt1000002', 3],
+    ['tt1000003', 4],
+    ['tt1000003', 4],
+    ['tt1000004', 0],
+  ]
   assert.deepEqual(
-    rows.map((r) => [r.source, r.value, r.count]),
-    [
-      ['AlloCiné', 4.7, 85],
-      ['AlloCiné presse', 3.9, 14],
-    ],
+    matchIdentifiers(rows.map(([id, n]) => '"' + id + '"\t"' + n + '"').join('\n'), 'movie'),
+    ['movie-tt1000003\t4'],
   )
-  assert.ok(cacheTime(rows[0])! <= Date.now() - 80000)
-  payload.age = 300
-  assert.deepEqual(await read(), [])
-  payload.age = 0
-  payload.fetched_at = secondsAgo(400)
-  assert.deepEqual(await read(), [])
-  payload.fetched_at = secondsAgo(1)
-  payload.ratings.press.out_of = 10
-  assert.equal((await read()).length, 1)
-  payload.id = 999
-  assert.deepEqual(await read(), [])
-  payload.id = 114782
-  payload.url = 'https://www.allocine.fr/series/ficheserie_gen_cserie=114782.html'
-  assert.deepEqual(await read(), [])
+  const links = ratingLinks(
+    { ...sample, id: 'movie-tt0109830', allocineId: frenchId('movie-tt0109830') },
+    true,
+  )
+  assert.equal(links[1].href, 'https://www.allocine.fr/film/fichefilm_gen_cfilm=10568.html')
+  assert.equal(links[1].search, false)
 })
 
-test('Un titre hors sélection doit correspondre aux deux identifiants sur la même entité', async (t) => {
-  const { frenchId } = await import('../server/partners.ts')
-  const claim = (property: string, value: string) => ({ mainsnak: { property, datavalue: { value } } })
-  const claims = { P345: [claim('P345', 'tt1234567')], P1267: [claim('P1267', '1255')] }
-  t.mock.method(globalThis, 'fetch', async (url: string) =>
-    Response.json(
-      url.includes('list=search')
-        ? { query: { search: [{ title: 'Q25' }] } }
-        : { entities: { Q25: { claims } } },
-    ),
+test('AlloCiné local lit le relevé autorisé sans réseau, sans exposer de fichier et sans jamais basculer vers un service payant', async (t) => {
+  const { mkdtemp, writeFile, rm, utimes, symlink } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { allocineFeed } = await import('../server/partners.ts')
+  const folder = await mkdtemp(join(tmpdir(), 'wp-local-source-'))
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  configure(t, {
+    ALLOCINE_RATINGS_DIR: folder,
+    ALLOCINE_FEED_URL: 'https://partner.example/ratings',
+  })
+  const req = t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('Network forbidden')
+  })
+  const filename = join(folder, 'series-' + id + '.json')
+  const record = {
+    imdbId: id,
+    type: 'series',
+    allocineId: 3517,
+    audience: { score: 4.4, count: 19, observedAt: secondsAgo(5) },
+    press: { score: 3.2, count: 11, observedAt: secondsAgo(325) },
+  }
+  assert.deepEqual(await allocineFeed(id, true), [])
+  await writeFile(filename, JSON.stringify(record))
+  const results = await allocineFeed(id, true)
+  assert.deepEqual(
+    results.map((r) => [r.source, r.value, r.count]),
+    [['AlloCiné', 4.4, 19]],
   )
-  assert.equal(await frenchId('tt1234567', true), 1255)
-  assert.equal(await frenchId('tt1234567', false), undefined)
-  assert.equal(await frenchId('tt1234569', true), undefined)
-  claims.P345 = [claim('P345', 'tt1112222')]
-  claims.P1267.push(claim('P1267', '1456'))
-  assert.equal(await frenchId('tt1112222', true), undefined)
+  assert.deepEqual(await allocineFeed('../' + id, true), [])
+  assert.deepEqual(await allocineFeed(id, false), [])
+  await utimes(filename, new Date(), new Date(Date.now() - 301000))
+  assert.deepEqual(await allocineFeed(id, true), [])
+  await writeFile(filename, JSON.stringify({ ...record, extra: 'a'.repeat(16500) }))
+  assert.deepEqual(await allocineFeed(id, true), [])
+  await writeFile(filename, '{')
+  assert.deepEqual(await allocineFeed(id, true), [])
+  await rm(filename)
+  await writeFile(filename + '.other', JSON.stringify(record))
+  await symlink(filename + '.other', filename)
+  assert.deepEqual(await allocineFeed(id, true), [])
+  assert.equal(req.mock.callCount(), 0)
 })

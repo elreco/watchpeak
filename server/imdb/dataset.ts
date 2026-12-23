@@ -38,10 +38,33 @@ function previousPublication(file: string) {
 
 function download(name: 'ratings' | 'episode', etag?: string) {
   return fetch(endpoint + name + '.tsv.gz', {
-    headers: etag ? { 'If-None-Match': etag } : {},
+    headers: { 'Cache-Control': 'no-cache', ...(etag ? { 'If-None-Match': etag } : {}) },
     redirect: 'error',
     signal: AbortSignal.timeout(180000),
   })
+}
+
+// A conditional HEAD avoids spawning a worker, reading TSVs or touching Supabase
+// on unchanged releases. Only rebuild once both official files are in sync.
+export async function releaseReady(previous: Publication) {
+  const probe = (name: 'ratings' | 'episode') =>
+    fetch(endpoint + name + '.tsv.gz', {
+      method: 'HEAD',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        'Cache-Control': 'no-cache',
+        ...(name === 'ratings' ? { 'If-None-Match': previous.etag } : {}),
+      },
+    })
+  const head = await probe('ratings')
+  if (head.status === 304) return false
+  if (head.status !== 200) throw Error('Publication IMDb indisponible')
+  const etag = head.headers.get('etag')
+  const runDate = head.headers.get('x-amz-meta-run-date')
+  if (!etag || etag === previous.etag || !runDate || runDate < previous.runDate) return false
+  const episodes = await probe('episode')
+  return episodes.status === 200 && episodes.headers.get('x-amz-meta-run-date') === runDate
 }
 
 // Process one decompressed chunk at a time. Never load the full episode file in memory.
@@ -163,6 +186,7 @@ export async function syncDataset(file = databasePath) {
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(runDate) ||
     !Number.isFinite(Date.parse(runDate)) ||
+    Math.abs(publishedAt - Date.parse(runDate)) > 48 * 3600000 ||
     !Number.isFinite(publishedAt) ||
     publishedAt > Date.now() + 30000 ||
     !ratings.headers.get('etag') ||

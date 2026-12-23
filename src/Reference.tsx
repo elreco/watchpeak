@@ -53,7 +53,7 @@ export function Method() {
       <h2>{tr('Comment est calculé le score global ?')}</h2>
       <p>
         {tr(
-          'Chaque note est ramenée sur 10. Les sources disponibles ont le même poids, quel que soit leur nombre de votants. Si une même plateforme apparaît chez plusieurs fournisseurs, son score ne compte qu’une fois.',
+          'Chaque note est ramenée sur 10. Chaque plateforme compte une fois et a le même poids, quel que soit le nombre de votes.',
         )}
       </p>
       <div className="panel worked">
@@ -99,6 +99,11 @@ export function Method() {
       </p>
       <h2>{tr('D’où viennent les notes ?')}</h2>
       <p>
+        {tr(
+          'Watch Peak lit les notes directement auprès des plateformes et calcule la moyenne de sa communauté à partir des votes des membres. Un lien sans note ouvre la fiche ou la recherche sur la plateforme. Il ne change pas la moyenne.',
+        )}
+      </p>
+      <p>
         {tr('Films et séries ·')}{' '}
         <a href="https://www.imdb.com/">
           <Source name="IMDb" />
@@ -142,12 +147,12 @@ export function Method() {
       <h2>{tr('À quelle fréquence les notes changent-elles ?')}</h2>
       <p>
         {tr(
-          'Quand la mention « Mise à jour quotidienne » apparaît, la date indique le jour des données IMDb. Les notes sont retirées 36 heures après la publication du fichier si aucune nouvelle version ne le remplace.',
+          'Quand la mention « Mise à jour quotidienne » apparaît, la date indique le jour des données IMDb. Les notes sont retirées 27 heures après la publication du fichier si aucune nouvelle version ne le remplace.',
         )}
       </p>
       <p>
         {tr(
-          'Watch Peak interroge les sources toutes les deux minutes sur une fiche ouverte. L’heure de collecte ne donne pas la date du dernier vote. Les plateformes ont leurs propres délais. Les archives et les notes de relais sans date fiable sont exclues.',
+          'Une fiche visible vérifie les notes externes chaque minute. L’heure de collecte ne donne pas la date du dernier vote. Les plateformes ont leurs propres délais. Les archives et les notes de relais sans date fiable sont exclues.',
         )}{' '}
         {tr('TVmaze peut conserver une réponse jusqu’à une heure.')}
       </p>

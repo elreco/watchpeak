@@ -199,3 +199,19 @@ test('Grille transposée et partage localisé, sans paramètre de session', () =
   assert.ok(head.includes('source=TVmaze&amp;axes=seasons&amp;lang=de'))
   assert.match(head, /Folgen- und Staffelbewertungen/)
 })
+
+test('La date HTTP la plus ancienne prévaut, même si le proxy efface ou réinitialise Age', async (t) => {
+  const { detailCacheMs, detailRefreshMs, refreshMs } = await import('../shared/freshness.ts')
+  assert.ok(detailCacheMs < detailRefreshMs)
+  assert.equal(detailRefreshMs, 60000)
+  assert.equal(refreshMs, 120000)
+  const old = new Date(Date.now() - maxProviderAgeMs - 60000).toUTCString()
+  assert.equal(agedResponse(new Headers({ date: old })), true)
+  assert.equal(agedResponse(new Headers({ age: '0', date: old })), true)
+  const date = new Date(Date.now() - 120000).toUTCString()
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ rating: 8 }, { headers: { date, age: '5' } }),
+  )
+  const row = await liveJson('https://example.com')
+  assert.equal(liveRating(row, 'Trakt', 'Trakt', '', 8)?.cacheAt, Date.parse(date))
+})

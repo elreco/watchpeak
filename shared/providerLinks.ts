@@ -39,19 +39,23 @@ export function allocineUrl(id: number, series: boolean) {
 }
 
 // A link is never a rating. Keep it out of the average, filters and public API.
-export function ratingLinks(title: Pick<Title, 'id' | 'name' | 'ratings'>, french: boolean) {
+export function ratingLinks(
+  title: Pick<Title, 'id' | 'name' | 'ratings' | 'allocineId'>,
+  french: boolean,
+) {
   const match = /^(series|movie)-(tt\d{7,10})$/.exec(title.id)
   if (!match) return []
   const links = []
   if (!title.ratings.some((r) => r.source === 'IMDb'))
     links.push({ source: 'IMDb', href: imdbUrl(match[2]) + 'ratings/', search: false })
   if (french && !title.ratings.some((r) => r.source === 'AlloCiné' || r.source === 'AlloCiné presse')) {
-    const id = allocineIds[title.id]
+    const id = allocineIds[title.id] ?? title.allocineId
     links.push({
       source: 'AlloCiné',
       href: id
         ? allocineUrl(id, match[1] === 'series')
-        : 'https://www.allocine.fr/rechercher/?q=' + encodeURIComponent(title.name),
+        : 'https://www.allocine.fr/rechercher/?q=' +
+          encodeURIComponent(title.name.slice(0, 200).toWellFormed()),
       search: !id,
     })
   }

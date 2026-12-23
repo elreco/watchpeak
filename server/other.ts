@@ -1,3 +1,4 @@
+import { mappedAnime, kitsuMapping, kitsuEpisodes, episodeList, kitsuSearch } from './kitsu.ts'
 import { attachImdb, imdbGraph } from './partners.ts'
 import { enrichEpisodes } from './episodes.ts'
 import { animeShows } from './crosswalk.ts'
@@ -74,39 +75,24 @@ const animeCard = (a: any): Card => ({
 })
 const basics = 'id idMal startDate { year } title { english romaji } coverImage { large }'
 export async function animeSearch(q: string): Promise<Card[]> {
-  const data = await graph(
-    ani,
-    'query($q:String){Page(perPage:7){media(search:$q,type:ANIME,isAdult:false){' + basics + '}}}',
-    { q },
+  const data = await optional(
+    graph(
+      ani,
+      'query($q:String){Page(perPage:7){media(search:$q,type:ANIME,isAdult:false){' + basics + '}}}',
+      { q },
+    ),
   )
-  return data.Page.media.filter((a: any) => a.idMal).map(animeCard)
-}
-async function jikanEpisodes(key: string) {
-  const episodes: Episode[] = []
-  for (let page = 1; page <= 10; page++) {
-    const result = await optional(
-      json('https://api.jikan.moe/v4/anime/' + key + '/episodes?page=' + page, {}, 3200),
-    )
-    if (!result?.data) break
-    for (const a of result.data)
-      episodes.push({
-        s: 1,
-        e: a.mal_id,
-        name: a.title,
-        date: a.aired?.slice(0, 10),
-        scores: {},
-      })
-    if (!result.pagination?.has_next_page) break
-    await new Promise((resolve) => setTimeout(resolve, 400))
-  }
-  return episodes
+  const matches = data?.Page?.media?.filter((a: any) => a.idMal && a.title).map(animeCard)
+  return matches?.length ? matches : kitsuSearch(q)
 }
 async function animeFallback(key: string) {
   const known = animeShows[key]
   if (!known) return []
   const data = await liveJson('https://api.tvmaze.com/shows/' + known[0] + '/episodes')
-  const eps = data.filter((e: any) => e.season === 1 && e.number > 0)
-  if (eps.length !== known[1]) return []
+  const eps = data
+    .filter((e: any) => e.season === 1 && e.number > 0)
+    .sort((a: any, b: any) => a.number - b.number)
+  if (eps.length !== known[1] || !eps.every((e: any, i: number) => e.number === i + 1)) return []
   const cacheAt = cacheTime(data)
   return eps.map((a: any): Episode => ({
     s: 1,
@@ -121,49 +107,51 @@ async function animeFallback(key: string) {
 }
 export async function anime(id: string): Promise<Title> {
   const key = id.split('-')[1]
-  const [d, mal, kitsu, episodes, tv, officialMal] = await Promise.all([
+  const [d, kitsu, tv, officialMal] = await Promise.all([
     optional(
       graph(
         ani,
         'query($id:Int){Media(idMal:$id,type:ANIME,isAdult:false){' +
           basics +
-          ' bannerImage averageScore genres duration episodes}}',
+          ' bannerImage averageScore genres duration episodes status format nextAiringEpisode { episode } }}',
         { id: Number(key) },
       ),
     ),
-    optional(json('https://api.jikan.moe/v4/anime/' + key, {}, 3200)),
-    optional(
-      liveJson(
-        'https://kitsu.app/api/edge/mappings?filter[externalSite]=myanimelist%2Fanime&filter[externalId]=' +
-          key +
-          '&include=item',
-        { headers: { Accept: 'application/vnd.api+json' } },
-      ),
-    ),
-    jikanEpisodes(key),
+    optional(kitsuMapping(key)),
     optional(animeFallback(key)),
     process.env.MAL_CLIENT_ID
       ? optional(
           liveJson(
-            'https://api.myanimelist.net/v2/anime/' + key + '?fields=mean,num_scoring_users',
+            'https://api.myanimelist.net/v2/anime/' +
+              key +
+              '?fields=mean,num_scoring_users,start_date,main_picture,genres,num_episodes,status,media_type',
             { headers: { 'X-MAL-CLIENT-ID': process.env.MAL_CLIENT_ID } },
             3400,
           ),
         )
       : undefined,
   ])
-  if (tv?.length) {
-    const mapped = new Map(episodes.map((e) => [e.e, e]))
-    for (const row of tv) {
-      const match = mapped.get(row.e)
-      if (match) {
-        Object.assign(match.scores, row.scores)
-        match.cacheAt = row.cacheAt
-        match.image = row.image
-      } else episodes.push(row)
-    }
-    episodes.sort((a, b) => a.e - b.e)
-  }
+  const a = d?.Media?.idMal === Number(key) ? d.Media : undefined
+  const k = mappedAnime(kitsu, key)
+  const m = officialMal?.id === Number(key) ? officialMal : undefined
+  if (!a && !m && !k) throw Error('Animé indisponible')
+  const count =
+    a?.status === 'FINISHED'
+      ? a.episodes
+      : a?.status === 'RELEASING' && a.nextAiringEpisode?.episode
+        ? a.nextAiringEpisode.episode - 1
+        : m?.status === 'finished_airing'
+          ? m.num_episodes
+          : k?.attributes.status === 'finished'
+            ? k.attributes.episodeCount
+            : undefined
+  const singleFilm =
+    a?.format === 'MOVIE' || m?.media_type === 'movie' || k?.attributes.subtype === 'movie'
+  const episodes: Episode[] = tv?.length
+    ? tv
+    : singleFilm
+      ? []
+      : episodeList(k ? ((await optional(kitsuEpisodes(k.id, count))) ?? []) : [], count)
   let imdbSeriesId: string | undefined
   if (tv?.length && animeShows[key]) {
     const show = await optional(json('https://api.tvmaze.com/shows/' + animeShows[key][0], {}, 2200))
@@ -178,21 +166,17 @@ export async function anime(id: string): Promise<Title> {
       if (imdb) attachImdb(episodes, imdb.episodes)
     }
   }
-  const a = d?.Media,
-    k = kitsu?.included?.find((x: any) => x.type === 'anime'),
-    m = mal?.data
-  if (!a && !m && !k) throw Error('Animé indisponible')
   const ratings = unique([
     liveRating(d, 'AniList', 'AniList', 'https://anilist.co/anime/' + a?.id, a?.averageScore, 100),
-    officialMal?.id === Number(key) && officialMal.num_scoring_users > 0
+    m && m.num_scoring_users > 0
       ? liveRating(
-          officialMal,
+          m,
           'MyAnimeList',
           'MyAnimeList',
           'https://myanimelist.net/anime/' + key,
-          officialMal.mean,
+          m.mean,
           10,
-          officialMal.num_scoring_users,
+          m.num_scoring_users,
         )
       : undefined,
     liveRating(
@@ -210,8 +194,8 @@ export async function anime(id: string): Promise<Title> {
         kind: 'anime',
         id,
         name: m?.title ?? k.attributes.canonicalTitle,
-        year: String(m?.year ?? k?.attributes.startDate?.slice(0, 4) ?? ''),
-        poster: m?.images?.jpg?.large_image_url ?? k?.attributes.posterImage?.medium,
+        year: String(m?.start_date?.slice(0, 4) ?? k?.attributes.startDate?.slice(0, 4) ?? ''),
+        poster: m?.main_picture?.large ?? k?.attributes.posterImage?.medium,
       }
   return {
     ...props,

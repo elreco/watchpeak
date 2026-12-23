@@ -1,6 +1,9 @@
+import { localMovie } from './movie-index.ts'
 import { existsSync } from 'node:fs'
 import { enrichEpisodes } from './episodes.ts'
-import { legacy } from './legacy.ts'
+import { frenchId } from './allocine.ts'
+import { picks } from '../shared/picks.ts'
+import { movieSearch, tmdbImage, tmdbTitle, traktTitle } from './screen.ts'
 import { home, type Title, type Episode, type Card } from '../shared/model.ts'
 import { escapeQuery as enc, optional, json, liveJson, cacheTime } from './network.ts'
 import { imdbUrl } from '../shared/providerLinks.ts'
@@ -9,7 +12,6 @@ import { moreScores, liveRating, unique } from './ratings.ts'
 const hasCover = ['public', 'dist'].some((root) =>
   existsSync(new URL('../' + root + '/breaking-bad.jpg', import.meta.url)),
 )
-const cinema = 'https://v3-cinemeta.strem.io/'
 const tv = 'https://api.tvmaze.com/'
 const genres: Record<string, string> = {
   Drama: 'Drame',
@@ -38,14 +40,7 @@ export async function filmSearch(query: string, series: boolean): Promise<Card[]
       year: s.premiered?.slice(0, 4) || '',
     }))
   }
-  const d = await json(cinema + 'catalog/movie/top/search=' + enc(query) + '.json', {}, 3200)
-  return (d.metas ?? []).slice(0, 7).map((m: any) => ({
-    kind: 'movie',
-    name: m.name,
-    year: m.releaseInfo || '',
-    poster: m.poster,
-    id: 'movie-' + m.id,
-  }))
+  return movieSearch(query)
 }
 async function tvShow(key: string) {
   const id = key.startsWith('tt')
@@ -53,27 +48,30 @@ async function tvShow(key: string) {
       ? 169
       : (await json(tv + 'lookup/shows?imdb=' + key)).id
     : key
-  return liveJson(tv + 'shows/' + id + '?embed[]=episodes&embed[]=images')
+  const show = await liveJson(tv + 'shows/' + id + '?embed[]=episodes&embed[]=images')
+  if (show?.id !== Number(id) || (key.startsWith('tt') && show.externals?.imdb !== key))
+    throw Error('Série différente')
+  return show
 }
 export async function film(id: string): Promise<Title> {
   const [category, key] = id.split('-')
   const series = category !== 'movie',
     kind = series ? 'series' : 'movie'
   const show = series ? optional(tvShow(key)) : undefined
-  const imdb = category === 'tv' ? (await show)?.externals?.imdb : key
-  const metadata = imdb
-    ? optional(json(cinema + 'meta/' + kind + '/' + imdb + '.json').then((r) => r.meta))
-    : undefined
-  const [c, d, graph, extra, old] = await Promise.all([
-    metadata,
+  const external = category === 'tv' ? (await show)?.externals?.imdb : key
+  const imdb = typeof external === 'string' && /^tt\d{7,10}$/.test(external) ? external : undefined
+  const [tmdb, d, graph, extra, trakt] = await Promise.all([
+    imdb ? optional(tmdbTitle(imdb, series)) : undefined,
     show,
     imdb ? optional(imdbGraph(imdb, series)) : undefined,
     imdb ? optional(moreScores(imdb, series)) : undefined,
-    imdb
-      ? Promise.resolve(metadata).then((c) => optional(legacy(imdb, Number(c?.moviedb_id), series)))
-      : undefined,
+    imdb ? optional(traktTitle(imdb, series)) : undefined,
   ])
-  if (!c && !d) throw Error('Titre indisponible')
+  const m = tmdb?.metadata
+  const pick = picks.find((x) => x.id === id)
+  const local = !series && !m?.title && !trakt?.name && !pick ? localMovie(key) : undefined
+  const name = m?.title || m?.name || d?.name || trakt?.name || (!series && pick?.name) || local?.name
+  if (typeof name !== 'string' || !name) throw Error('Titre indisponible')
   const cacheAt = cacheTime(d)
   const standard = (a: any) => Number.isInteger(a.season) && a.season > 0 && a.number > 0
   const episodes: Episode[] = series
@@ -89,25 +87,20 @@ export async function film(id: string): Promise<Title> {
         cacheAt: cacheAt !== undefined && a.rating?.average ? { TVmaze: cacheAt } : undefined,
       }))
     : []
-  const videos = (series ? (c?.videos ?? []) : []).filter(standard)
-  if (!episodes.length)
-    for (const a of videos)
-      episodes.push({
-        s: a.season,
-        e: a.number,
-        name: a.name,
-        date: a.firstAired?.slice(0, 10),
-        image: a.thumbnail,
-        scores: {},
-      })
-  if (series && imdb) await enrichEpisodes(episodes, imdb, Number(c?.moviedb_id))
+  if (series && imdb)
+    await enrichEpisodes(
+      episodes,
+      imdb,
+      Number(tmdb?.key),
+      m?.seasons?.map((row: any) => row.season_number),
+    )
   if (graph) attachImdb(episodes, graph.episodes)
   const ratings = unique([
     liveRating(
       graph?.ratingsSummary,
       'IMDb',
       'GraphQL',
-      imdbUrl(imdb),
+      imdb ? imdbUrl(imdb) : '',
       graph?.ratingsSummary?.aggregateRating,
       10,
       graph?.ratingsSummary?.voteCount,
@@ -116,22 +109,29 @@ export async function film(id: string): Promise<Title> {
     liveRating(d, 'TVmaze', 'TVmaze', d?.url, d?.rating?.average),
   ])
   const last = episodes.at(-1)?.date?.slice(0, 4)
-  const year = d?.premiered?.slice(0, 4) ?? ''
+  const year =
+    (d?.premiered || m?.first_air_date || m?.release_date)?.slice(0, 4) ||
+    trakt?.year ||
+    pick?.year ||
+    local?.year ||
+    ''
+  const minutes = d?.averageRuntime || m?.runtime || m?.episode_run_time?.[0]
   return {
     id,
-    name: old?.title ?? d?.name ?? c.name,
-    imdbSeriesId: category === 'tv' && /^tt\d{7,10}$/.test(imdb) ? imdb : undefined,
-    originalName: d?.name ?? c?.name,
+    name,
+    allocineId: frenchId(id),
+    imdbSeriesId: category === 'tv' ? imdb : undefined,
+    originalName: d?.name || trakt?.name || m?.original_name || m?.original_title,
     kind,
-    year: c?.releaseInfo || year + (last && last !== year ? '–' + last : ''),
-    genres: (d?.genres ?? c?.genres ?? []).map((s: string) => genres[s] || s),
-    runtime: d?.averageRuntime ? d.averageRuntime + ' min' : c?.runtime,
-    poster: d?.image?.original ?? d?.image?.medium ?? c?.poster,
+    year: year + (year && last && last !== year ? '–' + last : ''),
+    genres: (d?.genres ?? m?.genres?.map((g: any) => g.name) ?? []).map((s: string) => genres[s] || s),
+    runtime: minutes ? minutes + ' min' : undefined,
+    poster: d?.image?.original ?? d?.image?.medium ?? tmdbImage(m?.poster_path) ?? pick?.poster,
     background:
       id === home && hasCover
         ? '/breaking-bad.jpg'
         : d?._embedded?.images?.find((i: any) => i.type === 'background')?.resolutions.original?.url ||
-          c?.background,
+          tmdbImage(m?.backdrop_path, 'w1280'),
     episodes,
     ratings,
     fetchedAt: new Date().toISOString(),

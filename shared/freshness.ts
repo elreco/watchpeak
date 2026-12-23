@@ -1,10 +1,13 @@
 import type { Title } from './model.ts'
 
+// Do not multiply catalogue traffic and community database reads when a title is open.
 export const refreshMs = 120000
+export const detailRefreshMs = 60000
+export const detailCacheMs = 45000
 export const maxAgeMs = 300000
 export const maxProviderAgeMs = 3600000
-// Allow the next daily release a 12-hour publication window. Never reset this on import.
-export const maxDailyAgeMs = 36 * 3600000
+// Allow the next daily release a 3-hour publication window. Never reset this on import.
+export const maxDailyAgeMs = 27 * 3600000
 export function needsObservation(source: string) {
   return source === 'IMDb' || source === 'AlloCiné' || source === 'AlloCiné presse'
 }

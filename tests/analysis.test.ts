@@ -5,7 +5,7 @@ import { points, analyze, measures, band } from '../shared/analytics.ts'
 import { scope } from '../shared/share.ts'
 import type { Episode } from '../shared/model.ts'
 import { batchScores, normalizeSeasons, matchSeasonRows } from '../server/episodes.ts'
-import { rating, withDistribution, wikiScores } from '../server/ratings.ts'
+import { rating, withDistribution } from '../server/ratings.ts'
 import { renderCard, shareSVG } from '../server/share.ts'
 import { selection } from '../server/catalog.ts'
 
@@ -77,34 +77,6 @@ test('Les votes des spectateurs nécessitent les dix effectifs, sans estimation'
   assert.equal(withDistribution(r, { 1: 4, 9: 5 })?.distribution, undefined)
   const bins = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, i + 15]))
   assert.equal(withDistribution(r, bins)?.distribution?.[9], 24)
-})
-test('Les critiques PC et les recommandations OpenCritic restent distinctes', () => {
-  const row = (id: string, v: string, platform?: string) => ({
-    mainsnak: { datavalue: { value: v } },
-    qualifiers: {
-      P447: [{ datavalue: { value: { id } } }],
-      P400: platform ? [{ datavalue: { value: { id: platform } } }] : [],
-    },
-  })
-  const rows = wikiScores(
-    [
-      row('Q21039459', '97%'),
-      row('Q21039459', '95/100'),
-      row('Q150248', '96/100', 'Q63184502'),
-      row('Q2366665', '9/10'),
-      row('Q131917281', '94/100', 'Q1406'),
-    ],
-    'Q64826862',
-    true,
-  )
-  assert.deepEqual(
-    rows.map((r) => [r.source, r.value]),
-    [
-      ['OpenCritic', 9.5],
-      ['Gameblog', 9],
-      ['CriticDB', 9.4],
-    ],
-  )
 })
 test('Partage · périmètre, URL publique, échappement, aucune donnée privée', () => {
   const title = { ...selection()[0], name: 'A & B <test>' }

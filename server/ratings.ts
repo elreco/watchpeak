@@ -1,7 +1,6 @@
-import { imdbUrl } from '../shared/providerLinks.ts'
 import { allocineFeed } from './partners.ts'
 import type { Rating, Episode } from '../shared/model.ts'
-import { hasTmdb, findTmdb, tmdb, traktId } from './episodes.ts'
+import { hasTmdb, tmdbTitle, traktId, traktHeaders } from './screen.ts'
 import { liveJson as json, optional, escapeQuery as enc, cacheTime, StaleResponse } from './network.ts'
 
 export function rating(
@@ -62,150 +61,20 @@ export function attachEpisodes(
     }
   }
 }
-export async function wikidata(id: string, game = false) {
-  const prop = game ? 'P1733' : 'P345'
-  const root = 'https://www.wikidata.org/w/api.php?format=json&action='
-  const found = await json(
-    root + 'query&list=search&srsearch=haswbstatement:' + prop + '=' + id,
-    {},
-    3600,
-  )
-  if (found.query.search.length !== 1) return []
-  const q = found.query.search[0]?.title
-  if (!/^Q\d+$/.test(q)) return []
-  const page = await json(root + 'wbgetclaims&entity=' + q + '&property=P444', {}, 3600)
-  return wikiScores(page.claims.P444 ?? [], q, game)
-}
-export function wikiScores(rows: any[], q: string, game = false) {
-  const result: (Rating | undefined)[] = []
-  for (const r of rows
-    .filter((r) => r.rank !== 'deprecated')
-    .sort((a, b) => voteDate(b).localeCompare(voteDate(a)))) {
-    const source = r.qualifiers?.P447?.[0]?.datavalue?.value?.id
-    const parts = /^([\d.,]+)(%|\/(?:10|100|5))$/.exec(r.mainsnak.datavalue?.value)
-    if (!parts) continue
-    const name: Record<string, string> = game
-      ? {
-          Q21039459: 'OpenCritic',
-          Q2366665: 'Gameblog',
-          Q131917281: 'CriticDB',
-          Q117190337: 'Kritikanstvo',
-          Q150248: 'Metacritic',
-        }
-      : {
-          Q105584: 'Rotten Tomatoes',
-          Q150248: 'Metacritic',
-          Q37312: 'IMDb',
-        }
-    if (!name[source] || source === 'Q37312') continue
-    if (
-      game &&
-      r.qualifiers?.P400?.length &&
-      !r.qualifiers.P400.some((p: any) => ['Q1406', 'Q16338'].includes(p.datavalue?.value?.id))
-    )
-      continue
-    if (game && parts[2] === '%') continue
-    const isPct = parts[2] === '%'
-    result.push(
-      rating(
-        name[source],
-        'Wikidata' + (voteDate(r) ? ' · ' + voteDate(r).slice(1, 11) : ''),
-        'https://www.wikidata.org/wiki/' + q + '#P444',
-        parts[1].replace(',', '.'),
-        isPct ? 100 : Number(parts[2].slice(1)),
-        undefined,
-        isPct,
-      ),
-    )
-  }
-  return unique(result)
-}
-function voteDate(r: any): string {
-  return r.qualifiers?.P585?.[0]?.datavalue?.value?.time ?? ''
-}
-export function omdbScores(d: any, id: string) {
-  const out = [
-    rating(
-      'IMDb',
-      'OMDb',
-      imdbUrl(id),
-      d.imdbRating,
-      10,
-      Number(d.imdbVotes?.replaceAll(',', '')) || undefined,
-    ),
-    rating('Metacritic', 'OMDb', imdbUrl(id) + 'criticreviews/', d.Metascore, 100),
-  ]
-  const pct = d.Ratings?.find((r: any) => r.Source === 'Rotten Tomatoes')?.Value
-  if (pct?.endsWith('%'))
-    out.push(
-      rating(
-        'Rotten Tomatoes',
-        'OMDb',
-        imdbUrl(id) + 'criticreviews/',
-        pct.slice(0, -1),
-        100,
-        undefined,
-        true,
-      ),
-    )
-  return out
-}
-export function mdbScores(d: any, id: string) {
-  const names: Record<string, string> = {
-    imdb: 'IMDb',
-    tmdb: 'TMDB',
-    trakt: 'Trakt',
-    metacritic: 'Metacritic',
-    tomatoes: 'Rotten Tomatoes',
-    popcorn: 'Popcornmeter',
-    letterboxd: 'Letterboxd',
-    rogerebert: 'Roger Ebert',
-    metacriticuser: 'Metacritic utilisateurs',
-    myanimelist: 'MyAnimeList',
-    anilist: 'AniList',
-    simkl: 'Simkl',
-  }
-  return (d.ratings ?? []).map((r: any) =>
-    names[r.source]
-      ? rating(
-          names[r.source],
-          'MDBList',
-          'https://mdblist.com/' + (d.mediatype === 'movie' ? 'movie' : 'show') + '/' + id,
-          r.score,
-          100,
-          r.votes || undefined,
-          ['popcorn', 'tomatoes'].includes(r.source),
-        )
-      : undefined,
-  )
-}
 export async function moreScores(id: string, series: boolean) {
   const type = series ? 'show' : 'movie'
   const jobs: Promise<(Rating | undefined)[]>[] = []
-  // The standard OMDb and MDBList payloads don't establish the age of each individual source.
-  if (env.ALLOCINE_FEED_URL || env.MAVI_API_KEY)
+  if (env.ALLOCINE_RATINGS_DIR || env.ALLOCINE_FEED_URL)
     jobs.push(
       allocineFeed(id, series).then((rows) =>
-        rows.map((row) =>
-          liveRating(
-            row,
-            row.source,
-            env.ALLOCINE_FEED_URL ? 'AlloCiné' : 'AlloCiné · maviapi',
-            row.url,
-            row.value,
-            5,
-            row.count,
-          ),
-        ),
+        rows.map((row) => liveRating(row, row.source, 'AlloCiné', row.url, row.value, 5, row.count)),
       ),
     )
   if (hasTmdb)
     jobs.push(
-      findTmdb(id).then(async (d) => {
-        const key = (series ? d.tv_results : d.movie_results)?.[0]?.id
-        if (!Number.isSafeInteger(key) || key <= 0) return []
-        const v = await tmdb((series ? 'tv/' : 'movie/') + key, true)
-        return v?.id === key
+      tmdbTitle(id, series).then((result) => {
+        const v = result?.detail
+        return v && v.vote_count > 0
           ? [
               liveRating(
                 v,
@@ -225,7 +94,7 @@ export async function moreScores(id: string, series: boolean) {
       traktId(id, series)
         .then(async (slug) => {
           const base = 'https://api.trakt.tv/' + type + 's/' + slug
-          const headers = { 'trakt-api-key': env.TRAKT_CLIENT_ID!, 'trakt-api-version': '2' }
+          const headers = traktHeaders()
           try {
             return await json(base + '/ratings', { headers })
           } catch (error) {

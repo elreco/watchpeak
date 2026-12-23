@@ -1,3 +1,4 @@
+import { refreshMs } from '../shared/freshness.ts'
 import { useLocale } from './Locale.tsx'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import type { PageData } from '../shared/pages.ts'
@@ -75,6 +76,8 @@ export function useAccount(page: PageData, id: string, revision: number) {
   useEffect(() => {
     // An empty SSR result is a successful observation as well.
     if (!config || !id || (revision === 0 && page.community !== undefined)) return
+    // External ratings refresh faster than community aggregates.
+    if (snapshot.at && Date.now() >= snapshot.at && Date.now() - snapshot.at < refreshMs) return
     const cancel = new AbortController()
     async function readCommunity() {
       try {
@@ -93,7 +96,7 @@ export function useAccount(page: PageData, id: string, revision: number) {
     }
     void readCommunity()
     return () => cancel.abort()
-  }, [id, config, revision, page.community])
+  }, [id, config, revision, page.community, snapshot.at])
   const userId = user?.id
   useEffect(() => {
     setVotes({})

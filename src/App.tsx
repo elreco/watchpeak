@@ -4,7 +4,7 @@ import { LocaleContext, useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import {
   currentTitle,
-  refreshMs,
+  detailRefreshMs,
   maxAgeMs,
   cacheAge,
   needsObservation,
@@ -161,7 +161,12 @@ function Page({ page }: { page: PageData }) {
     if (path === '/auth/callback') location.replace(returnPath)
   }
   const id = path.startsWith('/titre/') ? path.slice(7) : ''
-  const detail = useResource<Title>(validId.test(id) ? '/ui/title/' + id : '', 0, refreshMs, page.title)
+  const detail = useResource<Title>(
+    validId.test(id) ? '/ui/title/' + id : '',
+    0,
+    detailRefreshMs,
+    page.title,
+  )
   const account = useAccount(page, id, detail.revision)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -593,7 +598,7 @@ function Page({ page }: { page: PageData }) {
               ) : (
                 <p>
                   {tr(
-                    'Watch Peak interroge les sources toutes les deux minutes sur une fiche ouverte. Les fournisseurs ont leur propre délai de mise à jour. Les relevés historiques sont exclus.',
+                    'Une fiche visible vérifie les notes externes chaque minute. Les fournisseurs ont leur propre délai de mise à jour. Les relevés historiques sont exclus.',
                   )}{' '}
                   {tr('TVmaze peut conserver une réponse jusqu’à une heure.')}
                 </p>

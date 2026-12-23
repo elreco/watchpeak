@@ -46,6 +46,7 @@ export interface Title extends Card {
   cached?: boolean
   // A verified season may belong to a larger IMDb series.
   imdbSeriesId?: string
+  allocineId?: number
   // The personal reader has local lookup links, and never generates share cards.
   imdbDaily?: { runDate: string; publishedAt: number; personal: boolean }
   peak?: {

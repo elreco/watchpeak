@@ -19,7 +19,7 @@ import { Artwork, EmptyState } from './ui/feedback.tsx'
 import { Button, Field, Loader, Modal } from './ui/components.tsx'
 import { useClock } from './useClock.ts'
 import { useResource } from './useResource.ts'
-import { currentTitle, refreshMs, maxAgeMs } from '../shared/freshness.ts'
+import { currentTitle, refreshMs, detailRefreshMs, maxAgeMs } from '../shared/freshness.ts'
 import { analyze, points, code } from '../shared/analytics.ts'
 import './compare.css'
 
@@ -55,7 +55,7 @@ export function DuelChart({ a, b }: { a: Title; b: Title }) {
 }
 function useSide(id: string, now: number) {
   const { locale } = useLocale()
-  const result = useResource<Title>('/ui/title/' + id, 0, refreshMs)
+  const result = useResource<Title>('/ui/title/' + id, 0, detailRefreshMs)
   const votes = useResource<Community[]>(result.data ? '/ui/votes/' + id : '', 0, refreshMs)
   const data = result.data
   const fresh = data && currentTitle(localTitle(data, locale), now)

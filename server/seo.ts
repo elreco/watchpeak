@@ -296,7 +296,7 @@ export function pageHead(page: PageData) {
   if (!publicPage) return tags.join('\n')
   if (path === '/')
     tags.push(
-      '<link rel="preconnect" href="https://images.metahub.space" />',
+      '<link rel="preconnect" href="https://image.tmdb.org" />',
       '<link rel="preconnect" href="https://static.tvmaze.com" />',
     )
   const { season, source, query } = scope(

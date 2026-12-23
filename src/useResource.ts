@@ -20,11 +20,15 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
     }
     const timerId = interval ? setInterval(refresh, interval) : undefined
     document.addEventListener('visibilitychange', refresh)
-    if (initial && attempt === 0)
-      return () => {
-        clearInterval(timerId)
-        document.removeEventListener('visibilitychange', refresh)
-      }
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('online', refresh)
+    function stopRefresh() {
+      clearInterval(timerId)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('online', refresh)
+    }
+    if (initial && attempt === 0) return stopRefresh
     const cancel = new AbortController()
     setResult((last) => ({
       url,
@@ -54,8 +58,7 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
       }
     }, delay)
     return () => {
-      clearInterval(timerId)
-      document.removeEventListener('visibilitychange', refresh)
+      stopRefresh()
       clearTimeout(timer)
       cancel.abort()
     }

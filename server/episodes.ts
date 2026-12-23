@@ -1,29 +1,17 @@
+import { detailCacheMs } from '../shared/freshness.ts'
 import { type Episode, keyOf } from '../shared/model.ts'
-import { liveJson, json, optional, cached, cacheTime, dated, StaleResponse } from './network.ts'
+import { liveJson, optional, cached, cacheTime, dated, StaleResponse } from './network.ts'
+
+import { hasTmdb, tmdb, tmdbTitle, traktId, traktHeaders } from './screen.ts'
 
 const env = process.env
-export const hasTmdb = !!(env.TMDB_TOKEN || env.TMDB_API_KEY)
-export function tmdb(path: string, ratings = false) {
-  const addr = new URL('https://api.themoviedb.org/3/' + path)
-  if (!env.TMDB_TOKEN && env.TMDB_API_KEY) addr.searchParams.set('api_key', env.TMDB_API_KEY)
-  return json(
-    addr.href,
-    { headers: env.TMDB_TOKEN ? { Authorization: 'Bearer ' + env.TMDB_TOKEN } : {} },
-    3800,
-    ratings,
-  )
-}
-
-export function findTmdb(id: string) {
-  return cached('tmdb-find:' + id, 60000, () => tmdb('find/' + id + '?external_source=imdb_id'))
-}
-
 type EpisodeRating = {
   cacheAt?: number
   s: number
   e: number
   date?: string
   imdb?: string
+  name?: string
   score?: number
   votes?: number
 }
@@ -33,6 +21,7 @@ type Season = {
   episodes?: Array<{
     number: number
     season: number
+    title?: string
     ids?: { imdb?: string }
     rating?: number
     votes?: number
@@ -49,28 +38,11 @@ export function normalizeSeasons(seasons: Season[]): EpisodeRating[] {
         e: ep.number,
         s: s.number,
         imdb: ep.ids?.imdb,
+        ...(ep.title ? { name: ep.title } : {}),
         score: ep.rating,
         votes: ep.votes,
         date: ep.first_aired?.slice(0, 10),
       })),
-  )
-}
-// The ID lookup is metadata only. Never read a score from its cached response.
-export async function traktId(id: string, series: boolean) {
-  const type = series ? 'shows' : 'movies'
-  if (!env.TRAKT_CLIENT_ID) return id
-  const headers = { 'trakt-api-key': env.TRAKT_CLIENT_ID, 'trakt-api-version': '2' }
-  return (
-    (await optional(
-      cached('trakt-id:' + type + id, 86400000, async () => {
-        const row = await json('https://api.trakt.tv/' + type + '/' + id, { headers }, 2400)
-        return row?.ids?.imdb === id &&
-          typeof row.ids.slug === 'string' &&
-          /^[a-z0-9-]+$/.test(row.ids.slug)
-          ? (row.ids.slug as string)
-          : id
-      }),
-    )) ?? id
   )
 }
 // Retry only a known stale batch. Do not amplify a timeout, a quota or an auth failure.
@@ -81,7 +53,7 @@ async function recentSeasons(numbers: number[], load: (n: number) => Promise<Epi
 async function traktRows(id: string, numbers: number[]) {
   if (!env.TRAKT_CLIENT_ID) return []
   const base = 'https://api.trakt.tv/shows/' + (await traktId(id, true)) + '/seasons'
-  const headers = { 'trakt-api-key': env.TRAKT_CLIENT_ID, 'trakt-api-version': '2' }
+  const headers = traktHeaders()
   try {
     const seasons = await liveJson(base + '?extended=episodes,full', { headers }, 5500)
     return normalizeSeasons(seasons)
@@ -92,7 +64,7 @@ async function traktRows(id: string, numbers: number[]) {
         .readMetadata()
         .then((data) =>
           Array.isArray(data)
-            ? normalizeSeasons(data).map(({ s, e, date, imdb }) => ({ s, e, date, imdb }))
+            ? normalizeSeasons(data).map(({ s, e, date, imdb, name }) => ({ s, e, date, imdb, name }))
             : [],
         ),
     )
@@ -113,6 +85,7 @@ function seasonScores(data: any, number: number, cacheAt?: number): EpisodeRatin
       s: e.season_number,
       e: e.episode_number,
       date: e.air_date,
+      name: e.name,
       score: e.vote_average,
       votes: e.vote_count,
     })
@@ -127,13 +100,13 @@ async function tmdbRows(id: number, seasons: number[]) {
     const batch = seasons.slice(i, i + 20)
     const keys = batch.map((n) => 'season/' + n)
     try {
-      const result = await tmdb(base + '?append_to_response=' + keys.join(','), true)
+      const result = await tmdb(base + '?append_to_response=' + keys.join(',') + '&language=fr-FR', true)
       if (result?.id !== id) break
       for (const n of batch) rows.push(...seasonScores(result['season/' + n], n, cacheTime(result)))
     } catch (error) {
       if (error instanceof StaleResponse && !i) {
         return recentSeasons(batch, async (n) => {
-          const result = await tmdb(base + '/season/' + n, true)
+          const result = await tmdb(base + '/season/' + n + '?language=fr-FR', true)
           return seasonScores(result, n, cacheTime(result))
         })
       }
@@ -181,27 +154,61 @@ export function batchScores(ids: Map<string, Episode>, result: Record<string, Su
   }
 }
 
-async function enrichTrakt(episodes: Episode[], id: string, seasons: number[]) {
-  const rows = await traktRows(id, seasons)
+function applyTrakt(episodes: Episode[], id: string, rows: EpisodeRating[]) {
   for (const [imdbId, ep] of matchSeasonRows(episodes, rows, 'Trakt')) {
     if (imdbId !== id) ep.imdbId = imdbId
   }
 }
 
-export async function enrichEpisodes(episodes: Episode[], id: string, tmdbId: number) {
-  if (!episodes.length || !/^tt\d+$/.test(id)) return
-  const seasons = [...new Set(episodes.map((e) => e.s))].sort((a, b) => b - a)
-  await Promise.all([
-    optional(enrichTrakt(episodes, id, seasons)),
+// If TVmaze is unavailable, materialise only episodes actually listed by a direct provider.
+export async function enrichEpisodes(
+  episodes: Episode[],
+  id: string,
+  tmdbId: number,
+  fallbackSeasons: number[] = [],
+) {
+  if (!/^tt\d{7,10}$/.test(id)) return
+  const seasons = [
+    ...new Set(
+      episodes.length
+        ? episodes.map((e) => e.s)
+        : fallbackSeasons.filter((n) => Number.isSafeInteger(n) && n > 0),
+    ),
+  ].sort((a, b) => b - a)
+  const [trakt, tmdbEpisodes] = await Promise.all([
+    optional(traktRows(id, seasons)),
     optional(
-      cached('tmdb-seasons:' + id + ':' + seasons.join(','), 60000, async () => {
-        if (!hasTmdb) return []
+      cached('tmdb-seasons:' + id + ':' + seasons.join(','), detailCacheMs, async () => {
+        if (!hasTmdb || !seasons.length) return []
         const resolved =
-          Number.isSafeInteger(tmdbId) && tmdbId > 0 ? tmdbId : (await findTmdb(id))?.tv_results?.[0]?.id
+          Number.isSafeInteger(tmdbId) && tmdbId > 0 ? tmdbId : (await tmdbTitle(id, true))?.key
         return tmdbRows(resolved, seasons)
       }),
-    ).then((rows) => {
-      if (rows) matchSeasonRows(episodes, rows, 'TMDB')
-    }),
+    ),
   ])
+  if (!episodes.length) {
+    const source = trakt?.length ? trakt : (tmdbEpisodes ?? [])
+    const index = new Map<string, Episode | null>()
+    for (const row of source) {
+      if (!Number.isSafeInteger(row.s) || !Number.isSafeInteger(row.e) || row.s < 1 || row.e < 1)
+        continue
+      const k = keyOf(row)
+      index.set(
+        k,
+        index.has(k)
+          ? null
+          : {
+              s: row.s,
+              e: row.e,
+              date: row.date,
+              name: row.name || 'S' + row.s + ' E' + row.e,
+              scores: {},
+            },
+      )
+    }
+    for (const ep of index.values()) if (ep) episodes.push(ep)
+    episodes.sort((a, b) => a.s - b.s || a.e - b.e)
+  }
+  if (trakt) applyTrakt(episodes, id, trakt)
+  if (tmdbEpisodes) matchSeasonRows(episodes, tmdbEpisodes, 'TMDB')
 }

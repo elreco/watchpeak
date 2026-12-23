@@ -1,4 +1,4 @@
-import { refreshMs, withoutScores, currentTitle } from '../shared/freshness.ts'
+import { detailCacheMs, withoutScores, currentTitle } from '../shared/freshness.ts'
 import { film, filmSearch } from './film.ts'
 import { game, anime, gameSearch, animeSearch } from './other.ts'
 import { cached, optional } from './network.ts'
@@ -13,7 +13,7 @@ export function selection(): Title[] {
 }
 export function lookup(id: string): Promise<Title> {
   if (!validId.test(id)) throw Error('Identifiant invalide')
-  return cached('detail:' + id, refreshMs, async () =>
+  return cached('detail:' + id, detailCacheMs, async () =>
     id.startsWith('game-') ? game(id) : id.startsWith('anime-') ? anime(id) : film(id),
   )
 }

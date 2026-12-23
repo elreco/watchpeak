@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import type { Title } from '../../shared/model.ts'
-import { databasePath } from './dataset.ts'
+import { databasePath, releaseReady } from './dataset.ts'
 import { openDataset } from './reader.ts'
 
 const job = fileURLToPath(new URL('../../scripts/imdb-sync.ts', import.meta.url))
@@ -16,6 +16,11 @@ const run = () =>
     // The importer only needs its cache directory. Never pass application credentials.
     env: { HOME: homedir() },
   })
+
+// Poll more often around the next expected daily publication.
+export function checkMinutes(publishedAt?: number, now = Date.now()) {
+  return publishedAt !== undefined && now - publishedAt >= 22 * 3600000 ? 1 : 5
+}
 
 type Reader = ReturnType<typeof openDataset>
 export async function watchDataset(mode: 'personal' | 'display') {
@@ -43,8 +48,10 @@ export async function watchDataset(mode: 'personal' | 'display') {
   // Never block the public HTTP listener or rebuild inside a request.
   // An unsuccessful refresh leaves the previous generation and its deadline intact.
   async function check() {
+    let failed = false
     try {
-      await run()
+      if (!current || (await releaseReady(current.info))) await run()
+      // Also pick up atomic replacements from a separate local imdb:sync run.
       const next = openDataset(databasePath, mode)
       if (next.info.etag !== current?.info.etag)
         console.log(
@@ -59,17 +66,16 @@ export async function watchDataset(mode: 'personal' | 'display') {
       current?.close()
       current = next
     } catch {
+      failed = true
       console.warn('IMDb · synchronisation indisponible, nouvel essai prévu')
     } finally {
-      schedule(current?.available() ? 30 : 5)
+      schedule(failed ? 5 : checkMinutes(current?.info.publishedAt))
     }
   }
   function schedule(minutes: number) {
     setTimeout(check, minutes * 60000).unref()
   }
-  if (current && Date.now() - current.info.importedAt < 30 * 60000 && current.available())
-    schedule(Math.max(1, 30 - (Date.now() - current.info.importedAt) / 60000))
-  else void check()
+  void check()
   return () => current
 }
 

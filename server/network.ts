@@ -45,15 +45,25 @@ export async function json(
     },
   })
   if (!res.ok) throw Error(new URL(url).hostname + ' HTTP ' + res.status)
-  // Missing Age means unknown, never claim that a response was just generated.
+  // Never relabel missing freshness information as a new observation.
   if (ratings && agedResponse(res.headers)) throw new StaleResponse(res)
-  const age = ratings ? res.headers.get('age') : null
-  const stamp = age === null ? undefined : Date.now() - Number(age) * 1000
+  const stamp = ratings ? responseTime(res.headers) : undefined
   return dated(await res.json(), stamp)
 }
-export function agedResponse(headers: Headers) {
+// A proxy may reset Age or omit it, while Date still shows an old response.
+// A current Date alone cannot prove freshness. Allow for small clock differences.
+function responseTime(headers: Headers, now = Date.now()) {
   const age = headers.get('age')
-  return age !== null && (!/^\d+$/.test(age) || Number(age) * 1000 >= maxProviderAgeMs)
+  const date = Date.parse(headers.get('date') ?? '')
+  const origin = Number.isFinite(date) && date <= now - 60000 ? date : undefined
+  if (age === null) return origin
+  if (!/^\d+$/.test(age)) return -Infinity
+  return Math.min(origin ?? now, now - Number(age) * 1000)
+}
+export function agedResponse(headers: Headers) {
+  const now = Date.now()
+  const stamp = responseTime(headers, now)
+  return stamp !== undefined && now - stamp >= maxProviderAgeMs
 }
 export const liveJson = (url: string, options: RequestInit = {}, timeout?: number) =>
   json(url, options, timeout, true)
