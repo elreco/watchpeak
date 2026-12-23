@@ -2,9 +2,16 @@ import { localTitle } from '../shared/locale.ts'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import { LocaleContext, useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
-import { currentTitle, refreshMs, maxAgeMs, cacheAge, episodeCacheTimes } from '../shared/freshness.ts'
+import {
+  currentTitle,
+  refreshMs,
+  maxAgeMs,
+  cacheAge,
+  needsObservation,
+  episodeCacheTimes,
+} from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Home } from './Home.tsx'
 import { Commerce } from './Commerce.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
@@ -53,6 +60,24 @@ const screens = {
   menu: 'Menu',
   method: 'Méthode',
   share: 'Partager',
+}
+function StickyHeader({ children }: { children: ReactNode }) {
+  const start = useRef<HTMLDivElement>(null)
+  const [pinned, setPinned] = useState(false)
+  useEffect(() => {
+    if (!start.current || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting))
+    observer.observe(start.current)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <>
+      <div ref={start} className="navStart" aria-hidden="true" />
+      <header className="siteHeader" data-pinned={pinned}>
+        {children}
+      </header>
+    </>
+  )
 }
 function NavigationStatus() {
   const { tr } = useLocale()
@@ -184,15 +209,17 @@ function Page({ page }: { page: PageData }) {
   const search = () => setScreen('search')
   const fallback = detail.error || title?.cached
   const vote = account.votes['0x0']
-  const cacheLabel = (time?: number) =>
+  const cacheLabel = (source: string, time?: number) =>
     time === undefined
       ? tr('Âge non communiqué')
-      : tr('Cache de la source') + ' · ' + cacheAge(time, now, tag)
+      : tr(needsObservation(source) ? 'Relevé de la source' : 'Cache de la source') +
+        ' · ' +
+        cacheAge(time, now, tag)
   const episodeTimes = screen === 'method' && title ? episodeCacheTimes(title) : []
   const others = selection.filter((p) => p.kind === title?.kind && p.id !== id)
   return (
     <>
-      <header>
+      <StickyHeader>
         <div className="wrap headerRow">
           <Brand />
           <nav aria-label={tr('Principal')}>
@@ -232,7 +259,7 @@ function Page({ page }: { page: PageData }) {
             <Menu />
           </IconButton>
         </div>
-      </header>
+      </StickyHeader>
       {path === '/' ? (
         <Home
           items={selection}
@@ -428,11 +455,16 @@ function Page({ page }: { page: PageData }) {
                       ]
                         .filter(Boolean)
                         .join(' · ')}
-                      {r.source !== 'Watch Peak' && <small>{cacheLabel(r.cacheAt)}</small>}
+                      {r.source !== 'Watch Peak' && <small>{cacheLabel(r.source, r.cacheAt)}</small>}
                     </span>
                   </p>
                 ))}
               </div>
+              {title?.ratings.some((r) => r.source === 'AlloCiné presse') && (
+                <p>
+                  {tr('La note presse AlloCiné est présentée séparément et reste hors du score global.')}
+                </p>
+              )}
               {!!episodeTimes.length && (
                 <>
                   <h3>{tr('Notes par épisode')}</h3>
@@ -440,7 +472,7 @@ function Page({ page }: { page: PageData }) {
                     {episodeTimes.map(([source, time]) => (
                       <p className="sourceInfo" key={source}>
                         <Source name={source} />
-                        <small>{cacheLabel(time)}</small>
+                        <small>{cacheLabel(source, time)}</small>
                       </p>
                     ))}
                   </div>

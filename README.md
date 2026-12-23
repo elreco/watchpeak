@@ -41,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episode numbers. Ratings and artwork load from available providers. Missing ratings stay blank.
+Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episode numbers. Ratings and artwork load from available providers. Missing ratings stay blank. See the [provider setup guide in French](docs/connecteurs.md) for access requests, freshness limits and checks with `npm run connectors`.
 
 <details>
 <summary><strong>Set up accounts, voting and deployment</strong></summary>

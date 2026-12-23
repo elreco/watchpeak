@@ -3,7 +3,7 @@ import { Source } from './ui/Source.tsx'
 import { useState } from 'react'
 import { ChartColumnIncreasing, TrendingUp, Layers3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { analyze, measures, code, type Point } from '../shared/analytics.ts'
-import { num, scoreText, type Rating } from '../shared/model.ts'
+import { num, scoreText, inAverage, type Rating } from '../shared/model.ts'
 import { scale, bands } from './ui/scale.ts'
 import { Choice } from './ui/components.tsx'
 
@@ -235,7 +235,7 @@ export function StatsPanels({
 export function SourceStats({ ratings }: { ratings: Rating[] }) {
   const { tr } = useLocale()
 
-  const scores = ratings.flatMap((r) => (r.positive ? [] : [r.value]))
+  const scores = ratings.filter(inAverage).map((r) => r.value)
   const { avg, median, span, deviation } = measures(scores)
   if (scores.length < 2) return null
   return (

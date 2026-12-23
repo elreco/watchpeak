@@ -1,8 +1,10 @@
 import { useLocale } from './Locale.tsx'
-import { cacheAge } from '../shared/freshness.ts'
+import { ratingLinks } from '../shared/providerLinks.ts'
+import { cacheAge, needsObservation } from '../shared/freshness.ts'
 import { Source } from './ui/Source.tsx'
 import { useState } from 'react'
 import {
+  ArrowUpRight,
   Bookmark,
   Check,
   ChevronLeft,
@@ -15,7 +17,7 @@ import {
   RefreshCw,
   Star,
 } from 'lucide-react'
-import { aggregate, home, scoreText, singular, type Title } from '../shared/model.ts'
+import { aggregate, inAverage, home, scoreText, singular, type Title } from '../shared/model.ts'
 import { visit } from './Catalog.tsx'
 import { Button, IconButton, Loader } from './ui/components.tsx'
 import { Artwork } from './ui/feedback.tsx'
@@ -71,14 +73,15 @@ export function Hero({
   refresh: () => void
   share: () => void
 }) {
-  const { tr, local, tag } = useLocale()
+  const { tr, local, tag, locale } = useLocale()
+  const external = ratingLinks(title, locale === 'fr')
 
   const [unavailable, setUnavailable] = useState(false)
   const index = featured.indexOf(title.id)
   const count = new Set(title.episodes.map((e) => e.s)).size
   const TypeIcon = title.kind === 'game' ? Gamepad2 : title.kind === 'movie' ? Clapperboard : MonitorPlay
   const total = aggregate(title.ratings)
-  const sourceCount = title.ratings.filter((r) => !r.positive).length
+  const sourceCount = title.ratings.filter(inAverage).length
   const showPoster = title.kind !== 'game' && !!title.poster
   return (
     <>
@@ -118,7 +121,7 @@ export function Hero({
                   r.via,
                   r.count ? r.count.toLocaleString(tag) + ' ' + tr('votes') : '',
                   r.cacheAt !== undefined
-                    ? tr('Cache de la source') +
+                    ? tr(needsObservation(r.source) ? 'Relevé de la source' : 'Cache de la source') +
                       ' · ' +
                       cacheAge(r.cacheAt, now || Date.parse(title.fetchedAt), tag)
                     : '',
@@ -139,6 +142,26 @@ export function Hero({
               </a>
             ))}
           </div>
+          {external.length > 0 && (
+            <div className="otherPlatforms">
+              {external.map(({ source, href, search }) => {
+                const label = tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + source
+                return (
+                  <a
+                    key={source}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={label}
+                    title={label}
+                  >
+                    <Source name={source} />
+                    <ArrowUpRight aria-hidden="true" />
+                  </a>
+                )
+              })}
+            </div>
+          )}
           <div className="fresh">
             {pending ? (
               <Loader compact label={tr('Actualisation…')} />

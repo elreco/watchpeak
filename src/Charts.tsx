@@ -57,7 +57,10 @@ function useTooltip() {
   function bind(p: Point) {
     const show = (event: SyntheticEvent<HTMLButtonElement>) => {
       const box = event.currentTarget.getBoundingClientRect()
-      const below = box.top < 150
+      const topEdge = event.currentTarget.closest('dialog')
+        ? 0
+        : (document.querySelector('.siteHeader')?.getBoundingClientRect().bottom ?? 0)
+      const below = box.top - topEdge < 170 && innerHeight - box.bottom > box.top - topEdge
       const left = Math.max(121, Math.min(innerWidth - 121, box.left + box.width / 2))
       setTip({ p, below, left, top: below ? box.bottom + 8 : box.top - 8 })
     }
@@ -578,7 +581,7 @@ export function Comparisons({ title, rate }: { title: Title; rate: () => void })
               </Button>
             }
           >
-            {tr('Aucune source n’a encore publié de note. Ton vote peut lancer la moyenne Watch Peak.')}
+            {tr('Aucune note récente disponible. Tu peux noter ce titre sur Watch Peak.')}
           </EmptyState>
         )}
         {title.ratings.map((r) => (
@@ -603,6 +606,9 @@ export function Comparisons({ title, rate }: { title: Title; rate: () => void })
             <ExternalLink size={15} />
           </a>
         ))}
+        {title.ratings.some((r) => r.source === 'AlloCiné presse') && (
+          <p>{tr('La note presse AlloCiné est présentée séparément et reste hors du score global.')}</p>
+        )}
         {title.ratings.some((r) => r.positive) && (
           <p>{tr('Les pourcentages d’avis positifs sont exclus de la moyenne.')}</p>
         )}

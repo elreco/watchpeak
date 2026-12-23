@@ -1,0 +1,51 @@
+import type { Title } from './model.ts'
+
+// Identifier links only. Wikidata P345 ↔ P1265 (film) or P1267 (series), never its ratings.
+export const allocineIds: Readonly<Record<string, number>> = {
+  'series-tt0903747': 3517,
+  'series-tt0944947': 7157,
+  'series-tt11280740': 26062,
+  'series-tt3032476': 16950,
+  'series-tt4574334': 19156,
+  'series-tt2085059': 10855,
+  'series-tt2356777': 11058,
+  'series-tt7366338': 22429,
+  'series-tt5753856': 20328,
+  'series-tt5180504': 22146,
+  'series-tt3581920': 26316,
+  'series-tt11126994': 29127,
+  'movie-tt0816692': 114782,
+  'movie-tt15239678': 278742,
+  'movie-tt1375666': 143692,
+  'movie-tt6751668': 255238,
+  'movie-tt0468569': 115362,
+  'movie-tt15398776': 296168,
+  'movie-tt0137523': 21189,
+  'movie-tt0111161': 11736,
+}
+
+export const imdbUrl = (id: string) => 'https://www.imdb.com/title/' + id + '/'
+export function allocineUrl(id: number, series: boolean) {
+  const page = series ? 'series/ficheserie_gen_cserie=' : 'film/fichefilm_gen_cfilm='
+  return 'https://www.allocine.fr/' + page + id + '.html'
+}
+
+// A link is never a rating. Keep it out of the average, filters and public API.
+export function ratingLinks(title: Pick<Title, 'id' | 'name' | 'ratings'>, french: boolean) {
+  const match = /^(series|movie)-(tt\d{7,10})$/.exec(title.id)
+  if (!match) return []
+  const links = []
+  if (!title.ratings.some((r) => r.source === 'IMDb'))
+    links.push({ source: 'IMDb', href: imdbUrl(match[2]) + 'ratings/', search: false })
+  if (french && !title.ratings.some((r) => r.source === 'AlloCiné' || r.source === 'AlloCiné presse')) {
+    const id = allocineIds[title.id]
+    links.push({
+      source: 'AlloCiné',
+      href: id
+        ? allocineUrl(id, match[1] === 'series')
+        : 'https://www.allocine.fr/rechercher/?q=' + encodeURIComponent(title.name),
+      search: !id,
+    })
+  }
+  return links
+}

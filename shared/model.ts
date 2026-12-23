@@ -12,7 +12,7 @@ export interface Card {
 }
 export interface Rating {
   source: string
-  // Timestamp inferred from HTTP Age when the upstream cache reports it.
+  // Oldest known cache time, including the original observation for partner feeds.
   cacheAt?: number
   via: string
   value: number
@@ -58,8 +58,10 @@ export const home = 'series-tt0903747'
 export const keyOf = (ep: Pick<Episode, 's' | 'e'>) => ep.s + 'x' + ep.e
 export const mean = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
+// Keep the press panel visible without giving AlloCiné a second vote.
+export const inAverage = (r: Rating) => !r.positive && r.source !== 'AlloCiné presse'
 export function aggregate(ratings: Rating[]) {
-  const values = ratings.filter((r) => !r.positive).map((r) => r.value)
+  const values = ratings.filter(inAverage).map((r) => r.value)
   return mean(values)
 }
 // Stabilise half-tenths after aggregating decimal scores (e.g. 8.2 and 7.7).

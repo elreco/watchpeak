@@ -20,6 +20,7 @@ export function cached<T>(key: string, ms: number, load: () => Promise<T>): Prom
   return promise
 }
 // Provider payloads stay inside adapters. Never log URLs with query credentials.
+export class StaleResponse extends Error {}
 export async function json(
   url: string,
   options: RequestInit = {},
@@ -38,7 +39,7 @@ export async function json(
   })
   if (!res.ok) throw Error(new URL(url).hostname + ' HTTP ' + res.status)
   // Missing Age means unknown, never claim that a response was just generated.
-  if (ratings && agedResponse(res.headers)) throw Error('Réponse de notes expirée')
+  if (ratings && agedResponse(res.headers)) throw new StaleResponse('Réponse de notes expirée')
   const age = ratings ? res.headers.get('age') : null
   const stamp = age === null ? undefined : Date.now() - Number(age) * 1000
   return dated(await res.json(), stamp)

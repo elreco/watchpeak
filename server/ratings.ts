@@ -1,6 +1,8 @@
+import { imdbUrl } from '../shared/providerLinks.ts'
+import { allocineFeed } from './partners.ts'
 import type { Rating, Episode } from '../shared/model.ts'
 import { hasTmdb, findTmdb, tmdb, traktId } from './episodes.ts'
-import { liveJson as json, optional, graph, escapeQuery as enc, cacheTime, dated } from './network.ts'
+import { liveJson as json, optional, escapeQuery as enc, cacheTime, StaleResponse } from './network.ts'
 
 export function rating(
   source: string,
@@ -43,47 +45,6 @@ export const unique = (list: (Rating | undefined)[]) => {
   return [...scores.values()]
 }
 const env = process.env
-export const imdbUrl = (id: string) => 'https://www.imdb.com/title/' + id + '/'
-// Only enable for an endpoint where the operator has permission to use this schema and data.
-export async function imdbGraph(id: string, series: boolean) {
-  if (!env.IMDB_GRAPHQL_URL) return
-  const url = env.IMDB_GRAPHQL_URL
-  const headers: Record<string, string> = env.IMDB_GRAPHQL_TOKEN
-    ? { Authorization: 'Bearer ' + env.IMDB_GRAPHQL_TOKEN }
-    : {}
-  const head = 'ratingsSummary { aggregateRating voteCount }'
-  if (!series) {
-    const data = await graph(
-      url,
-      'query WatchPeak($id: ID!) { title(id:$id){ ' + head + ' } }',
-      { id },
-      headers,
-    )
-    return dated(data?.title, cacheTime(data))
-  }
-  const query =
-    'query WatchPeak($id: ID!, $after: ID) { title(id:$id){ ' +
-    head +
-    ' episodes { episodes(first:100, after:$after, sort:{by: EPISODE_THEN_RELEASE, order: ASC}) { pageInfo { hasNextPage endCursor } edges { node { id series { displayableEpisodeNumber { displayableSeason { season } episodeNumber { episodeNumber } } } ' +
-    head +
-    ' } } } } } }'
-  const edges: any[] = []
-  let ratingsSummary,
-    after: string | null = null
-  const start = Date.now()
-  for (let page = 0; page < 12 && Date.now() - start < 5500; page++) {
-    const result: any = await optional(graph(url, query, { id, after }, headers))
-    const title = result?.title
-    if (!title) break
-    ratingsSummary ??= dated(title.ratingsSummary, cacheTime(result))
-    const list = title.episodes?.episodes
-    for (const edge of list?.edges ?? []) edges.push(dated(edge, cacheTime(result)))
-    if (!list?.pageInfo?.hasNextPage || !list.pageInfo.endCursor || after === list.pageInfo.endCursor)
-      break
-    after = list.pageInfo.endCursor
-  }
-  return dated({ ratingsSummary, episodes: { episodes: { edges } } }, cacheTime(ratingsSummary))
-}
 export function attachEpisodes(
   episodes: Episode[],
   rows: any[],
@@ -222,12 +183,18 @@ export async function moreScores(id: string, series: boolean) {
   const type = series ? 'show' : 'movie'
   const jobs: Promise<(Rating | undefined)[]>[] = []
   // The standard OMDb and MDBList payloads don't establish the age of each individual source.
+  if (env.ALLOCINE_FEED_URL)
+    jobs.push(
+      allocineFeed(id, series).then((rows) =>
+        rows.map((row) => liveRating(row, row.source, 'AlloCiné', row.url, row.value, 5, row.count)),
+      ),
+    )
   if (hasTmdb)
     jobs.push(
       findTmdb(id).then(async (d) => {
         const key = (series ? d.tv_results : d.movie_results)?.[0]?.id
         if (!Number.isSafeInteger(key) || key <= 0) return []
-        const v = await tmdb((series ? 'tv/' : 'movie/') + key + '?language=fr-FR', true)
+        const v = await tmdb((series ? 'tv/' : 'movie/') + key, true)
         return v?.id === key
           ? [
               liveRating(
@@ -246,11 +213,18 @@ export async function moreScores(id: string, series: boolean) {
   if (env.TRAKT_CLIENT_ID)
     jobs.push(
       traktId(id, series)
-        .then((slug) =>
-          json('https://api.trakt.tv/' + type + 's/' + slug + '/ratings', {
-            headers: { 'trakt-api-key': env.TRAKT_CLIENT_ID!, 'trakt-api-version': '2' },
-          }),
-        )
+        .then(async (slug) => {
+          const base = 'https://api.trakt.tv/' + type + 's/' + slug
+          const headers = { 'trakt-api-key': env.TRAKT_CLIENT_ID!, 'trakt-api-version': '2' }
+          try {
+            return await json(base + '/ratings', { headers })
+          } catch (error) {
+            if (!(error instanceof StaleResponse)) throw error
+            const full = await json(base + '?extended=full', { headers }, 2800)
+            if (full?.ids?.imdb !== id) throw Error('Titre Trakt différent')
+            return full
+          }
+        })
         .then((d) => [
           withDistribution(
             liveRating(d, 'Trakt', 'Trakt', 'https://trakt.tv/search/imdb/' + id, d.rating, 10, d.votes),

@@ -1,3 +1,4 @@
+import { attachImdb, imdbGraph } from './partners.ts'
 import { enrichEpisodes } from './episodes.ts'
 import { animeShows } from './crosswalk.ts'
 import { type Card, type Title, type Episode } from '../shared/model.ts'
@@ -165,7 +166,15 @@ export async function anime(id: string): Promise<Title> {
   }
   if (tv?.length && animeShows[key]) {
     const show = await optional(json('https://api.tvmaze.com/shows/' + animeShows[key][0], {}, 2200))
-    if (show?.externals?.imdb) await enrichEpisodes(episodes, show.externals.imdb, NaN)
+    const id = show?.externals?.imdb
+    if (id) {
+      // The title on MAL is a specific season, not the complete IMDb series.
+      const [, imdb] = await Promise.all([
+        enrichEpisodes(episodes, id, NaN),
+        optional(imdbGraph(id, true)),
+      ])
+      if (imdb) attachImdb(episodes, imdb.episodes)
+    }
   }
   const a = d?.Media,
     k = kitsu?.included?.find((x: any) => x.type === 'anime'),

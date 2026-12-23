@@ -48,11 +48,13 @@ export function Choice({
     if (!open) return
     const el = trigger.current!,
       list = menu.current!
+    const header = el.closest('dialog') ? null : document.querySelector('.siteHeader')
     function position() {
       const box = el.getBoundingClientRect()
+      const topEdge = header?.getBoundingClientRect().bottom ?? 0
       const below = innerHeight - box.bottom - 16
-      const above = box.top - 16
-      if (box.bottom < 0 || box.top > innerHeight) {
+      const above = box.top - topEdge - 16
+      if (box.bottom <= topEdge || box.top > innerHeight) {
         close()
         return
       }

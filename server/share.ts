@@ -36,7 +36,8 @@ function sourceIcon(source: string, x: number, by: number, size: number) {
       lavender +
       '" d="M1 30 13 9l4.8 8.4L10.6 30ZM14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z"/>'
     )
-  if (source !== 'TVmaze' && source !== 'RAWG') return ''
+  if (source === 'AlloCiné' || source === 'AlloCiné presse') source = 'allocine'
+  if (source !== 'TVmaze' && source !== 'RAWG' && source !== 'allocine') return ''
   const filename = source.toLowerCase() + '.png'
   if (!images.has(source)) {
     const relative = new URL('../public/sources/' + filename, import.meta.url)

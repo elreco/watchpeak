@@ -1,6 +1,7 @@
 import { type Locale, translator } from './locale.ts'
 import {
   aggregate,
+  inAverage,
   labels,
   scoreText,
   singular,
@@ -90,7 +91,7 @@ export function overview(t: Title, locale: Locale = 'fr') {
     const { rated, avg } = analyze(points(t.episodes))
     const top = rated.slice().sort((a, b) => b.v - a.v)[0]
     const score = aggregate(t.ratings)
-    const count = t.ratings.filter((r) => !r.positive).length
+    const count = t.ratings.filter(inAverage).length
     const positive = t.ratings.find((r) => r.positive)
     const values = [
       score !== null
@@ -121,7 +122,7 @@ export function overview(t: Title, locale: Locale = 'fr') {
         : null,
       !top && count
         ? t.ratings
-            .filter((r) => !r.positive)
+            .filter(inAverage)
             .map((r) => r.source + ' ' + r.raw)
             .join(' · ')
         : null,
@@ -129,7 +130,7 @@ export function overview(t: Title, locale: Locale = 'fr') {
     return values.length ? values.join(' · ') : tr('En attente des sources')
   }
   const total = aggregate(t.ratings)
-  const counted = t.ratings.filter((r) => !r.positive)
+  const counted = t.ratings.filter(inAverage)
   const count = counted.length
   const first =
     total === null

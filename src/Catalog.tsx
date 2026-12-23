@@ -10,6 +10,7 @@ import {
   singular,
   scoreText,
   aggregate,
+  inAverage,
   type Title,
   type Card,
   type Kind,
@@ -400,7 +401,7 @@ export function Catalog({
                         {t.year} ·{' '}
                         {t.ratings
                           .filter((r) =>
-                            current === 'Score global' ? !r.positive : r.source === current,
+                            current === 'Score global' ? inAverage(r) : r.source === current,
                           )
                           .map((r) => (
                             <Source key={r.source} name={r.source} />

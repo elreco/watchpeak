@@ -3,7 +3,9 @@ import { enrichEpisodes } from './episodes.ts'
 import { legacy } from './legacy.ts'
 import { home, type Title, type Episode, type Card } from '../shared/model.ts'
 import { escapeQuery as enc, optional, json, liveJson, cacheTime } from './network.ts'
-import { attachEpisodes, imdbGraph, imdbUrl, moreScores, liveRating, unique } from './ratings.ts'
+import { imdbUrl } from '../shared/providerLinks.ts'
+import { attachImdb, imdbGraph } from './partners.ts'
+import { moreScores, liveRating, unique } from './ratings.ts'
 const hasCover = ['public', 'dist'].some((root) =>
   existsSync(new URL('../' + root + '/breaking-bad.jpg', import.meta.url)),
 )
@@ -99,14 +101,10 @@ export async function film(id: string): Promise<Title> {
         scores: {},
       })
   if (series && imdb) await enrichEpisodes(episodes, imdb, Number(c?.moviedb_id))
-  attachEpisodes(episodes, graph?.episodes?.episodes?.edges ?? [], 'IMDb', ({ node }) => [
-    node.series?.displayableEpisodeNumber?.displayableSeason?.season,
-    node.series?.displayableEpisodeNumber?.episodeNumber?.episodeNumber,
-    node.ratingsSummary?.aggregateRating,
-  ])
+  if (graph) attachImdb(episodes, graph.episodes)
   const ratings = unique([
     liveRating(
-      graph,
+      graph?.ratingsSummary,
       'IMDb',
       'GraphQL',
       imdbUrl(imdb),

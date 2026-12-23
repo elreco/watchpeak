@@ -8,10 +8,55 @@
 :root {
   --hero-height: 246px;
   --nav-height: 72px;
+  --pinned-height: 60px;
+  --nav-safe: env(safe-area-inset-top, 0px);
+  --nav-offset: calc(var(--nav-height) + var(--nav-safe) + 1px);
+  scroll-padding-top: calc(var(--nav-offset) + 8px);
 }
-header {
+.navStart {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 16px;
+  pointer-events: none;
+}
+.siteHeader {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex: none;
+  height: var(--nav-offset);
+  padding-top: var(--nav-safe);
   border-bottom: 1px solid #ffffff0f;
   background: var(--canvas);
+  --pin-motion: 220ms var(--ease);
+  transition:
+    height var(--pin-motion),
+    margin-bottom var(--pin-motion),
+    box-shadow var(--pin-motion),
+    border-color var(--pin-motion),
+    background-color var(--pin-motion);
+}
+.siteHeader[data-pinned='true'] {
+  /* Keep the same space in the document throughout the transition. */
+  height: calc(var(--pinned-height) + var(--nav-safe) + 1px);
+  margin-bottom: calc(var(--nav-height) - var(--pinned-height));
+  border-color: #ffffff1a;
+  box-shadow: 0 6px 22px #05061133;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .siteHeader[data-pinned='true'] {
+    background-color: rgb(13 14 21 / 86%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .siteHeader[data-pinned='true'] {
+    background: var(--canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .headerRow,
 nav,
@@ -31,7 +76,7 @@ footer a:not(.brand),
   align-items: center;
 }
 .headerRow {
-  height: var(--nav-height);
+  height: 100%;
   gap: var(--s4);
 }
 nav {
@@ -58,12 +103,25 @@ nav a[aria-current] {
 nav a[aria-current] svg {
   color: var(--primary);
 }
-nav a[aria-current]:after {
+nav a::before {
   content: '';
   position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--primary);
+  inset: 50% -8px auto;
+  height: 36px;
+  transform: translateY(-50%);
+  border-radius: var(--r-sm);
+  z-index: -1;
+  transition: background-color var(--fast);
+}
+nav a:hover::before {
+  background-color: #ffffff0c;
+}
+nav a[aria-current]::before {
+  background-color: var(--tint);
+}
+nav a:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-sm);
 }
 .search {
   margin-left: auto;
@@ -352,6 +410,7 @@ footer a:not(.brand) {
 @media (max-width: 740px) {
   :root {
     --nav-height: 60px;
+    --pinned-height: 54px;
     --hero-height: 270px;
   }
   .headerRow {
@@ -451,6 +510,36 @@ footer a:not(.brand) {
   min-width: 34px;
   text-align: right;
 }
+.otherPlatforms {
+  display: flex;
+  gap: var(--s2);
+  padding-block: 8px 2px;
+}
+.otherPlatforms a {
+  display: inline-flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-sm);
+  text-decoration: none;
+  color: var(--quiet);
+}
+.otherPlatforms a:hover {
+  border-color: var(--edge);
+  background-color: var(--raised);
+  color: var(--text);
+}
+.otherPlatforms .lucide {
+  width: 14px;
+  height: 14px;
+}
+.source[data-source='AlloCiné'] {
+  color: #ffda60;
+  font-weight: 800;
+}
 .fresh {
   display: flex;
   align-items: center;
@@ -468,11 +557,11 @@ footer a:not(.brand) {
 @media (width > 920px) {
   .titlePage > .rail {
     --rail-inset: clamp(12px, 2.4dvh, 24px);
-    --rail-height: calc(100dvh - 2 * var(--rail-inset));
+    --rail-height: calc(100dvh - var(--nav-offset) - 2 * var(--rail-inset));
     --rail-gap: clamp(12px, 2.4dvh, 18px);
     --poster-min: min(22dvh, 158px);
     position: sticky;
-    top: var(--rail-inset);
+    top: calc(var(--nav-offset) + var(--rail-inset));
     align-self: start;
     display: flex;
     flex-direction: column;
@@ -498,7 +587,7 @@ footer a:not(.brand) {
   }
   .rail .sourceCard {
     display: grid;
-    grid-template-rows: auto minmax(0, auto) auto;
+    grid-template-rows: auto minmax(0, auto) auto auto;
     flex: none;
     max-height: var(--rail-height);
   }
@@ -514,7 +603,7 @@ footer a:not(.brand) {
     outline-offset: -3px;
   }
 }
-@media (width > 920px) and (height < 735px) {
+@media (width > 920px) and (height < 808px) {
   .rail .metrics {
     padding-block: 12px;
   }
@@ -526,7 +615,7 @@ footer a:not(.brand) {
     padding-block: 3px;
   }
 }
-@media (width > 920px) and (height < 400px) {
+@media (width > 920px) and (height < 473px) {
   .rail .poster {
     display: none;
   }
@@ -620,6 +709,18 @@ footer a:not(.brand) {
     align-items: center;
     gap: 16px;
     border: none;
+  }
+  .sourceCard:has(.otherPlatforms) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .otherPlatforms {
+    order: 1;
+    flex: 0 0 100%;
+    padding-block: 0;
+  }
+  .otherPlatforms a {
+    min-height: 40px;
   }
   .metrics {
     width: auto;
@@ -831,7 +932,7 @@ footer a:not(.brand) {
 .navProgress {
   position: fixed;
   z-index: 90;
-  top: 16px;
+  top: calc(var(--nav-offset) + 10px);
   left: 50%;
   transform: translateX(-50%);
   padding: 10px 16px;
@@ -867,8 +968,11 @@ footer a:not(.brand) {
   stroke: none;
 }
 .source[data-source='IMDb'] svg {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f5c518;
 }
 .source[data-source='TVmaze'] img {
   height: 20px;

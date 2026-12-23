@@ -1,0 +1,123 @@
+# Configurer les notes de Watch Peak
+
+**Priorité 1 · IMDb** — [Demander un accès](https://help.imdb.com/contact/developer/) · [Texte prêt à copier](#demande-imdb)
+
+**Priorité 2 · AlloCiné** — [Contacter The Boxoffice Company](https://company.boxoffice.com/fr/contact/) · [Texte prêt à copier](#demande-allociné)
+
+Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichent une valeur fournissent une note. Un identifiant `tt…` permet de rapprocher deux titres et ne prouve rien sur la provenance des chiffres.
+
+| État sur [Watch Peak](https://www.watchpeak.app) | Sources | Prochaine action |
+| --- | --- | --- |
+| Configurées | TMDB, Trakt, TVmaze, Steam, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
+| Liens disponibles, notes en attente | IMDb et AlloCiné | Obtenir les droits et un exemple horodaté, vérifier le format puis tester les adaptateurs. |
+| Intégrations en attente d’identifiants | MyAnimeList, IGDB, RAWG | [Configurer les trois accès](#accès-à-configurer) et vérifier les conditions commerciales. |
+| Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
+
+## Quelle fraîcheur peut-on garantir ?
+
+- La fiche visible redemande les notes toutes les **deux minutes**. Le serveur partage la collecte pendant deux minutes. Le bouton d’actualisation peut donc retrouver la même collecte. Après cinq minutes sans collecte, les notes externes disparaissent. Le navigateur vérifie les échéances toutes les dix secondes et au retour sur la page.
+- Pour **IMDb et AlloCiné**, le flux doit dater la dernière vérification de la valeur auprès de la plateforme d’origine. Un relevé sans date fiable ou âgé de **cinq minutes ou plus** est écarté. L’heure de réception chez Watch Peak ne remplace jamais cette date. Une ancienne note inchangée peut être valide si la plateforme vient de la confirmer.
+- Pour les autres API directes, une réponse dont l’en-tête HTTP `Age` atteint une heure est rejetée. Une valeur inconnue est indiquée comme telle dans **Score global**. Un cache HTTP récent ne garantit pas la date de calcul d’une moyenne. [TVmaze annonce jusqu’à une heure de propagation](https://www.tvmaze.com/api#caching).
+- Les notes d’une fiche, les épisodes et leurs votes peuvent expirer séparément. Les cartes PNG sont régénérées au plus tard au bout d’une minute ou dès l’échéance la plus proche. Un réseau social peut conserver sa copie. Les archives de notes et les relevés Wikidata ne sont jamais utilisés pour compléter les absences.
+
+## IMDb
+
+**Objectif** — afficher la dernière moyenne publiée pour le titre et chaque épisode, avec le nombre de votes. [IMDb précise que le score est recalculé plusieurs fois par jour](https://help.imdb.com/article/imdb/track-movies-tv/faq-for-imdb-votes/G67Y87TFYYP6TWAV). Une requête instantanée ne permet donc pas de suivre chaque vote.
+
+L’[accès GraphQL officiel](https://data.imdb.com/documentation/api-documentation/getting-access) passe par AWS Data Exchange. [IMDb décrit une cadence quotidienne pour ses produits de données](https://data.imdb.com/). Le [fichier gratuit](https://data.imdb.com/non-commercial-datasets/) est quotidien et réservé à l’usage personnel non commercial. Aucun service GraphQL gratuit hors AWS offrant à la fois un usage commercial autorisé et le délai souhaité n’a été vérifié.
+
+1. Envoyer la demande ci-dessous. Demander une formule limitée aux notes ou un distributeur agréé hors AWS. Si seule une copie quotidienne est disponible, garder les liens directs.
+2. Obtenir un exemple de film, une série paginée et un épisode récemment diffusé. Comparer les votes, les identifiants et le délai entre la publication et la lecture. Confirmer le droit de calculer des moyennes, d’afficher les crédits et de partager des images.
+3. Vérifier le format avec [le connecteur](../server/partners.ts). Régler `IMDB_GRAPHQL_URL` et, si nécessaire, `IMDB_GRAPHQL_TOKEN` sur le serveur. Le jeton est transmis en Bearer. Une URL publique du site IMDb ou une clé AWS seule ne convient pas.
+4. Tester [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747) et [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692), puis un titre en cours de diffusion. Contrôler les épisodes les plus récents, la pagination et le retrait des notes après une panne.
+
+### Demande IMDb
+
+À copier dans **Use case summary** du [formulaire IMDb](https://help.imdb.com/contact/developer/). Compléter les coordonnées de l’exploitant dans les champs dédiés.
+
+> Watch Peak (https://www.watchpeak.app) is a multilingual open-source ratings comparison site with optional paid features. We are looking for a ratings-only licence for films, series and individual episodes, with delivery outside AWS Data Exchange. Can you offer this directly or refer us to an authorised distributor?
+>
+> We need IMDb title and episode IDs, season and episode numbers, aggregate ratings, vote counts and the time each value was last verified against IMDb. Our target is to reflect newly published ratings within five minutes. Please distinguish publication cadence from API latency. Can you provide a sample and confirm coverage, quotas, caching, pricing, attribution and rights for public display, derived averages, episode heatmaps and shared images? Our public REST and MCP products would exclude IMDb data.
+
+## AlloCiné
+
+Les fiches en français renvoient à AlloCiné. Les 12 séries et 8 films de la sélection ont une [correspondance directe](../shared/providerLinks.ts) via les identifiants Wikidata [P1267](https://www.wikidata.org/wiki/Property:P1267) et [P1265](https://www.wikidata.org/wiki/Property:P1265). Les autres fiches de film ou série avec identifiant IMDb ouvrent la recherche par titre.
+
+1. Demander une autorisation écrite conformément aux [conditions AlloCiné](https://www.allocine.fr/service/conditions.html). [The Boxoffice Company](https://www.allocine.fr/service/) propose une [offre professionnelle de données](https://company.boxoffice.com/fr/source-showtimes-data-worldwide/). La présence des notes AlloCiné, des séries et de leur horodatage dans cette offre reste à confirmer.
+2. Obtenir une réponse d’exemple pour [Interstellar](https://www.allocine.fr/film/fichefilm_gen_cfilm=114782.html) et [Breaking Bad](https://www.allocine.fr/series/ficheserie_gen_cserie=3517.html). Confirmer territoires, langues d’affichage, crédits, logo, cache et images de partage avant activation. La langue du site ne détermine pas le pays du visiteur.
+3. Adapter le flux si nécessaire, puis régler `ALLOCINE_FEED_URL` et éventuellement `ALLOCINE_FEED_TOKEN`. Les notes publiques et presse gardent leur note brute sur 5, leur effectif et leur date. Seule la note des spectateurs ramenée sur 10 entre dans le score global. La presse reste séparée, même si la note du public manque. Aucun score de titre n’est recopié sur les épisodes.
+4. Si le logo est fourni avec autorisation, placer le PNG carré dans `public/sources/allocine.png` avant la compilation. Sans cet élément, le nom apparaît en toutes lettres.
+
+### Demande AlloCiné
+
+À copier dans le [formulaire professionnel](https://company.boxoffice.com/fr/contact/), en précisant que la demande porte sur les données AlloCiné pour plateformes.
+
+> Bonjour, nous éditons Watch Peak (https://www.watchpeak.app), un comparateur multilingue de notes dont le code est ouvert et qui propose des fonctionnalités payantes. Nous souhaitons intégrer les notes spectateurs et presse d’AlloCiné pour les films et séries. Proposez-vous une licence et un flux pour cet usage ?
+>
+> Nous recherchons les identifiants AlloCiné et IMDb ou TMDB, les deux moyennes sur 5, leurs effectifs distincts et la date de dernière vérification de chaque valeur. Nous visons moins de cinq minutes entre la publication et l’affichage. Pourriez-vous préciser la cadence réelle, les quotas, le tarif, les territoires et les droits d’affichage, de calcul d’une moyenne, de cache, d’utilisation du logo et de partage d’images ? Un exemple pour un film et une série serait utile. Nous excluons les données AlloCiné de nos interfaces REST et MCP. Merci !
+
+## Accès à configurer
+
+| Priorité | Obtention | Secret serveur et vérification |
+| --- | --- | --- |
+| MyAnimeList | Ouvrir [API Config](https://myanimelist.net/apiconfig) et récupérer le Client ID d’une application autorisée. Enregistrer une application si nécessaire. Déclarer le site et l’usage prévu. | `MAL_CLIENT_ID` envoyé dans `X-MAL-CLIENT-ID`. Vérifier `mean` et `num_scoring_users` pour [l’animé 16498](https://www.watchpeak.app/titre/anime-16498). Jikan fournit les métadonnées et le découpage. |
+| IGDB | Vérifier le [partenariat commercial IGDB](https://api-docs.igdb.com/#account-creation) auprès de partner@igdb.com. Avec la double authentification Twitch, ouvrir la [console développeur](https://dev.twitch.tv/console/apps) et utiliser une application confidentielle. | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` pour renouveler automatiquement le jeton. L’alternative `IGDB_TOKEN` nécessite un renouvellement manuel. Vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/titre/game-1245620). |
+| RAWG | Obtenir la clé de [RAWG](https://rawg.io/apidocs) après confirmation du plan commercial applicable et des conditions d’attribution. | `RAWG_KEY`. Vérifier le nombre de votes et l’échelle sur 5. Les huit jeux de la sélection ont une correspondance Steam explicite. Une édition inconnue reste sans note RAWG. |
+
+## Sources déjà configurées
+
+| Source | Accès et limites |
+| --- | --- |
+| [TMDB](https://developer.themoviedb.org/docs/faq) | `TMDB_API_KEY` ou `TMDB_TOKEN`. Films, séries et épisodes. Le rapprochement se fait par identifiant IMDb. Confirmer l’usage commercial avec TMDB. |
+| [Trakt](https://developer.trakt.tv/docs/create-an-app) | `TRAKT_CLIENT_ID`. Films, séries et épisodes. L’histogramme nécessite dix effectifs. Les [conditions d’utilisation](https://developer.trakt.tv/docs/api-use-policy) encadrent la redistribution. |
+| [TVmaze](https://www.tvmaze.com/api#licensing) | Séries, épisodes, images et certains animés dont le découpage a été rapproché. Accès public avec attribution CC BY-SA. |
+| [Steam](https://partner.steamgames.com/doc/webapi/IUserReviewsService) | Pourcentage de recommandations positives sur les avis renvoyés, toutes langues. Affiché séparément des moyennes sur 10. |
+| [AniList](https://docs.anilist.co/guide/terms-of-use) et [Kitsu](https://hummingbird-me.github.io/api-docs/) | Accès public et correspondance par identifiant MyAnimeList. Une fiche peut couvrir une saison. Revoir les conditions d’usage commercial avant monétisation. |
+| Watch Peak | [Supabase et migrations](hosting.md#comptes-et-votes), `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`. La fonction `wp_scores` retourne les agrégats. Une liste vide signifie qu’aucun vote n’est disponible. |
+
+Si un lot d’épisodes est périmé, Watch Peak essaie jusqu’aux cinq saisons les plus récentes sur les routes dédiées de TMDB et Trakt. Chaque réponse subit le même contrôle d’âge. Les erreurs de quota ou d’authentification n’entraînent pas cette seconde série de requêtes. Les [caches de Trakt](https://developer.trakt.tv/docs/caching-and-fresh-data) peuvent varier selon les routes.
+
+## Autres sources
+
+| Source | Action avant intégration |
+| --- | --- |
+| [Rotten Tomatoes](https://www.rottentomatoes.com/help_desk/licensing) | Utiliser le **Business Proposal Form** pour l’accès aux données et aux visuels. Séparer Tomatometer et Popcornmeter, deux pourcentages hors moyenne. |
+| Metacritic, OpenCritic, Gameblog, CriticDB et Kritikanstvo | Obtenir un flux sous licence par éditeur, avec identifiants, édition du jeu, plateforme, type de public, échelle, effectif et heure de vérification. Créer l’adaptateur correspondant. |
+| [Letterboxd](https://letterboxd.com/api-beta/access/) | Les projets de visualisation sont actuellement exclus des nouvelles demandes ordinaires. Attendre une offre compatible ou un accord spécifique. |
+| [Simkl](https://simkl.docs.apiary.io/), Roger Ebert | Vérifier les droits d’affichage, la provenance, l’échelle et la fraîcheur auprès de chaque éditeur avant d’écrire le connecteur. |
+| [OMDb](https://www.omdbapi.com/apikey.aspx) et [MDBList](https://docs.mdblist.com/) | Les fonctions de lecture de formats sont isolées de la production. Une clé ne prouve ni le droit de republication ni la date de vérification de chaque source. Vérifier les doublons avec les flux directs. |
+| Wikidata, Cinemeta, historique Watch Peak | Identifiants, métadonnées ou titres localisés uniquement. Aucune note issue des archives. `WATCHPEAK_DATA_URL` est facultative. |
+
+## Format des flux partenaires
+
+Ces formats sont **ceux attendus par Watch Peak**. Ils ne constituent pas une documentation officielle des fournisseurs. Si le schéma livré diffère, adapter [server/partners.ts](../server/partners.ts) ou le service intermédiaire autorisé avant activation. Utiliser une URL HTTPS sans identifiants, paramètres ni fragment. Les redirections sont refusées.
+
+- **IMDb** — POST GraphQL, variables `id` et `after` pour une série, `id` seul pour un film. La réponse doit contenir `data.title.id`, `ratingsSummary.aggregateRating`, `ratingsSummary.voteCount` et une extension `extensions.observedAt` au format ISO 8601 avec fuseau. Elle date la plus ancienne vérification du lot auprès de la source. Pour les épisodes, suivre la sélection exacte de la requête dans le code. Jusqu’à 12 pages de 100, les plus récentes d’abord, avec un budget total de 5,5 secondes. Un épisode manquant ou ambigu reste vide.
+- **AlloCiné** — GET avec `imdbId` et `type` (`movie` ou `series`). La réponse JSON reprend les deux champs, un entier positif `allocineId`, puis des blocs indépendants `audience` et `press`. Chaque bloc comporte `score` sur 5, `count` entier positif et `observedAt` ISO 8601 avec fuseau. Omettre le bloc absent.
+- Pour les deux sources, utiliser une observation vérifiée chez l’éditeur. Ne jamais fabriquer une date à partir de l’horloge de l’intermédiaire. Les [tests avec données fictives](../tests/partners.test.ts) donnent des exemples de réponses acceptées et refusées.
+
+## Contrôler les réponses
+
+Sur une instance de test, configurer uniquement les variables nécessaires dans un fichier local ignoré par Git. Démarrer avec `npm run dev` puis lancer `npm run connectors` dans un second terminal. Le contrôle utilise les réponses de l’interface et ne lit aucune clé. Vérifier les nombres de votes sur la plateforme, répéter après deux minutes et contrôler l’absence de repli sur des notes archivées.
+
+```sh
+npm run connectors -- https://www.watchpeak.app
+npm run connectors -- http://127.0.0.1:8080 series-tt0903747 --require=IMDb,IMDb:episodes
+npm run connectors -- http://127.0.0.1:8080 movie-tt0816692 '--require=AlloCiné,AlloCiné presse'
+npm test
+npm run build
+```
+
+Le contrôle standard indique les sources réellement observées et la couverture des épisodes. L’option `--require` échoue si une source demandée manque sur tout l’échantillon. Tester un seul titre pour rendre la vérification spécifique. Une source absente peut correspondre à un titre non couvert, à un relevé expiré ou à une erreur d’accès.
+
+Pour Fly.io, utiliser [les secrets de l’application](https://fly.io/docs/apps/secrets/). Importer uniquement les nouvelles variables depuis le gestionnaire de secrets au format `NOM=valeur` sur l’entrée standard. Un import peut redémarrer les machines. Définir `FLY_APP` avec le nom de sa propre application et adapter l’URL de test. Ne jamais placer ces valeurs dans le dépôt, le navigateur, une capture ou un message.
+
+```sh
+flyctl secrets import -a "${FLY_APP:?}"
+flyctl secrets list -a "${FLY_APP:?}"
+flyctl checks list -a "${FLY_APP:?}"
+npm run connectors -- https://www.watchpeak.app
+npm run smoke -- https://www.watchpeak.app
+```
+
+Les interfaces publiques **REST et MCP** distribuent uniquement les notes de la communauté Watch Peak. Un droit d’affichage ne suffit pas pour autoriser une redistribution par API.

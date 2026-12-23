@@ -5,6 +5,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   define: {
     'import.meta.env.HAS_TVMAZE_LOGO': existsSync('public/sources/tvmaze.png'),
+    'import.meta.env.HAS_ALLOCINE_LOGO': existsSync('public/sources/allocine.png'),
     'import.meta.env.HAS_RAWG_LOGO': existsSync('public/sources/rawg.png'),
   },
   build: isSsrBuild

@@ -6,11 +6,21 @@ const ink: Record<string, string> = {
   TMDB: '#66dbea',
   Trakt: '#ff5059',
   IGDB: '#ba9bf4',
+  IMDb: '#111217',
 }
 export function Source({ name }: { name: string }) {
   const { tr } = useLocale()
   const key = name.split(' ')[0] === 'IGDB' ? 'IGDB' : name
   const icon = marks[key]
+  if (name === 'AlloCiné' || name === 'AlloCiné presse')
+    return (
+      <span className="source" data-source="AlloCiné">
+        {import.meta.env.HAS_ALLOCINE_LOGO && (
+          <img width="17" height="17" src="/sources/allocine.png" alt="" />
+        )}
+        {tr(name)}
+      </span>
+    )
   if (name === 'TVmaze' || name === 'RAWG')
     return (
       <span className="source" data-source={name}>
@@ -35,7 +45,7 @@ export function Source({ name }: { name: string }) {
             aria-hidden="true"
             width="18"
             height="18"
-            viewBox="0 0 24 24"
+            viewBox={name === 'IMDb' ? '1 6.5 22 11' : '0 0 24 24'}
             fill={ink[key] ?? icon.fill}
           >
             <path d={icon.path} />
