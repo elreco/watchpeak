@@ -103,17 +103,9 @@
   margin-top: var(--s5);
   text-align: center;
 }
-form,
-.menu {
+form {
   display: grid;
   gap: var(--s5);
-}
-.menu {
-  gap: 4px;
-  margin-top: var(--s6);
-}
-.menu .button {
-  justify-content: flex-start;
 }
 .dialogBody form {
   grid-template-columns: minmax(0, 1fr);

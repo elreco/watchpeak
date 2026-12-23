@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  Bookmark,
+  ChartNoAxesColumn,
+  ChevronRight,
+  CodeXml,
+  Columns2,
+  Compass,
+  CreditCard,
+  House,
+  Menu,
+  Search,
+  UserRound,
+  X,
+} from 'lucide-react'
+import { categoryPath, pageKind } from '../shared/pages.ts'
+import type { Kind } from '../shared/model.ts'
+import { useLocale } from './Locale.tsx'
+import { Brand } from './ui/components.tsx'
+
+const shortcuts = [
+  ['/liste', 'Ma liste', Bookmark],
+  ['/api', 'API & MCP', CodeXml],
+] as const
+
+type HeaderProps = {
+  path: string
+  kind?: Kind
+  initial?: string
+  search: () => void
+  account: () => void
+}
+
+export function SiteHeader({ path, kind, initial, search, account }: HeaderProps) {
+  const { local, tr } = useLocale()
+  const start = useRef<HTMLDivElement>(null)
+  const compact = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const [pinned, setPinned] = useState(false)
+  const [mac, setMac] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [tip, setTip] = useState('')
+  const category = kind ?? pageKind(path) ?? 'series'
+  const sections = [
+    [categoryPath(category), 'Explorer', Compass],
+    [categoryPath(category, true), 'Classements', ChartNoAxesColumn],
+    ['/comparer', 'Comparer', Columns2],
+  ] as const
+  const menu = [
+    ['/', 'Accueil', House],
+    ...sections,
+    shortcuts[0],
+    ['/espace', 'Mon espace', UserRound],
+    shortcuts[1],
+    ['/offres', 'Offres et tarifs', CreditCard],
+  ] as const
+  const current = (href: string) =>
+    path === href ? 'page' : kind && href === categoryPath(kind) ? 'location' : undefined
+
+  useEffect(() => {
+    setMac(/Mac|iPhone|iPad/.test(navigator.platform))
+    if (!start.current || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting))
+    observer.observe(start.current)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setTip('')
+      if (open) {
+        setOpen(false)
+        toggle.current?.focus({ preventScroll: true })
+      }
+    }
+    function outside(event: Event) {
+      if (event.target instanceof Node && !compact.current?.contains(event.target)) setOpen(false)
+    }
+    function resize() {
+      if (!toggle.current?.getClientRects().length) setOpen(false)
+    }
+    document.addEventListener('keydown', escape)
+    if (open) {
+      document.addEventListener('pointerdown', outside)
+      document.addEventListener('focusin', outside)
+      window.addEventListener('resize', resize)
+    }
+    return () => {
+      document.removeEventListener('keydown', escape)
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      window.removeEventListener('resize', resize)
+    }
+  }, [open])
+
+  // A parked pointer and keyboard focus may target two different shortcuts.
+  const hint = (name: string) => ({
+    'data-tip': tip === name || undefined,
+    onPointerEnter: () => setTip(name),
+    onFocus: () => setTip(name),
+  })
+  return (
+    <>
+      <div ref={start} className="navStart" aria-hidden="true" />
+      <header className="siteHeader" data-pinned={pinned}>
+        <nav className="wrap headerRow" aria-label={tr('Principal')}>
+          <Brand home={path === '/' && !open} />
+          <div className="navSections">
+            {sections.map(([href, name]) => (
+              <a className="navLink" key={href} href={local(href)} aria-current={current(href)}>
+                {tr(name)}
+              </a>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="navSearch"
+            onClick={search}
+            aria-label={tr('Rechercher')}
+            aria-keyshortcuts="Control+k Meta+k"
+            aria-haspopup="dialog"
+          >
+            <Search aria-hidden="true" />
+            <span>{tr('Rechercher un titre…')}</span>
+            <kbd aria-hidden="true">{mac ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
+          <div className="navShortcuts">
+            {shortcuts.map(([href, name, Icon]) => (
+              <a
+                className="navLink navIcon"
+                key={href}
+                href={local(href)}
+                aria-current={current(href)}
+                aria-label={tr(name)}
+                {...hint(name)}
+              >
+                <Icon aria-hidden="true" />
+                <span className="navTip" aria-hidden="true">
+                  {tr(name)}
+                </span>
+              </a>
+            ))}
+          </div>
+          <a className="navLink navPlans" aria-current={current('/offres')} href={local('/offres')}>
+            {tr('Tarifs')}
+          </a>
+          <button
+            type="button"
+            className={initial ? 'navAccount navAvatar' : 'navAccount'}
+            aria-label={tr(initial ? 'Mon compte' : 'Connexion')}
+            aria-haspopup="dialog"
+            onClick={account}
+            {...(initial && hint('Mon compte'))}
+          >
+            {initial ? (
+              <>
+                {initial}
+                <span className="navTip" aria-hidden="true">
+                  {tr('Mon compte')}
+                </span>
+              </>
+            ) : (
+              <>
+                <UserRound aria-hidden="true" />
+                <span>{tr('Connexion')}</span>
+              </>
+            )}
+          </button>
+          <div className="navCompact" ref={compact}>
+            <button
+              type="button"
+              ref={toggle}
+              className="navToggle"
+              aria-expanded={open}
+              aria-controls="site-menu"
+              aria-label={tr('Menu')}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+            </button>
+            <div className="navPanel" id="site-menu" hidden={!open}>
+              {open &&
+                menu.map(([href, name, Icon]) => (
+                  <a
+                    key={href}
+                    href={local(href)}
+                    aria-current={current(href)}
+                    onClick={() => setOpen(false)}
+                  >
+                    <Icon aria-hidden="true" />
+                    {tr(name)}
+                    <ChevronRight aria-hidden="true" />
+                  </a>
+                ))}
+            </div>
+          </div>
+        </nav>
+      </header>
+    </>
+  )
+}

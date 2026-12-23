@@ -34,8 +34,7 @@
   font-size: 1.115rem;
 }
 .devHub a,
-.homeUpgrade a,
-.upgradeLink {
+.homeUpgrade a {
   text-decoration: none;
 }
 .devHub a.button {

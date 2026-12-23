@@ -100,8 +100,10 @@ a {
   color: var(--primary-hover);
   text-underline-offset: 3px;
 }
-a:hover {
-  color: var(--text);
+@media (hover: hover) {
+  a:hover {
+    color: var(--text);
+  }
 }
 [role='alert'] {
   color: var(--error);
@@ -175,11 +177,19 @@ a:hover {
   flex: none;
   overflow: visible;
 }
-.brand:is(:hover, :focus-visible) path {
-  animation: peak 0.56s var(--ease) both;
+@media (hover: hover) {
+  .brand:hover {
+    --brand-lift: peak;
+  }
 }
-.brand:is(:hover, :focus-visible) path + path {
-  animation-delay: 95ms;
+.brand:focus-visible {
+  --brand-lift: peak;
+}
+.brand path {
+  animation: var(--brand-lift, none) 460ms var(--ease) both;
+}
+.brand path + path {
+  animation-delay: 75ms;
 }
 @keyframes peak {
   0%,
@@ -187,10 +197,10 @@ a:hover {
     transform: translateY(0);
   }
   22% {
-    transform: translateY(3px);
+    transform: translateY(1px);
   }
   54% {
-    transform: translateY(-5px);
+    transform: translateY(-3px);
   }
   80% {
     transform: translateY(1px);
@@ -249,22 +259,24 @@ a:hover {
   background: var(--danger-bg);
   border-color: transparent;
 }
-.button:not(:disabled):hover {
-  background: var(--secondary-hover);
-  border-color: var(--edge);
-}
-.button[data-variant='primary']:not(:disabled):hover {
-  background: var(--primary-hover);
-  border-color: transparent;
-}
-.button[data-variant='ghost']:not(:disabled):hover {
-  background: var(--secondary);
-  border-color: transparent;
-  color: var(--text);
-}
-.button[data-variant='danger']:not(:disabled):hover {
-  background: #fa607532;
-  border-color: transparent;
+@media (hover: hover) {
+  .button:not(:disabled):hover {
+    background: var(--secondary-hover);
+    border-color: var(--edge);
+  }
+  .button[data-variant='primary']:not(:disabled):hover {
+    background: var(--primary-hover);
+    border-color: transparent;
+  }
+  .button[data-variant='ghost']:not(:disabled):hover {
+    background: var(--secondary);
+    border-color: transparent;
+    color: var(--text);
+  }
+  .button[data-variant='danger']:not(:disabled):hover {
+    background: #fa607532;
+    border-color: transparent;
+  }
 }
 .button:not(:disabled):active {
   transform: scale(0.97);
@@ -328,9 +340,11 @@ a:hover {
 .inputWrap button {
   margin-right: -9px;
 }
-.inputWrap:hover,
-.choice .choiceTrigger:hover {
-  border-color: var(--quiet);
+@media (hover: hover) {
+  .inputWrap:hover,
+  .choice .choiceTrigger:hover {
+    border-color: var(--quiet);
+  }
 }
 .inputWrap:focus-within {
   color: var(--primary-hover);
@@ -383,10 +397,12 @@ a:hover {
   color: var(--muted);
   border-radius: var(--r-xs);
 }
-.switch button:hover,
-.filters button:hover {
-  background: var(--raised);
-  color: var(--text);
+@media (hover: hover) {
+  .switch button:hover,
+  .filters button:hover {
+    background: var(--raised);
+    color: var(--text);
+  }
 }
 .switch button[aria-pressed='true'] {
   background: var(--secondary-hover);

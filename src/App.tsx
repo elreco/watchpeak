@@ -11,74 +11,34 @@ import {
   episodeCacheTimes,
 } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Home } from './Home.tsx'
 import { Compare } from './Compare.tsx'
 import { Developers } from './Developers.tsx'
 import { Commerce } from './Commerce.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
-import { categoryPath, type PageData } from '../shared/pages.ts'
-import {
-  ArrowUpRight,
-  Bookmark,
-  ChartNoAxesColumn,
-  CodeXml,
-  CreditCard,
-  Columns2,
-  Compass,
-  Info,
-  Menu,
-  House,
-  RefreshCw,
-  Search,
-  UserRound,
-} from 'lucide-react'
+import type { PageData } from '../shared/pages.ts'
+import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
+import { SiteHeader } from './SiteHeader.tsx'
 import { type Title, type Episode, keyOf, mergeCommunity, validId } from '../shared/model.ts'
 import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
-import { Catalog, Finder, Shelf, navigate } from './Catalog.tsx'
-import { Brand, Button, IconButton, Loader, Modal } from './ui/components.tsx'
+import { Catalog, Finder, Shelf } from './Catalog.tsx'
+import { Button, Loader, Modal } from './ui/components.tsx'
 import { EmptyState, TitleLoading } from './ui/feedback.tsx'
 import { Hero } from './Hero.tsx'
 import { useResource } from './useResource.ts'
 
 const Share = lazy(() => import('./Share.tsx').then((m) => ({ default: m.Share })))
 const DesignSystem = lazy(() => import('./DesignSystem.tsx'))
-const links = [
-  ['/', 'Accueil', House],
-  [categoryPath('series'), 'Explorer', Compass],
-  [categoryPath('series', true), 'Classements', ChartNoAxesColumn],
-  ['/comparer', 'Comparer', Columns2],
-  ['/liste', 'Ma liste', Bookmark],
-  ['/api', 'API & MCP', CodeXml],
-] as const
 const screens = {
   search: 'Recherche',
   add: 'Ajouter un titre',
   rate: 'Donner une note',
   user: 'Compte',
-  menu: 'Menu',
   method: 'Méthode',
   share: 'Partager',
-}
-function StickyHeader({ children }: { children: ReactNode }) {
-  const start = useRef<HTMLDivElement>(null)
-  const [pinned, setPinned] = useState(false)
-  useEffect(() => {
-    if (!start.current || !('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting))
-    observer.observe(start.current)
-    return () => observer.disconnect()
-  }, [])
-  return (
-    <>
-      <div ref={start} className="navStart" aria-hidden="true" />
-      <header className="siteHeader" data-pinned={pinned}>
-        {children}
-      </header>
-    </>
-  )
 }
 function NavigationStatus() {
   const { tr } = useLocale()
@@ -139,11 +99,7 @@ function Page({ page }: { page: PageData }) {
   const { tr, local, locale, tag } = useLocale()
 
   const { path, selection } = page
-  const [mac, setMac] = useState(false)
   const [returnPath, setReturnPath] = useState('/')
-  useEffect(() => {
-    setMac(/Mac|iPhone|iPad/.test(navigator.platform))
-  }, [])
   const [screen, setScreen] = useState<keyof typeof screens | null>(null)
   const [episodeKey, setEpisodeKey] = useState<string | null>(null)
   const close = () => {
@@ -224,55 +180,13 @@ function Page({ page }: { page: PageData }) {
   const others = selection.filter((p) => p.kind === title?.kind && p.id !== id)
   return (
     <>
-      <StickyHeader>
-        <div className="wrap headerRow">
-          <Brand />
-          <nav aria-label={tr('Principal')}>
-            {links.map(([href, name, Icon]) => (
-              <a
-                key={href}
-                href={local(href)}
-                aria-current={
-                  path === href
-                    ? 'page'
-                    : href !== '/' && path.startsWith(href.split('/').slice(0, 2).join('/') + '/')
-                      ? 'location'
-                      : undefined
-                }
-              >
-                <Icon />
-                {tr(name)}
-              </a>
-            ))}
-          </nav>
-          <button className="search" aria-label={tr('Rechercher')} onClick={search}>
-            <Search />
-            <span>{tr('Rechercher un titre…')}</span>
-            <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd>
-          </button>
-          <a
-            className="upgradeLink"
-            aria-current={path === '/offres' ? 'page' : undefined}
-            href={local('/offres')}
-          >
-            <CreditCard />
-            <span>{tr('Tarifs')}</span>
-          </a>
-          <Button className="account" aria-label={tr('Mon compte')} onClick={() => setScreen('user')}>
-            {account.user ? (
-              profileInitial(account.user)
-            ) : (
-              <>
-                <UserRound />
-                <span>{tr('Connexion')}</span>
-              </>
-            )}
-          </Button>
-          <IconButton variant="ghost" label={tr('Menu')} onClick={() => setScreen('menu')}>
-            <Menu />
-          </IconButton>
-        </div>
-      </StickyHeader>
+      <SiteHeader
+        path={path}
+        kind={title?.kind}
+        initial={account.user ? profileInitial(account.user) : undefined}
+        search={search}
+        account={() => setScreen('user')}
+      />
       {(path === '/' || id) && phase === 'offline' && (
         <div className="wrap listHint" role="status">
           <ListStatus list={account.list} />
@@ -495,24 +409,6 @@ function Page({ page }: { page: PageData }) {
             ) : (
               <Rate title={title} episode={episode} account={account} close={close} />
             ))}
-          {screen === 'menu' && (
-            <div className="menu">
-              {links.map(([link, name, Icon]) => (
-                <Button variant="ghost" key={link} onClick={() => navigate(local(link))}>
-                  <Icon />
-                  {tr(name)}
-                </Button>
-              ))}
-              <Button variant="ghost" onClick={() => navigate(local('/espace'))}>
-                <UserRound />
-                {tr('Mon espace')}
-              </Button>
-              <Button variant="primary" onClick={() => navigate(local('/offres'))}>
-                <CreditCard />
-                {tr('Offres et tarifs')}
-              </Button>
-            </div>
-          )}
           {screen === 'share' && title && !daily?.personal && (
             <Suspense fallback={<Loader label={tr('Chargement…')} />}>
               <Share title={title} />
