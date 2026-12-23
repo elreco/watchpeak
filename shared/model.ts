@@ -64,8 +64,9 @@ export const home = 'series-tt0903747'
 export const keyOf = (ep: Pick<Episode, 's' | 'e'>) => ep.s + 'x' + ep.e
 export const mean = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
-// Keep the press panel visible without giving AlloCiné a second vote.
-export const inAverage = (r: Rating) => !r.positive && r.source !== 'AlloCiné presse'
+// A provider's critic panel must not give it a second vote in the audience average.
+export const isPress = (r: Rating) => r.source === 'AlloCiné presse' || r.source === 'IGDB presse'
+export const inAverage = (r: Rating) => !r.positive && !isPress(r)
 export function aggregate(ratings: Rating[]) {
   const values = ratings.filter(inAverage).map((r) => r.value)
   return mean(values)

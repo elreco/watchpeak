@@ -68,7 +68,7 @@ export function Method() {
       <h2>{tr('Pourquoi certains pourcentages sont-ils à part ?')}</h2>
       <p>
         {tr(
-          'Un taux de 90 % d’avis positifs indique que neuf avis sur dix recommandent le titre. Il ne donne pas l’intensité de ces avis. Les pourcentages de recommandation de Steam et de Rotten Tomatoes restent donc séparés du score global.',
+          'Sur Steam, 90 % d’avis positifs signifie que neuf avis sur dix recommandent le jeu. Ce pourcentage reste à part. Sur RAWG, une note de 4 sur 5 compte pour 8 sur 10 dans le score global.',
         )}
       </p>
       <h2>{tr('Que montre la heatmap des épisodes ?')}</h2>
@@ -127,6 +127,10 @@ export function Method() {
         <a href="https://store.steampowered.com/">
           <Source name="Steam" />
         </a>
+        ,{' '}
+        <a href="https://rawg.io/">
+          <Source name="RAWG" />
+        </a>
         {tr('. Animés ·')}{' '}
         <a href="https://anilist.co/">
           <Source name="AniList" />
@@ -182,6 +186,9 @@ export function Footer() {
         <Brand />
         <p>{tr('Notes, épisodes et classements de séries, films, jeux vidéo et animés.')}</p>
         <LanguagePicker />
+        <a className="gameCredit" href="https://rawg.io/">
+          {tr('Notes de jeux vidéo')} <Source name="RAWG" />
+        </a>
       </div>
       <div>
         <b>{tr('Explorer')}</b>

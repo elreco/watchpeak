@@ -13,7 +13,7 @@ import {
   ExternalLink,
   Trophy,
 } from 'lucide-react'
-import { keyOf, scoreText, mean, num, type Episode, type Title } from '../shared/model.ts'
+import { keyOf, scoreText, mean, num, isPress, type Episode, type Title } from '../shared/model.ts'
 
 import { Button, IconButton, Choice, Segmented, Modal } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
@@ -618,8 +618,10 @@ export function Comparisons({ title, rate }: { title: Title; rate: () => void })
             <ExternalLink size={15} />
           </a>
         ))}
-        {title.ratings.some((r) => r.source === 'AlloCiné presse') && (
-          <p>{tr('La note presse AlloCiné est présentée séparément et reste hors du score global.')}</p>
+        {title.ratings.some(isPress) && (
+          <p>
+            {tr('Les notes de la presse sont affichées séparément et restent hors du score global.')}
+          </p>
         )}
         {title.ratings.some((r) => r.positive) && (
           <p>{tr('Les pourcentages d’avis positifs sont exclus de la moyenne.')}</p>

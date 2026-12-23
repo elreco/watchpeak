@@ -96,11 +96,33 @@ test('Une seule requête de détail par plateforme et aucune note de la recherch
   assert.equal(new Set(calls).size, 4)
 })
 
+test('La fiche film TMDB vérifie les identifiants externes et les votes en une seule lecture', async (t) => {
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const u = new URL(url)
+    calls.push(u.pathname + ':' + (u.searchParams.get('append_to_response') ?? ''))
+    if (u.pathname.startsWith('/3/find/')) return Response.json({ movie_results: [{ id: 100 }] })
+    return Response.json({
+      id: 100,
+      imdb_id: 'tt7450003',
+      external_ids: { imdb_id: 'tt7450003' },
+      vote_average: 8.2,
+      vote_count: 111,
+    })
+  })
+  const result = await tmdbTitle('tt7450003', false)
+  assert.equal(result?.detail?.vote_average, 8.2)
+  assert.deepEqual(calls, ['/3/find/tt7450003:', '/3/movie/100:external_ids'])
+})
+
 test('Une correspondance TMDB ambiguë ou contraire à l’identifiant IMDb est écartée', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url: string) => {
     const path = new URL(url).pathname
     if (path === '/3/find/tt7450001') return Response.json({ movie_results: [{ id: 10 }, { id: 11 }] })
     if (path === '/3/find/tt7450002') return Response.json({ movie_results: [{ id: 10 }] })
+    if (path === '/3/find/tt7450004') return Response.json({ movie_results: [{ id: 12 }] })
+    if (path === '/3/movie/12')
+      return Response.json({ id: 12, imdb_id: 'tt7450004', external_ids: { imdb_id: 'tt7450009' } })
     return Response.json({
       id: 10,
       title: 'Autre',
@@ -109,7 +131,8 @@ test('Une correspondance TMDB ambiguë ou contraire à l’identifiant IMDb est 
       vote_count: 42,
     })
   })
-  for (const id of ['tt7450001', 'tt7450002']) assert.equal(await tmdbTitle(id, false), undefined)
+  for (const id of ['tt7450001', 'tt7450002', 'tt7450004'])
+    assert.equal(await tmdbTitle(id, false), undefined)
 })
 
 test('Si TVmaze est indisponible, la grille se reconstruit sur les épisodes réels et écarte les doublons', async (t) => {

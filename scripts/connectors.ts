@@ -7,8 +7,22 @@ const base = new URL(origin || 'http://127.0.0.1:8080')
 const expected = new Set(
   args.filter((arg) => arg.startsWith('--require=')).flatMap((arg) => arg.slice(10).split(',')),
 )
-const titles = args.filter((arg) => !arg.startsWith('--require='))
-if (!titles.length) titles.push(home, 'movie-tt0816692', 'game-1245620', 'anime-16498')
+const report = args.includes('--bilan')
+const titles = [...new Set(args.filter((arg) => !arg.startsWith('--require=') && arg !== '--bilan'))]
+if (!titles.length) {
+  titles.push(home, 'movie-tt0816692', 'game-1245620', 'anime-16498')
+  if (report)
+    titles.push(
+      'series-tt11280740',
+      'series-tt7366338',
+      'movie-tt15239678',
+      'movie-tt1375666',
+      'game-1903340',
+      'game-1086940',
+      'anime-52991',
+      'anime-1535',
+    )
+}
 if (titles.some((id) => !validId.test(id)) || base.username || base.password)
   throw new Error('URL ou identifiant de titre invalide')
 
@@ -28,6 +42,10 @@ const providers = [
   'RAWG',
 ]
 const observed = new Set<string>()
+const rows: Title[] = []
+const detail = (...items: unknown[]) => {
+  if (!report) console.log(...items)
+}
 function age(time?: number) {
   return time === undefined ? 'inconnu' : Math.max(0, Math.floor((Date.now() - time) / 1000)) + ' s'
 }
@@ -45,8 +63,9 @@ for (const id of titles) {
     const data: Title = await request('/ui/title/' + id)
     if (data.id !== id) throw Error('Identifiant inattendu')
     const title = currentTitle(data, Date.now())
-    console.log('\n' + id, title.cached ? 'sans relevé récent' : 'collecté le ' + title.fetchedAt)
-    if (title.cached || !title.ratings.length) console.log('  Aucune note externe sur le titre.')
+    rows.push(title)
+    detail('\n' + id, title.cached ? 'sans relevé récent' : 'collecté le ' + title.fetchedAt)
+    if (title.cached || !title.ratings.length) detail('  Aucune note externe sur le titre.')
     if (
       title.ratings.length !== data.ratings.length ||
       title.episodes.some(
@@ -58,7 +77,7 @@ for (const id of titles) {
     }
     for (const r of title.ratings) {
       observed.add(r.source)
-      console.log(
+      detail(
         ' ',
         r.source,
         r.raw,
@@ -73,7 +92,7 @@ for (const id of titles) {
     }
     const links = title.episodes.filter((ep) => imdbEpisodeLink(id, ep)?.exact)
     if (links.length)
-      console.log(
+      detail(
         '  Liens directs vers IMDb ·',
         links.length + '/' + title.episodes.length,
         'épisodes · les liens seuls ne comptent pas dans la moyenne',
@@ -81,7 +100,7 @@ for (const id of titles) {
     for (const [source, stamp] of episodeCacheTimes(title)) {
       const covered = title.episodes.filter((ep) => ep.scores[source] !== undefined)
       const latest = covered.at(-1)!
-      console.log(
+      detail(
         ' ',
         source,
         covered.length + '/' + title.episodes.length,
@@ -91,10 +110,39 @@ for (const id of titles) {
       )
       observed.add(source + ':episodes')
     }
+    if (title.imdbDaily) observed.add('IMDb:daily')
+    else if (
+      title.ratings.some((r) => r.source === 'IMDb') ||
+      title.episodes.some((ep) => ep.scores.IMDb != null)
+    )
+      observed.add('IMDb:graphql')
   } catch (e) {
     console.error(id, e instanceof Error ? e.message : 'Erreur')
     process.exitCode = 1
   }
+}
+if (report) {
+  console.log('\nFiches reçues · ' + rows.length + '/' + titles.length)
+  console.log('| Source | Films | Séries | Animés | Jeux | Épisodes notés |')
+  console.log('| --- | ---: | ---: | ---: | ---: | ---: |')
+  const episodes = rows.flatMap((t) => t.episodes)
+  for (const source of providers) {
+    const coverage = ['movie', 'series', 'anime', 'game'].map((kind) => {
+      const sample = rows.filter((t) => t.kind === kind)
+      const n = sample.filter((t) => t.ratings.some((r) => r.source === source)).length
+      return sample.length ? n + '/' + sample.length : '—'
+    })
+    const rated = episodes.filter((ep) => ep.scores[source] != null).length
+    console.log(
+      '| ' +
+        [source, ...coverage, episodes.length ? rated + '/' + episodes.length : '—'].join(' | ') +
+        ' |',
+    )
+  }
+  const dates = new Set(rows.flatMap((t) => (t.imdbDaily ? [t.imdbDaily.runDate] : [])))
+  if (dates.size) console.log('\nIMDb · fichier quotidien du', [...dates].join(', '))
+  if (observed.has('IMDb:graphql')) console.log('IMDb · flux GraphQL observé')
+  console.log('Les dénominateurs portent sur les fiches reçues, tous types de sources confondus.')
 }
 try {
   const scores = await request('/ui/votes/' + titles[0])

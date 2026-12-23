@@ -125,7 +125,7 @@ export async function anime(id: string): Promise<Title> {
             'https://api.myanimelist.net/v2/anime/' +
               key +
               '?fields=mean,num_scoring_users,start_date,main_picture,genres,num_episodes,status,media_type',
-            { headers: { 'X-MAL-CLIENT-ID': process.env.MAL_CLIENT_ID } },
+            { redirect: 'error', headers: { 'X-MAL-CLIENT-ID': process.env.MAL_CLIENT_ID } },
             3400,
           ),
         )
@@ -168,7 +168,7 @@ export async function anime(id: string): Promise<Title> {
   }
   const ratings = unique([
     liveRating(d, 'AniList', 'AniList', 'https://anilist.co/anime/' + a?.id, a?.averageScore, 100),
-    m && m.num_scoring_users > 0
+    m && Number.isSafeInteger(m.num_scoring_users) && m.num_scoring_users > 0
       ? liveRating(
           m,
           'MyAnimeList',

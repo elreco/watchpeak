@@ -33,14 +33,12 @@ export async function tmdbTitle(id: string, series: boolean) {
     const rows = series ? result?.tv_results : result?.movie_results
     if (!Array.isArray(rows) || rows.length !== 1 || !positiveId(rows[0]?.id)) return
     const key = rows[0].id
+    // Validate the reverse mapping on the same response that carries the votes.
     const detail = await optional(
-      tmdb(
-        type + '/' + key + '?language=fr-FR' + (series ? '&append_to_response=external_ids' : ''),
-        true,
-      ),
+      tmdb(type + '/' + key + '?language=fr-FR&append_to_response=external_ids', true),
     )
-    const external = series ? detail?.external_ids?.imdb_id : detail?.imdb_id
-    if (detail && (detail.id !== key || (external && external !== id))) return
+    const ids = [detail?.imdb_id, detail?.external_ids?.imdb_id]
+    if (detail && (detail.id !== key || ids.some((value) => value && value !== id))) return
     const metadata = detail ?? rows[0]
     return { key, metadata, detail }
   })

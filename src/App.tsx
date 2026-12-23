@@ -20,7 +20,7 @@ import { Method, Footer, TitleOverview } from './Reference.tsx'
 import type { PageData } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
 import { SiteHeader } from './SiteHeader.tsx'
-import { type Title, type Episode, keyOf, mergeCommunity, validId } from '../shared/model.ts'
+import { type Title, type Episode, keyOf, mergeCommunity, validId, isPress } from '../shared/model.ts'
 import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
@@ -441,9 +441,11 @@ function Page({ page }: { page: PageData }) {
                   </p>
                 ))}
               </div>
-              {title?.ratings.some((r) => r.source === 'AlloCiné presse') && (
+              {title?.ratings.some(isPress) && (
                 <p>
-                  {tr('La note presse AlloCiné est présentée séparément et reste hors du score global.')}
+                  {tr(
+                    'Les notes de la presse sont affichées séparément et restent hors du score global.',
+                  )}
                 </p>
               )}
               {!!episodeTimes.length && (
