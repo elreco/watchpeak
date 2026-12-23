@@ -6,7 +6,9 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { detail, search, selection } from './catalog.ts'
 import { startDisplay } from './imdb/runtime.ts'
-import { billing, getHistory } from './billing.ts'
+import { billing } from './billing.ts'
+import { openapi } from './openapi.ts'
+import { studioRoute } from './studio.ts'
 import { community, config } from './community.ts'
 import { findPicks, mcp, votes } from './mcp.ts'
 import { siteCard, renderCard } from './share.ts'
@@ -129,7 +131,13 @@ const apiKey = process.env.WATCHPEAK_API_KEY
 const digest = (s: string) => createHash('sha256').update(s).digest()
 app.use(
   ['/v1', '/mcp'],
-  rateLimit({ limit: 60, windowMs: 60000, standardHeaders: true, legacyHeaders: false }),
+  rateLimit({
+    limit: 60,
+    windowMs: 60000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'rate_limit_exceeded' },
+  }),
   (req, res, next) => {
     const origin = req.get('origin')
     if (origin && origin !== req.protocol + '://' + req.get('host') && origin !== process.env.PUBLIC_URL)
@@ -139,8 +147,15 @@ app.use(
     next()
   },
 )
-app.get('/v1/history/:id', getHistory)
-app.get('/v1/titles', (req, res) => res.json(findPicks(String(req.query.q ?? ''))))
+app.get('/v1/history/:id', studioRoute('community_history'))
+app.post('/v1/compare', studioRoute('compare_titles'))
+app.post('/v1/analyze', studioRoute('analyze_ratings'))
+app.get('/v1/titles', (req, res) => {
+  const q = req.query.q ?? ''
+  if (typeof q !== 'string' || q.length > 100)
+    return res.status(400).json({ error: 'invalid_parameters' })
+  res.json(findPicks(q.trim()))
+})
 app.get('/v1/ratings/:id', async (req, res) => {
   if (!validId.test(req.params.id)) return res.sendStatus(400)
   res.json(await votes(req.params.id))
@@ -149,6 +164,8 @@ app.post('/mcp', mcp)
 app.all('/mcp', (_req, res) => res.set('Allow', 'POST').sendStatus(405))
 app.use(['/v1', '/ui'], (_req, res) => res.sendStatus(404))
 const origin = new URL((!personal && process.env.PUBLIC_URL) || 'http://127.0.0.1:' + port).origin
+const schema = openapi(origin)
+app.get('/openapi.json', (_req, res) => res.set('Cache-Control', 'public, max-age=600').json(schema))
 const files = {
   '/robots.txt': personal ? 'User-agent: *\nDisallow: /\n' : robots(origin),
   '/sitemap.xml': sitemap(origin),

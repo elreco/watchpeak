@@ -160,6 +160,9 @@ export function Share({ title }: { title: Title }) {
           </Button>
         )}
       </div>
+      {title.episodes.length > 0 && (
+        <a href={local('/espace')}>{tr('Fais voter ton audience sur cette série')} ↗</a>
+      )}
       {issue && (
         <p role="alert">
           {tr('Partage indisponible sur cet appareil. Tu peux enregistrer la carte ou copier le lien.')}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
+  ArrowRight,
+  ChevronDown,
   Check,
   ChartNoAxesColumn,
   Radio,
@@ -11,10 +13,11 @@ import {
   LockKeyhole,
 } from 'lucide-react'
 import type { useAccount } from './account.tsx'
+import { CopyText } from './Developers.tsx'
 import { useLocale } from './Locale.tsx'
 import { Button, Field, Loader, Segmented, Choice, RepositoryLink } from './ui/components.tsx'
 import { EmptyState } from './ui/feedback.tsx'
-import { plans, pollId, type Plan } from '../shared/plans.ts'
+import { placement, plans, pollId, type Plan } from '../shared/plans.ts'
 import { picks } from '../shared/picks.ts'
 import { mean, scoreText, type Title } from '../shared/model.ts'
 import { band } from '../shared/analytics.ts'
@@ -34,12 +37,19 @@ type Poll = {
   scores: Record<number, { mean: number; count: number; mine: number | null }>
 }
 const capabilities = {
+  free: [
+    'Votes, grilles et partage',
+    'Export de tes notes',
+    'Une campagne de vote',
+    'Recherche et notes par API et MCP',
+  ],
   plus: ['Bilan personnel', 'Répartition de tes notes', 'Moyennes par titre'],
-  creator: ['Bilan personnel', 'Jusqu’à 500 campagnes', 'Grilles de vote à partager'],
+  creator: ['Tout Plus', 'Jusqu’à 500 campagnes', 'Grilles de vote à partager'],
   studio: [
     'Toutes les fonctions de Creator',
     'Historique de la communauté',
-    '200 000 requêtes par mois',
+    'Comparer des titres',
+    'Analyser mes notes',
   ],
 }
 const names = { free: 'Gratuit', plus: 'Plus', creator: 'Creator', studio: 'Studio' }
@@ -53,15 +63,41 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
   const [member, setMember] = useState<Membership>()
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState('')
-  const [status, setStatus] = useState({ portal: false, checkout: false })
+  const [conflict, setConflict] = useState<{ offer: Plan; requested: Plan; replace: string }>()
+  const [status, setStatus] = useState({ portal: false, checkout: false, loaded: false })
   const [annual, setAnnual] = useState(false)
+  const [focus, highlight] = useState('plus')
+  const [syncing, setSyncing] = useState(false)
+  const [studioFocus, focusKey] = useState(false)
   useEffect(() => {
-    void fetch('/api/billing/status')
-      .then((r) => r.json())
-      .then(setStatus)
-      .catch(() => {})
+    if (path === '/espace' && studioFocus && member && !syncing)
+      document.getElementById('studio')?.scrollIntoView({ block: 'start' })
+  }, [path, studioFocus, member?.plan, syncing])
+  useEffect(() => {
+    const search = new URLSearchParams(location.search)
+    const tier = search.get('plan')
+    focusKey(location.hash === '#studio')
+    const chooseFromLocation = () => {
+      const requested = location.hash.slice(1)
+      if (plans.some((p) => p.tier === requested)) highlight(requested)
+      else if (tier && plans.some((p) => p.tier === tier)) highlight(tier)
+    }
+    chooseFromLocation()
+    if (tier === 'plus') setAnnual(search.get('cycle') === 'year')
+    window.addEventListener('hashchange', chooseFromLocation)
+    return () => window.removeEventListener('hashchange', chooseFromLocation)
   }, [])
   useEffect(() => {
+    if (path === '/vote') return
+    void fetch('/api/billing/status', { signal: AbortSignal.timeout(6000) })
+      .then((r) => r.json())
+      .then((data) =>
+        setStatus({ portal: data.portal === true, checkout: data.checkout === true, loaded: true }),
+      )
+      .catch(() => setStatus({ portal: false, checkout: false, loaded: true }))
+  }, [])
+  useEffect(() => {
+    setConflict(undefined)
     setMember(undefined)
     setError(false)
     if (!user || !db || path === '/vote') return
@@ -76,6 +112,10 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
         return
       }
       setMember(result.data)
+      setSyncing(
+        result.data.plan === 'free' &&
+          new URLSearchParams(location.search).get('checkout') === 'success',
+      )
       if (
         result.data.plan === 'free' &&
         new URLSearchParams(location.search).get('checkout') === 'success' &&
@@ -89,8 +129,10 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
       clearTimeout(timer)
     }
   }, [db, user, path])
-  async function open(key: string) {
+  async function open(key: string, replace?: string) {
     if (!user || !db) return signIn()
+    if (busy) return
+    setConflict(undefined)
     setBusy(key)
     setError(false)
     try {
@@ -99,8 +141,27 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
       const res = await fetch('/api/billing/' + (key === 'portal' ? 'portal' : 'checkout'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ plan: key }),
+        body: JSON.stringify({
+          plan: key,
+          replace,
+          from: placement(new URLSearchParams(location.search).get('from')),
+        }),
       })
+      if (res.status === 409 && res.headers.get('content-type')?.includes('application/json')) {
+        const pending = await res.json()
+        const offer = plans.find((p) => p.key === pending.offer)
+        const requested = plans.find((p) => p.key === key)
+        if (
+          pending.error === 'open_checkout' &&
+          offer &&
+          requested &&
+          typeof pending.replace === 'string'
+        ) {
+          setConflict({ offer, requested, replace: pending.replace })
+          setBusy('')
+          return
+        }
+      }
       if (!res.ok) throw Error()
       const url = new URL((await res.json()).url)
       if (!['https://checkout.stripe.com', 'https://billing.stripe.com'].includes(url.origin))
@@ -144,9 +205,32 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
         {pending ? (
           waiting
         ) : !user ? (
-          <EmptyState kind="votes" title={tr('Lance ton premier vote')} actions={access}>
-            {tr('Invite ton audience à noter chaque épisode. La première campagne est gratuite.')}
-          </EmptyState>
+          studioFocus ? (
+            <EmptyState
+              kind="key"
+              title={tr('Ma clé API')}
+              actions={
+                <>
+                  {access}
+                  <a href={local('/api')}>{tr('Tester la console')} ↗</a>
+                </>
+              }
+            >
+              {tr(
+                'Connecte-toi pour créer ou révoquer ta clé Studio. Les outils gratuits sont accessibles sans clé.',
+              )}
+              <br />
+              <a href={local('/offres?plan=studio&from=workspace#studio')}>{tr('Découvrir Studio')} ↗</a>
+            </EmptyState>
+          ) : (
+            <EmptyState kind="votes" title={tr('Lance ton premier vote')} actions={access}>
+              {tr('Invite ton audience à noter chaque épisode. La première campagne est gratuite.')}
+              <br />
+              <a href={local('/offres?plan=studio&from=workspace#studio')}>
+                {tr('Clé API')} · {tr('Découvrir Studio')}
+              </a>
+            </EmptyState>
+          )
         ) : member ? (
           <>
             <div className="commerceRow">
@@ -159,6 +243,29 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
               )}
               {portal}
             </div>
+            {syncing && (
+              <p role="status">
+                {tr(
+                  'Paiement en cours de vérification. Les accès apparaîtront après confirmation de Stripe.',
+                )}
+              </p>
+            )}
+            {member.plan === 'studio' ? (
+              <Studio key={user.id} account={account} />
+            ) : (
+              <div id="studio" className="memberStudio">
+                <div>
+                  <h2>Studio</h2>
+                  <p>
+                    {tr('Historique, comparaison et analyse')} · {tr('200 000 requêtes par mois')}
+                  </p>
+                </div>
+                <a className="button" href={local('/offres?plan=studio&from=workspace#studio')}>
+                  {tr('Découvrir Studio')}
+                  <ArrowRight />
+                </a>
+              </div>
+            )}
             <Workspace key={user.id} member={member} account={account} />
           </>
         ) : (
@@ -172,98 +279,285 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
       currency: 'EUR',
       minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
     }).format(amount / 100)
+  const plus = annual ? plans[1] : plans[0]
+  const saving = price(plans[0].amount * 12 - plans[1].amount)
+  const tiers = ['free', 'plus', 'creator', 'studio'] as const
+  const lines = [
+    ['Votes, grilles et partage', true, true, true, true],
+    ['Bilan personnel', false, true, true, true],
+    ['Campagnes de vote', '1', '1', '500', '500'],
+    ['Recherche et notes par API et MCP', true, true, true, true],
+    ['Historique, comparaison et analyse', false, false, false, true],
+  ] as const
+  function select(plan: Plan) {
+    highlight(plan.tier)
+    const query = new URLSearchParams(location.search)
+    query.set('plan', plan.tier)
+    if (plan.interval === 'year') query.set('cycle', 'year')
+    else query.delete('cycle')
+    window.history.replaceState(null, '', '/offres?' + query.toString() + '#' + plan.tier)
+    void open(plan.key)
+  }
   return (
-    <main className="wrap page commerce">
-      <div className="commerceHead">
+    <main className="wrap page commerce pricingPage">
+      <div className="pricingIntro">
         <h1>{tr('Offres et tarifs')}</h1>
         <p>
           {tr(
-            'Explore les notes et les grilles gratuitement. Soutiens Watch Peak en choisissant une offre hébergée.',
+            'Explore gratuitement. Choisis une offre pour analyser tes goûts, faire voter ton audience ou créer une application.',
           )}
         </p>
       </div>
-      <div className="commerceFree">
-        <Users />
-        <div>
-          <h2>{tr('Gratuit')}</h2>
-          <p>{tr('Votes, partage, export de tes notes et première campagne inclus.')}</p>
-        </div>
-        <a className="button" href={local('/espace')}>
-          {tr('Mon espace')}
-          <ArrowUpRight />
-        </a>
+      <div className="planShortcuts">
+        {(['plus', 'creator', 'studio'] as const).map((t, i) => (
+          <a
+            key={t}
+            href={'#' + t}
+            aria-current={focus === t ? 'location' : undefined}
+            onClick={() => highlight(t)}
+          >
+            {tr(['Analyser mes goûts', 'Faire voter mon audience', 'Intégrer l’API ou le MCP'][i])}
+            <ArrowRight />
+          </a>
+        ))}
       </div>
-      <div className="offers">
-        {plans
-          .filter((p) => p.tier !== 'plus' || annual === (p.interval === 'year'))
-          .map((p) => {
-            const Icon = { plus: ChartNoAxesColumn, creator: Radio, studio: Telescope }[p.tier]
-            return (
-              <article className="offer" key={p.tier}>
-                <div className="commerceRow">
-                  <h2>
-                    <Icon />
-                    {names[p.tier]}
-                  </h2>
-                </div>
-                <div className="offerPrice">
-                  <strong>{price(p.amount)}</strong> / {tr(p.interval === 'year' ? 'an' : 'mois')}
-                </div>
-                {p.tier === 'plus' ? (
-                  <Segmented
-                    value={p.interval}
-                    label={tr('Facturation')}
-                    options={[
-                      ['month', 'Mensuel'],
-                      ['year', 'Annuel'],
-                    ]}
-                    onChange={(v) => setAnnual(v === 'year')}
-                  />
+      <section className="planTable" aria-label={tr('Comparer les offres')}>
+        {tiers.map((tier, index) => {
+          const plan =
+            tier === 'free' ? null : tier === 'plus' ? plus : tier === 'creator' ? plans[2] : plans[3]
+          const Icon = [Users, ChartNoAxesColumn, Radio, Telescope][index]
+          const current = member?.plan === tier
+          return (
+            <article id={tier} key={tier} data-highlight={tier === focus} className="planColumn">
+              <h2>
+                <Icon />
+                {tr(names[tier])}
+              </h2>
+              <p>
+                {tr(
+                  [
+                    'Pour découvrir',
+                    'Pour suivre tes goûts',
+                    'Pour ton audience',
+                    'Pour tes applications',
+                  ][index],
+                )}
+              </p>
+              <div className="planCost">
+                <strong>{price(plan?.amount ?? 0)}</strong>
+                {plan && <span>/ {tr(plan.interval === 'year' ? 'an' : 'mois')}</span>}
+              </div>
+              <div className="planCycle">
+                {tier === 'plus' ? (
+                  <>
+                    <Segmented
+                      value={plus.interval}
+                      label={tr('Facturation')}
+                      options={[
+                        ['month', 'Mensuel'],
+                        ['year', 'Annuel'],
+                      ]}
+                      onChange={(v) => {
+                        setAnnual(v === 'year')
+                        highlight('plus')
+                      }}
+                    />
+                    <small aria-live="polite">
+                      {annual ? price(Math.round(plus.amount / 12)) + ' / ' + tr('mois') + ' · ' : ''}
+                      {tr('Économie annuelle')} · {saving}
+                    </small>
+                  </>
                 ) : (
-                  <p>{tr(p.tier === 'creator' ? 'Pour ton audience' : 'Pour tes applications')}</p>
+                  <small>
+                    {tr(
+                      ['Sans carte bancaire', '', 'Jusqu’à 500 campagnes', '200 000 requêtes par mois'][
+                        index
+                      ],
+                    )}
+                  </small>
                 )}
-                {p.interval === 'year' && (
-                  <div role="status" className="saving">
-                    {tr('Économie annuelle')} · {price(12 * plans[0].amount - p.amount)}
-                  </div>
-                )}
-                <ul>
-                  {capabilities[p.tier].map((c) => (
-                    <li key={c}>
-                      <Check />
-                      {tr(c)}
-                    </li>
-                  ))}
-                </ul>
-                {member?.plan === p.tier ? (
-                  <strong>{tr('Offre actuelle')}</strong>
-                ) : status.checkout && (!member || member.plan === 'free') ? (
-                  <Button
-                    variant="primary"
-                    disabled={pending || !!busy || (!!user && !member)}
-                    busy={busy === p.key ? tr('Chargement…') : undefined}
-                    onClick={() => open(p.key)}
-                  >
-                    {tr('Choisir')} {names[p.tier]}
+              </div>
+              {current ? (
+                <span className="button activePlan">
+                  <Check />
+                  {tr('Offre actuelle')}
+                </span>
+              ) : !plan ? (
+                <a className="button" href={local('/explorer/series')}>
+                  {tr('Explorer')}
+                </a>
+              ) : member && member.plan !== 'free' ? (
+                status.portal && member.customer ? (
+                  <Button onClick={() => open('portal')} disabled={!!busy}>
+                    {tr('Gérer mon abonnement')}
                   </Button>
                 ) : (
-                  !status.checkout && <small>{tr('Bientôt disponible')}</small>
-                )}
-              </article>
-            )
-          })}
-      </div>
-      {error && <p role="alert">{tr(errorText)}</p>}
-      {status.checkout && (
-        <p>
-          {tr(
-            'Prix TTC en euros. Renouvellement automatique, résiliation en fin de période depuis ton espace.',
-          )}
+                  <a className="button" href={local('/espace')}>
+                    {tr('Mon espace')}
+                  </a>
+                )
+              ) : !status.loaded ? (
+                <Button busy={tr('Chargement…')}>{tr('Choisir')}</Button>
+              ) : status.checkout ? (
+                <Button
+                  variant={tier === focus ? 'primary' : 'secondary'}
+                  disabled={pending || !!busy || (!!user && !member)}
+                  busy={busy === plan.key ? tr('Chargement…') : undefined}
+                  onClick={() => select(plan)}
+                >
+                  {tr('Choisir')} {names[tier]} <ArrowRight />
+                </Button>
+              ) : (
+                <a
+                  className="button"
+                  data-variant={tier === focus ? 'primary' : 'secondary'}
+                  href={local(tier === 'studio' ? '/api#analyze_ratings' : '/espace')}
+                >
+                  {tr(
+                    tier === 'studio'
+                      ? 'Tester la console'
+                      : tier === 'creator'
+                        ? 'Essayer gratuitement'
+                        : 'Mon espace',
+                  )}
+                  <ArrowRight />
+                </a>
+              )}
+              <ul>
+                {capabilities[tier].map((text) => (
+                  <li key={text}>
+                    <Check />
+                    {tr(text)}
+                  </li>
+                ))}
+              </ul>
+              {tier === 'studio' && status.checkout && (
+                <a href={local('/api#analyze_ratings')}>
+                  {tr('Tester la console')} <ArrowUpRight />
+                </a>
+              )}
+            </article>
+          )
+        })}
+      </section>
+      {error && (
+        <p
+          role="alert"
+          ref={(el) => {
+            el?.scrollIntoView({ block: 'center' })
+          }}
+        >
+          {tr(errorText)}
         </p>
       )}
+      {conflict && (
+        <div
+          className="commercePanel"
+          role="alert"
+          ref={(el) => {
+            el?.scrollIntoView({ block: 'center' })
+          }}
+        >
+          <p>
+            {tr('Tu as déjà ouvert un paiement. Changer d’offre fermera le précédent sans le débiter.')}
+          </p>
+          <div className="commerceRow">
+            <Button onClick={() => open(conflict.offer.key)}>
+              {tr('Reprendre')} {names[conflict.offer.tier]} · {price(conflict.offer.amount)} /{' '}
+              {tr(conflict.offer.interval === 'year' ? 'an' : 'mois')}
+            </Button>
+            <Button variant="primary" onClick={() => open(conflict.requested.key, conflict.replace)}>
+              {tr('Choisir')} {names[conflict.requested.tier]} · {price(conflict.requested.amount)} /{' '}
+              {tr(conflict.requested.interval === 'year' ? 'an' : 'mois')}
+            </Button>
+            <Button variant="ghost" onClick={() => setConflict(undefined)}>
+              {tr('Annuler')}
+            </Button>
+          </div>
+        </div>
+      )}
+      <div className="billingNote">
+        <LockKeyhole />
+        <span>
+          {tr(
+            status.loaded && !status.checkout
+              ? 'Les souscriptions sont temporairement indisponibles. Tu peux essayer les fonctionnalités gratuites.'
+              : 'Prix TTC en euros. Renouvellement automatique, résiliation en fin de période depuis ton espace.',
+          )}
+        </span>
+        {portal}
+      </div>
+      <section className="planComparison">
+        <h2>{tr('Comparer les offres')}</h2>
+        <div tabIndex={0} role="region" aria-label={tr('Comparer les offres')}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{tr('Fonctionnalités')}</th>
+                {tiers.map((t) => (
+                  <th key={t} scope="col">
+                    {tr(names[t])}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map(([label, ...cells]) => (
+                <tr key={label}>
+                  <th scope="row">{tr(label)}</th>
+                  {cells.map((v, i) => (
+                    <td key={i}>
+                      {v === true ? (
+                        <>
+                          <Check aria-hidden="true" />
+                          <span className="sr-only">{tr('Inclus')}</span>
+                        </>
+                      ) : v === false ? (
+                        '—'
+                      ) : (
+                        v
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div className="planFaq">
+        <h2>{tr('Questions fréquentes')}</h2>
+        <div>
+          {[
+            [
+              'Que puis-je tester gratuitement ?',
+              'Votes, partage, export de tes notes et première campagne inclus.',
+            ],
+            [
+              'Les notes IMDb sont-elles dans l’API ?',
+              'L’API et le MCP donnent accès aux votes de la communauté et aux analyses de tes propres notes. Les données tierces restent sur les fiches du site.',
+            ],
+            [
+              'Comment fonctionne le quota Studio ?',
+              'Le quota Studio est partagé entre REST et MCP. Il repart à zéro le premier jour du mois en UTC.',
+            ],
+            [
+              'Comment arrêter mon abonnement ?',
+              'Gère ton abonnement depuis ton espace. Ton accès continue jusqu’à la fin de la période payée.',
+            ],
+          ].map(([question, answer]) => (
+            <details key={question}>
+              <summary>
+                {tr(question)}
+                <ChevronDown />
+              </summary>
+              <p>{tr(answer)}</p>
+            </details>
+          ))}
+        </div>
+      </div>
       <div className="commerceRow">
         <a href={local('/api')}>{tr('API et MCP')} ↗</a>
-        {portal}
         <RepositoryLink />
       </div>
     </main>
@@ -401,11 +695,14 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
             </div>
           </form>
         ) : (
-          items && <a href={local('/offres')}>{tr('Plus de campagnes avec Creator')} ↗</a>
+          items && (
+            <a href={local('/offres?plan=creator&from=campaigns#creator')}>
+              {tr('Plus de campagnes avec Creator')} ↗
+            </a>
+          )
         )}
       </section>
       <Personal account={account} member={member} />
-      {member.plan === 'studio' && <Studio account={account} />}
     </>
   )
 }
@@ -505,7 +802,8 @@ function Personal({ account, member }: { account: Props['account']; member: Memb
         </>
       ) : (
         <p>
-          {rows.length} · {tr('Mes notes')}
+          {rows.length} · {tr('Mes notes')} ·{' '}
+          <a href={local('/offres?plan=plus&from=ratings#plus')}>{tr('Bilan personnel')} · Plus ↗</a>
         </p>
       )}
     </section>
@@ -514,6 +812,8 @@ function Personal({ account, member }: { account: Props['account']; member: Memb
 function Studio({ account }: { account: Props['account'] }) {
   const { tr, local } = useLocale()
   const [token, setToken] = useState('')
+  const [confirm, ask] = useState<'new' | 'revoke' | ''>('')
+  const [revoked, mark] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const hex = (v: Uint8Array) => Array.from(v, (x) => x.toString(16).padStart(2, '0')).join('')
@@ -527,6 +827,8 @@ function Studio({ account }: { account: Props['account'] }) {
         : null
       await account.db!.rpc('wp_set_key', { digest }).throwOnError()
       setToken(next)
+      ask('')
+      mark(!create)
     } catch {
       setError(true)
     } finally {
@@ -534,27 +836,50 @@ function Studio({ account }: { account: Props['account'] }) {
     }
   }
   return (
-    <section className="commercePanel">
+    <section id="studio" className="commercePanel">
       <h2>
         <LockKeyhole /> Studio
       </h2>
+      <p>
+        {tr('200 000 requêtes par mois')} ·{' '}
+        {tr(
+          'Le quota Studio est partagé entre REST et MCP. Il repart à zéro le premier jour du mois en UTC.',
+        )}
+      </p>
       <p>{tr('La nouvelle clé remplace la précédente. Copie-la avant de quitter cette page.')}</p>
       {token && (
         <Field
           autoComplete="off"
           label={tr('Clé API')}
+          type="password"
+          action={<CopyText value={token} />}
           readOnly
           value={token}
           onFocus={(e) => e.target.select()}
         />
       )}
       <div className="commerceRow">
-        <Button disabled={busy} onClick={() => update(true)}>
-          {tr('Nouvelle clé')}
-        </Button>
-        <Button disabled={busy} variant="danger" onClick={() => update(false)}>
-          {tr('Révoquer la clé')}
-        </Button>
+        {confirm ? (
+          <>
+            <span>{tr('La clé actuelle cessera de fonctionner immédiatement.')}</span>
+            <Button variant="danger" disabled={busy} onClick={() => update(confirm === 'new')}>
+              {tr(confirm === 'new' ? 'Nouvelle clé' : 'Révoquer la clé')}
+            </Button>
+            <Button disabled={busy} onClick={() => ask('')}>
+              {tr('Annuler')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button disabled={busy} onClick={() => ask('new')}>
+              {tr('Nouvelle clé')}
+            </Button>
+            <Button disabled={busy} variant="danger" onClick={() => ask('revoke')}>
+              {tr('Révoquer la clé')}
+            </Button>
+          </>
+        )}
+        {revoked && <span role="status">{tr('Clé révoquée')}</span>}
         <a href={local('/api')}>{tr('API et MCP')} ↗</a>
       </div>
       {error && <p role="alert">{tr(errorText)}</p>}

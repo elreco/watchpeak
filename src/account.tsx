@@ -242,7 +242,10 @@ export function Account({ account, close }: AccountProps) {
       location.pathname !== '/auth/callback'
     ) {
       try {
-        sessionStorage.setItem('wp.origin', returnPathAfterLogin(location.pathname + location.search))
+        sessionStorage.setItem(
+          'wp.origin',
+          returnPathAfterLogin(location.pathname + location.search + location.hash),
+        )
       } catch {}
     }
     setBusy(action)

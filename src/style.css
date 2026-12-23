@@ -1100,3 +1100,85 @@ footer a:not(.brand) {
 .socialLogin .button img {
   flex: none;
 }
+
+.upgradeLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #b3a2ff40;
+  background: var(--tint);
+  color: var(--primary-hover);
+  font-weight: 680;
+  white-space: nowrap;
+  font-size: var(--label);
+  border-radius: var(--r-sm);
+}
+.upgradeLink:hover,
+.upgradeLink[aria-current] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.headerRow nav {
+  gap: clamp(17px, 1.42vw, 25px);
+  margin-left: 10px;
+}
+.headerRow .search {
+  min-width: var(--control);
+  overflow: hidden;
+}
+.headerRow .search span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1280px) {
+  .headerRow nav a svg {
+    display: none;
+  }
+  .headerRow nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 1060px) {
+  .headerRow nav {
+    display: none;
+  }
+  .headerRow > .iconOnly {
+    display: inline-flex;
+  }
+}
+@media (max-width: 740px) {
+  .upgradeLink {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: var(--small);
+  }
+  .upgradeLink svg {
+    display: none;
+  }
+  .headerRow .brand {
+    font-size: 1.16rem;
+    gap: 4px;
+  }
+  .headerRow .brand svg {
+    width: 29px;
+  }
+  .headerRow .search {
+    min-width: 32px;
+  }
+  .headerRow .iconOnly,
+  .headerRow .search,
+  .headerRow .account {
+    width: 34px;
+  }
+}
+@media (max-width: 395px) {
+  .headerRow .brand span {
+    display: none;
+  }
+  .headerRow .brand svg {
+    width: 36px;
+  }
+}

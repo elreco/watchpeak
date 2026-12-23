@@ -13,6 +13,7 @@ import {
 import { useClock } from './useClock.ts'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Home } from './Home.tsx'
+import { Developers } from './Developers.tsx'
 import { Commerce } from './Commerce.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
 import { categoryPath, type PageData } from '../shared/pages.ts'
@@ -21,6 +22,7 @@ import {
   Bookmark,
   ChartNoAxesColumn,
   CodeXml,
+  Sparkles,
   Compass,
   Info,
   Menu,
@@ -32,7 +34,7 @@ import {
 import { type Card, type Title, type Episode, keyOf, mergeCommunity, validId } from '../shared/model.ts'
 import { Account, Rate, useAccount } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
-import { Catalog, Finder, Shelf, navigate, Developers } from './Catalog.tsx'
+import { Catalog, Finder, Shelf, navigate } from './Catalog.tsx'
 import { Brand, Button, IconButton, Loader, Modal } from './ui/components.tsx'
 import { EmptyState, TitleLoading } from './ui/feedback.tsx'
 import { Share } from './Share.tsx'
@@ -45,6 +47,7 @@ const links = [
   [categoryPath('series'), 'Explorer', Compass],
   [categoryPath('series', true), 'Classements', ChartNoAxesColumn],
   ['/liste', 'Ma liste', Bookmark],
+  ['/api', 'API & MCP', CodeXml],
 ] as const
 const storageKey = 'watchpeak.saved.v1'
 function initial(): Card[] {
@@ -261,6 +264,14 @@ function Page({ page }: { page: PageData }) {
             <span>{tr('Rechercher un titre…')}</span>
             <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd>
           </button>
+          <a
+            className="upgradeLink"
+            aria-current={path === '/offres' ? 'page' : undefined}
+            href={local('/offres')}
+          >
+            <Sparkles />
+            <span>{tr('Tarifs')}</span>
+          </a>
           <Button className="account" aria-label={tr('Mon compte')} onClick={() => setScreen('user')}>
             {account.user ? (
               account.user.email?.[0].toUpperCase()
@@ -498,9 +509,13 @@ function Page({ page }: { page: PageData }) {
                   {tr(name)}
                 </Button>
               ))}
-              <Button variant="ghost" onClick={() => navigate(local('/api'))}>
-                <CodeXml />
-                {tr('API et MCP')}
+              <Button variant="ghost" onClick={() => navigate(local('/espace'))}>
+                <UserRound />
+                {tr('Mon espace')}
+              </Button>
+              <Button variant="primary" onClick={() => navigate(local('/offres'))}>
+                <Sparkles />
+                {tr('Offres et tarifs')}
               </Button>
             </div>
           )}

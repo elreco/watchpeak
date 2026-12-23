@@ -82,3 +82,120 @@ test('Une facture mal réglée, remboursée ou contestée ne débloque pas les d
   hasMore = true
   assert.equal(await paymentSettled(fake, invoice), false)
 })
+
+test('Les quatre prix sont contrôlés par environnement, périodicité et catégorie avant paiement', async () => {
+  const { checkedPrice } = await import('../server/billing.ts')
+  for (const plan of plans) {
+    const price = {
+      id: 'price_example',
+      active: true,
+      livemode: false,
+      lookup_key: plan.key,
+      unit_amount: plan.amount,
+      currency: 'eur',
+      tax_behavior: 'inclusive',
+      billing_scheme: 'per_unit',
+      recurring: { interval: plan.interval, usage_type: 'licensed', interval_count: 1 },
+      product: { active: true, tax_code: plan.tier === 'plus' ? 'txcd_10103000' : 'txcd_10103001' },
+    } as Stripe.Price
+    assert.equal(checkedPrice([price], plan, false), price.id)
+    assert.throws(() => checkedPrice([price], plan, true))
+    assert.throws(() => checkedPrice([], plan, false))
+    assert.throws(() => checkedPrice([price, price], plan, false))
+    assert.throws(() => checkedPrice([{ ...price, active: false }], plan, false))
+    assert.throws(() =>
+      checkedPrice(
+        [{ ...price, product: { active: true, tax_code: null } as Stripe.Product }],
+        plan,
+        false,
+      ),
+    )
+    const params = checkoutParams('cus', price.id, 'https://watchpeak.example', 'session', plan)
+    assert.match(params.integration_identifier!, /^watchpeak_web_[a-z]{8}$/)
+    assert.equal(params.metadata?.offer, plan.key)
+    assert.equal(params.cancel_url?.includes('cycle=year'), plan.interval === 'year')
+  }
+})
+
+test('Un abandon reprend la même session, le changement de formule nécessite une confirmation liée à la session', async () => {
+  const { checkoutForCustomer } = await import('../server/billing.ts')
+  const first = plans[0]
+  const previous = {
+    id: 'price_month',
+    lookup_key: first.key,
+    currency: 'eur',
+    unit_amount: first.amount,
+    tax_behavior: 'inclusive',
+    billing_scheme: 'per_unit',
+    recurring: { interval: 'month', usage_type: 'licensed', interval_count: 1 },
+  }
+  const prior = {
+    id: 'cs_previous',
+    mode: 'subscription',
+    metadata: { service: 'watchpeak' },
+    status: 'open',
+    url: 'https://checkout.stripe.com/before',
+  }
+  let active = false,
+    expired = 0,
+    created = 0
+  const client = {
+    subscriptions: { list: () => (active ? [{ status: 'active' }] : []) },
+    checkout: {
+      sessions: {
+        list: async () => ({ data: [prior] }),
+        listLineItems: async () => ({ data: [{ price: previous, quantity: 1 }] }),
+        expire: async (id: string) => {
+          assert.equal(id, prior.id)
+          expired++
+        },
+        create: async (options: Stripe.Checkout.SessionCreateParams, request: Stripe.RequestOptions) => {
+          created++
+          assert.equal(options.line_items?.[0]?.price, 'price_annual')
+          assert.equal(request.idempotencyKey, 'wp-checkout-cus-cs_previous')
+          return { url: 'https://checkout.stripe.com/after' }
+        },
+      },
+    },
+  } as unknown as Stripe
+  const checkout = (annual: boolean, confirm?: string) =>
+    checkoutForCustomer(
+      client,
+      'cus',
+      annual ? plans[1] : first,
+      annual ? 'price_annual' : 'price_month',
+      'https://watchpeak.example',
+      confirm,
+    )
+  assert.equal((await checkout(false)).body.url, prior.url)
+  const conflict = await checkout(true)
+  assert.equal(conflict.status, 409)
+  assert.equal(conflict.body.offer, first.key)
+  assert.ok(conflict.body.replace)
+  assert.equal((await checkout(true, 'unrelated')).status, 409)
+  assert.equal(expired + created, 0)
+  assert.equal(
+    (await checkout(true, conflict.body.replace)).body.url,
+    'https://checkout.stripe.com/after',
+  )
+  assert.equal(expired, 1)
+  assert.equal(created, 1)
+  active = true
+  assert.equal((await checkout(true, conflict.body.replace)).status, 409)
+  assert.equal(expired + created, 2)
+})
+
+test('Seuls les points d’entrée reconnus accompagnent le choix du forfait', () => {
+  const params = (v: string) =>
+    checkoutParams('cus', 'price', 'https://test.example', 'attempt', plans[3], v)
+  assert.equal(params('console').metadata?.entry, 'console')
+  assert.equal(params('https://untrusted.invalid/?x').subscription_data?.metadata?.entry, 'pricing')
+  assert.equal(
+    returnPathAfterLogin('/offres?plan=studio&from=console#studio'),
+    '/offres?plan=studio&from=console#studio',
+  )
+  assert.equal(
+    returnPathAfterLogin('/offres?plan=creator&from=unknown#creator'),
+    '/offres?plan=creator#creator',
+  )
+})

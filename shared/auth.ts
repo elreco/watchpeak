@@ -1,4 +1,4 @@
-import { pollId } from './plans.ts'
+import { placement, plans, pollId } from './plans.ts'
 import { validId } from './model.ts'
 import { pageKind } from './pages.ts'
 import { language, localURL } from './locale.ts'
@@ -16,6 +16,22 @@ export function returnPathAfterLogin(raw: string | null) {
   )
     return '/'
   const params = new URLSearchParams(query)
+  if (path === '/espace' && raw.split('#')[1] === 'studio')
+    return localURL('/espace#studio', language(params.get('lang')))
+  if (path === '/offres') {
+    const entry = placement(params.get('from'))
+    const plan = plans.find((p) => p.tier === params.get('plan'))
+    if (plan)
+      return localURL(
+        '/offres?plan=' +
+          plan.tier +
+          (plan.tier === 'plus' && params.get('cycle') === 'year' ? '&cycle=year' : '') +
+          (entry === 'pricing' ? '' : '&from=' + entry) +
+          '#' +
+          plan.tier,
+        language(params.get('lang')),
+      )
+  }
   if (path === '/vote') {
     const id = params.get('id')
     return id && pollId.test(id) ? localURL('/vote?id=' + id, language(params.get('lang'))) : '/'

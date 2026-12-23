@@ -2,7 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { Request, Response } from 'express'
 import { z } from 'zod'
-import { history } from './billing.ts'
+import { studio, paidSchemas, type PaidName } from './studio.ts'
+import { tools } from '../shared/studio.ts'
 import { community } from './community.ts'
 import { validId } from '../shared/model.ts'
 import { picks } from '../shared/picks.ts'
@@ -47,20 +48,23 @@ export async function mcp(req: Request, res: Response) {
     },
     async ({ id }) => respond(await votes(id)),
   )
-  if (req.get('authorization')?.startsWith('Bearer wp_'))
-    server.registerTool(
-      'community_history',
-      {
-        description:
-          'Studio · Historique des moyennes communautaires sur les jours de vote avec au moins cinq membres.',
-        inputSchema: { id: z.string().regex(validId) },
-        annotations: { readOnlyHint: true },
-      },
-      async ({ id }) => {
-        const result = await history(req, id)
-        return { ...respond(result), isError: result.status !== 200 }
-      },
-    )
+  if (req.get('authorization')?.startsWith('Bearer wp_')) {
+    for (const name of Object.keys(paidSchemas) as PaidName[]) {
+      server.registerTool(
+        name,
+        {
+          description: 'Studio · ' + tools[name].hint,
+          inputSchema: paidSchemas[name],
+          annotations: { readOnlyHint: true },
+        },
+        async (args: unknown) => {
+          const result = await studio(req, name, args)
+          return { ...respond(result), isError: result.status !== 200 }
+        },
+      )
+    }
+  }
+  res.set('Cache-Control', 'private, no-store')
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

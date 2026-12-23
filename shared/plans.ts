@@ -6,3 +6,9 @@ export const plans = [
 ] as const
 export type Plan = (typeof plans)[number]
 export const pollId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
+
+// Attribute hosted checkout starts and paid subscriptions without cookies or free-form referrers.
+const placements = ['home', 'console', 'workspace', 'campaigns', 'ratings'] as const
+export function placement(value: unknown) {
+  return placements.find((name) => name === value) ?? 'pricing'
+}

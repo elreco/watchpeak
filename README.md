@@ -29,6 +29,16 @@ Share a filtered chart as a link or image. To see how your audience would rate a
 
 The interface supports English, French, Spanish, German, Italian and Brazilian Portuguese. [How ratings are calculated](https://www.watchpeak.app/methode?lang=en)
 
+## Build with Watch Peak
+
+[Try the console](https://www.watchpeak.app/api?lang=en) or [download OpenAPI](https://www.watchpeak.app/openapi.json). Search and community ratings work without a key.
+
+```sh
+curl -sS 'https://www.watchpeak.app/v1/titles?q=Breaking%20Bad'
+```
+
+Connect an assistant to `https://www.watchpeak.app/mcp` over Streamable HTTP. Studio adds comparison, community rating history and analysis of your own scores. [Preview the analysis locally in your browser](https://www.watchpeak.app/api?lang=en#analyze_ratings) or [read the API guide in French](docs/api.md).
+
 ## Run locally
 
 Use **Node.js 24** and npm. You can explore the catalogue without a Supabase or Stripe account.

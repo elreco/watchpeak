@@ -3,7 +3,7 @@ import express, { type Request, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
-import { plans, type Plan } from '../shared/plans.ts'
+import { placement, plans, type Plan } from '../shared/plans.ts'
 import { validId } from '../shared/model.ts'
 
 const {
@@ -25,8 +25,18 @@ const stripe = STRIPE_RESTRICTED_KEY
   ? new Stripe(STRIPE_RESTRICTED_KEY, { timeout: 8000, maxNetworkRetries: 1 })
   : null
 const origin = PUBLIC_URL ? new URL(PUBLIC_URL).origin : undefined
-const portalReady = !!(stripe && db && origin && STRIPE_PORTAL_CONFIGURATION)
-const checkoutReady = portalReady && !!STRIPE_WEBHOOK_SECRET && WATCHPEAK_CHECKOUT === 'true'
+const live = STRIPE_RESTRICTED_KEY?.startsWith('rk_live_')
+const keyModeValid = live || STRIPE_RESTRICTED_KEY?.startsWith('rk_test_')
+const portalReady = !!(
+  keyModeValid &&
+  stripe &&
+  db &&
+  origin &&
+  STRIPE_PORTAL_CONFIGURATION &&
+  (!live || origin.startsWith('https://'))
+)
+const checkoutReady =
+  portalReady && STRIPE_WEBHOOK_SECRET?.startsWith('whsec_') === true && WATCHPEAK_CHECKOUT === 'true'
 const hash = (v: string) => createHash('sha256').update(v).digest('hex')
 const idOf = (v: { id: string } | string | null | undefined) => (typeof v === 'string' ? v : v?.id)
 
@@ -53,32 +63,42 @@ export function checkoutParams(
   price: string,
   origin: string,
   attempt: string,
+  plan?: Plan,
+  from?: unknown,
 ): Stripe.Checkout.SessionCreateParams {
+  const metadata = { service: 'watchpeak', entry: placement(from), ...(plan ? { offer: plan.key } : {}) }
   return {
+    metadata,
+    subscription_data: { metadata },
     customer,
     mode: 'subscription',
     ui_mode: 'hosted_page',
     origin_context: 'web',
-    integration_identifier: 'hosted_web_0001_' + hash(attempt).slice(0, 8),
+    integration_identifier:
+      'watchpeak_web_' +
+      Array.from(createHash('sha256').update(attempt).digest().subarray(0, 8), (n) =>
+        String.fromCharCode(97 + (n % 26)),
+      ).join(''),
     line_items: [{ price, quantity: 1 }],
     automatic_tax: { enabled: true },
     billing_address_collection: 'required',
     customer_update: { address: 'auto', name: 'auto' },
     tax_id_collection: { enabled: true },
-    success_url: origin + '/espace?checkout=success',
-    cancel_url: origin + '/offres',
+    success_url: origin + '/espace?checkout=success' + (plan?.tier === 'studio' ? '#studio' : ''),
+    cancel_url:
+      origin +
+      '/offres' +
+      (plan
+        ? '?plan=' + plan.tier + (plan.interval === 'year' ? '&cycle=year' : '') + '#' + plan.tier
+        : ''),
   }
 }
-async function resolvePrice(plan: Plan) {
-  const prices = await stripe!.prices.list({
-    lookup_keys: [plan.key],
-    active: true,
-    limit: 2,
-    expand: ['data.product'],
-  })
-  const p = prices.data[0]
+export function checkedPrice(rows: Stripe.Price[], plan: Plan, live: boolean) {
+  const active = rows.filter((p) => p.active && p.lookup_key === plan.key)
+  const p = active[0]
   if (
-    prices.data.length !== 1 ||
+    active.length !== 1 ||
+    p.livemode !== live ||
     matchPrice(p) !== plan ||
     typeof p.product === 'string' ||
     p.product.deleted ||
@@ -87,6 +107,27 @@ async function resolvePrice(plan: Plan) {
   )
     throw Error('Catalogue unavailable')
   return p.id
+}
+async function prices(selected: readonly Plan[]) {
+  return (
+    await stripe!.prices.list({
+      lookup_keys: selected.map((p) => p.key),
+      active: true,
+      limit: 10,
+      expand: ['data.product'],
+    })
+  ).data
+}
+// Shared, short-lived availability check. Resolving a purchased price always bypasses the cache.
+let catalogue: { until: number; ready: Promise<boolean> } | undefined
+function canSell() {
+  if (!checkoutReady) return false
+  if (catalogue && catalogue.until > Date.now()) return catalogue.ready
+  const ready = prices(plans)
+    .then((rows) => plans.every((p) => !!checkedPrice(rows, p, !!live)))
+    .catch(() => false)
+  catalogue = { until: Date.now() + 60000, ready }
+  return ready
 }
 
 const billing = express.Router()
@@ -175,9 +216,15 @@ async function reconcile(event: Stripe.Event) {
     charge?: string
   }
   if (
+    event.type !== 'radar.early_fraud_warning.created' &&
     !/^(customer\.subscription\.|invoice\.|checkout\.session\.|charge\.(refunded|dispute\.))/.test(
       event.type,
     )
+  )
+    return
+  if (
+    event.type.startsWith('checkout.session.') &&
+    (obj as { payment_status?: string }).payment_status !== 'paid'
   )
     return
   let customer = obj.customer
@@ -190,6 +237,8 @@ async function reconcile(event: Stripe.Event) {
     .maybeSingle()
     .throwOnError()
   if (!data) return
+  if (event.type === 'radar.early_fraud_warning.created')
+    console.warn('Stripe · alerte de fraude à examiner dans le tableau de bord', event.id)
   const sub = event.type.startsWith('customer.subscription.') ? obj.id : obj.subscription
   if (sub) return syncSubscription(event.id, sub, customer)
   // Works for both legacy invoice.subscription and newer invoice.parent payloads.
@@ -219,7 +268,7 @@ billing.use(
   rateLimit({ limit: 30, windowMs: 60000, legacyHeaders: false }),
   express.json({ limit: '2kb' }),
 )
-billing.get('/status', (_req, res) => res.json({ checkout: checkoutReady, portal: portalReady }))
+billing.get('/status', async (_req, res) => res.json({ checkout: await canSell(), portal: portalReady }))
 billing.post(['/checkout', '/portal'], async (req, res) => {
   const portal = req.path === '/portal'
   if (!stripe || !db || !origin || !(portal ? portalReady : checkoutReady)) return res.sendStatus(503)
@@ -249,57 +298,99 @@ billing.post(['/checkout', '/portal'], async (req, res) => {
   }
   const plan = plans.find((x) => x.key === req.body?.plan)
   if (!plan) return res.sendStatus(400)
-  const price = await resolvePrice(plan)
+  const price = checkedPrice(await prices([plan]), plan, !!live)
   if (!customer) {
     customer = (
       await stripe.customers.create({ email: user.email }, { idempotencyKey: 'wp-customer-' + user.id })
     ).id
     await db.from('wp_customers').insert({ customer_id: customer, user_id: user.id }).throwOnError()
   }
+  const response = await checkoutForCustomer(
+    stripe,
+    customer,
+    plan,
+    price,
+    origin,
+    req.body?.replace,
+    req.body?.from,
+  )
+  res.status(response.status).json(response.body)
+})
+export async function checkoutForCustomer(
+  stripe: Stripe,
+  customer: string,
+  plan: Plan,
+  price: string,
+  origin: string,
+  confirmed?: string,
+  from?: unknown,
+) {
+  // The customer is created exclusively for this account, never matched by email.
+  const prior = (await stripe.checkout.sessions.list({ customer, limit: 1 })).data[0]
   for await (const sub of stripe.subscriptions.list({ customer, status: 'all', limit: 100 })) {
-    if (!['canceled', 'incomplete_expired'].includes(sub.status)) return res.sendStatus(409)
+    if (!['canceled', 'incomplete_expired'].includes(sub.status))
+      return { status: 409 as const, body: { error: 'subscription_conflict' } }
   }
-  const existing = (await stripe.checkout.sessions.list({ customer, status: 'open', limit: 1 })).data[0]
-  if (existing) {
-    const lines = await stripe.checkout.sessions.listLineItems(existing.id, { limit: 2 })
+  if (prior?.status === 'open') {
+    const lines = await stripe.checkout.sessions.listLineItems(prior.id, { limit: 2 })
+    const previous = lines.data[0]?.price
     if (
-      existing.mode !== 'subscription' ||
+      prior.mode !== 'subscription' ||
+      prior.metadata?.service !== 'watchpeak' ||
       lines.data.length !== 1 ||
-      lines.data[0].price?.id !== price ||
-      !existing.url
+      lines.data[0].quantity !== 1 ||
+      !previous ||
+      !matchPrice(previous) ||
+      !prior.url
     )
-      return res.sendStatus(409)
-    return res.json({ url: existing.url })
+      return { status: 409 as const, body: { error: 'subscription_conflict' } }
+    if (previous.id === price) return { status: 200 as const, body: { url: prior.url } }
+    // Never expire a different tab's session without an explicit confirmation for that exact session.
+    const replace = hash(prior.id)
+    if (confirmed !== replace)
+      return {
+        status: 409 as const,
+        body: { error: 'open_checkout', offer: previous.lookup_key, replace },
+      }
+    await stripe.checkout.sessions.expire(prior.id)
   }
-  // Concurrent attempts, even for different plans, must compete for the same key.
-  const attempt = 'wp-checkout-' + customer + '-' + Math.floor(Date.now() / 1800000)
+  // Concurrent choices compete for a single idempotency key until the previous session changes.
+  const attempt = 'wp-checkout-' + customer + '-' + (prior?.id ?? 'first')
   const session = await stripe.checkout.sessions.create(
-    checkoutParams(customer, price, origin, attempt),
+    checkoutParams(customer, price, origin, attempt, plan, from),
     { idempotencyKey: attempt },
   )
-  res.json({ url: session.url })
-})
+  return { status: 200 as const, body: { url: session.url } }
+}
 billing.use((_req, res) => res.sendStatus(404))
 export { billing }
 
-export async function history(req: Request, id: string) {
-  if (!validId.test(id)) return { status: 400 }
+export async function consume(req: Request) {
   const key = req.get('authorization')?.match(/^Bearer (wp_[a-f0-9]{64})$/)?.[1]
   if (!key) return { status: 401 }
   if (!db) return { status: 503 }
   const { data: remaining } = await db.rpc('wp_consume', { digest: hash(key) }).throwOnError()
-  if (remaining === null) return { status: 403 }
+  if (!Number.isInteger(remaining)) return { status: 403 }
   if (remaining < 0) return { status: 429 }
-  const { data } = await db
+  return { status: 200, remaining: Number(remaining) }
+}
+export async function history(req: Request, id: string) {
+  if (!validId.test(id)) return { status: 400 }
+  const access = await consume(req)
+  if (access.remaining === undefined) return access
+  const { data } = await db!
     .from('wp_daily')
     .select('day,score,votes')
     .eq('title_id', id)
     .order('day', { ascending: false })
     .limit(365)
     .throwOnError()
-  return { status: 200, id, scale: 10, source: 'Watch Peak', remaining, observations: data }
-}
-export async function getHistory(req: Request, res: Response) {
-  const result = await history(req, String(req.params.id))
-  res.set('Cache-Control', 'private, no-store').status(result.status).json(result)
+  return {
+    status: 200,
+    id,
+    scale: 10,
+    source: 'Watch Peak',
+    remaining: access.remaining,
+    observations: data,
+  }
 }

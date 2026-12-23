@@ -391,6 +391,8 @@ export function guide(origin: string) {
     '',
     link('Sources, calcul des scores et limites', '/methode'),
     link('API et MCP des notes communautaires', '/api'),
+    link('Schéma OpenAPI', '/openapi.json'),
+    link('Offres et tarifs', '/offres'),
     '',
     'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les notes Watch Peak correspondent aux votes des membres. La date de consultation est celle de la collecte, pas nécessairement celle du dernier vote.',
     '',

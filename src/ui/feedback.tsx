@@ -2,6 +2,7 @@ import { useLocale } from '../Locale.tsx'
 import { useState, type ReactNode } from 'react'
 import {
   Bookmark,
+  KeyRound,
   Search,
   ImageOff,
   CloudOff,
@@ -14,6 +15,7 @@ import { Loader } from './components.tsx'
 
 const symbols = {
   saved: Bookmark,
+  key: KeyRound,
   search: Search,
   offline: CloudOff,
   votes: Star,
