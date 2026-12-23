@@ -45,7 +45,7 @@ Connect an assistant to `https://www.watchpeak.app/mcp` over Streamable HTTP. St
 
 ## Run locally
 
-Use **Node.js 24** and npm. You can explore the catalogue without a Supabase or Stripe account.
+Use **Node.js 24** and npm. You can explore the catalogue without a Supabase or Stripe account. With Supabase enabled, signing in imports local bookmarks once and keeps each member’s private watchlist in sync across devices.
 
 ```sh
 git clone https://github.com/elreco/watchpeak.git

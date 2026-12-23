@@ -12,6 +12,7 @@ import {
   Download,
   LockKeyhole,
 } from 'lucide-react'
+import { ListShortcut } from './WatchlistPage.tsx'
 import type { useAccount } from './account.tsx'
 import { CopyText } from './Developers.tsx'
 import { useLocale } from './Locale.tsx'
@@ -202,6 +203,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
           <h1>{tr('Mon espace')}</h1>
           <a href={local('/offres')}>{tr('Offres et tarifs')} ↗</a>
         </div>
+        {user && <ListShortcut list={account.list} />}
         {error && <p role="alert">{tr(errorText)}</p>}
         {pending ? (
           waiting

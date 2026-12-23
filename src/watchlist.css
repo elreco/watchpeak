@@ -1,0 +1,250 @@
+.listHeading,
+.listSummary,
+.listStatus,
+.listHint,
+.listUndo,
+.profileIdentity,
+.profileEdit {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.listHeading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s5);
+  margin-bottom: var(--s6);
+}
+.listSummary {
+  margin-top: var(--s2);
+  font-size: var(--small);
+  color: var(--muted);
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.listSummary > span:first-child:not(:last-child) {
+  border-right: 1px solid var(--edge);
+  padding-right: var(--s3);
+}
+.listStatus {
+  font-size: var(--small);
+  gap: 7px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.listStatus svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.listStatus[data-state='synced'] svg {
+  color: var(--success);
+}
+.listStatus:is([data-state='offline'], [data-state='failed']) svg {
+  color: var(--error);
+}
+.listHint {
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  padding: var(--s4) var(--s5);
+  margin-bottom: var(--s5);
+  font-size: var(--label);
+}
+.listHint > span {
+  flex: 1;
+}
+.listHint > svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.listTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, auto);
+  align-items: center;
+  gap: var(--s3);
+  border-top: 1px solid var(--stroke);
+  padding: var(--s5) 0 var(--s6);
+}
+.listTools .choice .choiceTrigger {
+  height: var(--control-lg);
+  font-size: var(--label);
+  padding-left: 14px;
+}
+.listTools > :first-child {
+  width: min(100%, 390px);
+}
+.savedShelf article {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.savedShelf article > a {
+  display: block;
+}
+.savedShelf article > .button {
+  position: absolute;
+  z-index: 1;
+  right: 9px;
+  top: 9px;
+  background: rgb(13 14 21/0.88);
+  box-shadow: 0 3px 14px #0005;
+  color: var(--primary-hover);
+  border: 1px solid #ffffff36;
+}
+.savedShelf article > .button:hover {
+  background: var(--secondary-hover);
+  color: var(--text);
+}
+.listUndo {
+  position: fixed;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  padding: 10px 10px 10px 18px;
+  box-shadow: var(--shadow);
+  width: max-content;
+  max-width: min(480px, 92vw);
+}
+.listUndo > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--small);
+}
+.listShortcut {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: var(--s4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  color: var(--text);
+  text-decoration: none;
+}
+.listShortcut:hover {
+  border-color: var(--primary);
+}
+.listShortcut > span:nth-child(2) {
+  display: grid;
+  gap: 5px;
+}
+.listShortcut > svg {
+  width: 18px;
+  color: var(--muted);
+}
+.listGlyph,
+.profileAvatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--tint);
+  color: var(--primary-hover);
+  border-radius: var(--r-md);
+  width: 44px;
+  height: 44px;
+}
+.profileAvatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 1.28rem;
+}
+.profileDetails {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.profileDetails small {
+  font-size: var(--small);
+}
+.profileEdit {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.profileEdit > :first-child {
+  flex-basis: 100%;
+}
+@media (max-width: 640px) {
+  .listHeading {
+    gap: var(--s4);
+  }
+  .listTools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s2);
+  }
+  .listTools > :first-child {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .listTools > div,
+  .listTools button {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .listTools button:not(.iconOnly) {
+    width: 100%;
+  }
+  .listHint {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: var(--s4);
+  }
+  .listHint .button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .listHeading > .button {
+    flex-grow: 1;
+  }
+}
+
+.saveResult {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: var(--s4);
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.saveResult .artwork {
+  width: 35px;
+}
+.saveResult > svg {
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.saveResult:hover {
+  background: var(--raised);
+}
+.saveResult:focus-visible {
+  outline-offset: -3px;
+}
+.saveResult[aria-pressed='true'] > svg {
+  color: var(--primary);
+  fill: var(--tint);
+}
+.saveResult[aria-pressed='true'] {
+  background: var(--tint);
+}
+.saveResult + .saveResult {
+  margin-top: 3px;
+}
+.listHint.wrap {
+  margin-block: var(--s5);
+}

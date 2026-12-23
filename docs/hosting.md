@@ -4,11 +4,17 @@ Utiliser Node.js 24, copier `.env.example` dans `.env` et exécuter `npm ci`, pu
 
 ## Comptes et votes
 
-Sur un projet Supabase personnel, appliquer les deux fichiers de `supabase/migrations` dans l’ordre. Le premier crée les votes et les agrégats. Le second ajoute les campagnes, la gestion des abonnements et l’historique. Sur une base existante, appliquer uniquement les migrations manquantes. La suppression d’un utilisateur entraîne celle de ses données liées. La migration ne crée et ne supprime aucun utilisateur.
+Sur un projet Supabase personnel, appliquer tous les fichiers de `supabase/migrations` dans l’ordre. Le premier crée les votes et les agrégats. Le deuxième ajoute les campagnes, la gestion des abonnements et l’historique. Le troisième ajoute la liste privée et sa fonction de synchronisation. Sur une base existante, appliquer uniquement les migrations manquantes. La suppression d’un utilisateur entraîne celle de ses données liées. La migration ne crée et ne supprime aucun utilisateur.
 
 Renseigner `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et `PUBLIC_URL` avec l’origine du site, sans chemin. Autoriser son chemin `/auth/callback` dans Supabase Auth. Configurer les fournisseurs OAuth dans son propre projet. Le SDK web Apple utilise un Services ID et la même adresse de retour, enregistrée auprès d’Apple. Le fournisseur doit également accepter le Services ID dans Supabase.
 
 Les membres lancent leur première campagne sur `/espace`. Le lien privé de découverte donne à toute personne qui le possède accès à la question et aux résultats agrégés. Se connecter pour voter. Les votes sont distincts des notes d’une fiche. Une campagne fermée reste consultable.
+
+### Ma liste
+
+Sans connexion, les titres restent dans le navigateur. À la première connexion sur cet appareil, les anciens favoris rejoignent la liste privée du compte. Ouvrir Watch Peak avec le même compte sur chaque ancien navigateur pour récupérer ses favoris. Un autre compte sur cet appareil ne reçoit pas la liste du précédent. En cas de coupure, les modifications en attente sont conservées dans le navigateur par compte et par titre lorsque le stockage est autorisé. Elles repartent au retour du réseau. Attendre la confirmation avant d’effacer les données du navigateur.
+
+La table `wp_saved_titles` applique les règles d’accès par utilisateur. La fonction `wp_sync_list` vérifie le propriétaire, accepte jusqu’à 100 modifications par appel et renvoie la liste si sa version a changé. Elle conserve les identifiants, les noms, les années et les adresses des affiches, sans les notes. Une consultation à l’ouverture et au retour sur l’onglet suffit pour les fiches. Sur `/liste` et `/espace`, une vérification par minute complète ces lectures tant que la page reste visible. Le menu du compte et la sélection de titres vérifient le compteur à l’ouverture puis toutes les quinze secondes pendant leur affichage. Un instantané par onglet évite de retransmettre les affiches si la liste reste identique. La déconnexion le retire.
 
 ### Maîtriser la consommation de Supabase
 

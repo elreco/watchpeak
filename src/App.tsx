@@ -33,8 +33,9 @@ import {
   Search,
   UserRound,
 } from 'lucide-react'
-import { type Card, type Title, type Episode, keyOf, mergeCommunity, validId } from '../shared/model.ts'
-import { Account, Rate, useAccount } from './account.tsx'
+import { type Title, type Episode, keyOf, mergeCommunity, validId } from '../shared/model.ts'
+import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
+import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
 import { Catalog, Finder, Shelf, navigate } from './Catalog.tsx'
 import { Brand, Button, IconButton, Loader, Modal } from './ui/components.tsx'
@@ -52,17 +53,9 @@ const links = [
   ['/liste', 'Ma liste', Bookmark],
   ['/api', 'API & MCP', CodeXml],
 ] as const
-const storageKey = 'watchpeak.saved.v1'
-function initial(): Card[] {
-  try {
-    const list = JSON.parse(localStorage.getItem(storageKey) || '[]')
-    return Array.isArray(list) ? list : []
-  } catch {
-    return []
-  }
-}
 const screens = {
   search: 'Recherche',
+  add: 'Ajouter un titre',
   rate: 'Donner une note',
   user: 'Compte',
   menu: 'Menu',
@@ -146,14 +139,11 @@ function Page({ page }: { page: PageData }) {
   const { tr, local, locale, tag } = useLocale()
 
   const { path, selection } = page
-  const [saved, setSaved] = useState<Card[]>([])
   const [mac, setMac] = useState(false)
   const [returnPath, setReturnPath] = useState('/')
   useEffect(() => {
-    setSaved(initial())
     setMac(/Mac|iPhone|iPad/.test(navigator.platform))
   }, [])
-  const [saveFailed, setSaveFailed] = useState(false)
   const [screen, setScreen] = useState<keyof typeof screens | null>(null)
   const [episodeKey, setEpisodeKey] = useState<string | null>(null)
   const close = () => {
@@ -167,7 +157,9 @@ function Page({ page }: { page: PageData }) {
     detailRefreshMs,
     page.title,
   )
-  const account = useAccount(page, id, detail.revision)
+  const account = useAccount(page, id, detail.revision, screen === 'user' || screen === 'add')
+  const { items: saved, toggle: bookmark, phase } = account.list
+  const saveFailed = phase === 'failed'
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -201,20 +193,6 @@ function Page({ page }: { page: PageData }) {
       )
     : undefined
   const isSaved = saved.some((t) => t.id === id)
-  function bookmark(item: Card) {
-    const isSaved = saved.some((t) => t.id === item.id)
-    const { id, kind, name, year, poster } = item
-    const next = isSaved
-      ? saved.filter((t) => t.id !== id)
-      : [{ id, kind, name, year, poster }, ...saved]
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-      setSaved(next)
-      setSaveFailed(false)
-    } catch {
-      setSaveFailed(true)
-    }
-  }
   // Keep the open dialog in sync with the same fresh scores as the chart.
   const episode =
     screen === 'rate' && episodeKey ? title?.episodes.find((e) => keyOf(e) === episodeKey) : null
@@ -282,7 +260,7 @@ function Page({ page }: { page: PageData }) {
           </a>
           <Button className="account" aria-label={tr('Mon compte')} onClick={() => setScreen('user')}>
             {account.user ? (
-              account.user.email?.[0].toUpperCase()
+              profileInitial(account.user)
             ) : (
               <>
                 <UserRound />
@@ -295,6 +273,15 @@ function Page({ page }: { page: PageData }) {
           </IconButton>
         </div>
       </StickyHeader>
+      {(path === '/' || id) && phase === 'offline' && (
+        <div className="wrap listHint" role="status">
+          <ListStatus list={account.list} />
+          <Button size="sm" onClick={account.list.retry}>
+            <RefreshCw />
+            {tr('Réessayer')}
+          </Button>
+        </div>
+      )}
       {path === '/' ? (
         <Home
           items={selection}
@@ -303,6 +290,13 @@ function Page({ page }: { page: PageData }) {
           save={bookmark}
           search={search}
           saveFailed={saveFailed}
+        />
+      ) : path === '/liste' ? (
+        <WatchlistPage
+          key={account.user?.id}
+          list={account.list}
+          search={() => setScreen('add')}
+          signIn={account.config ? () => setScreen('user') : undefined}
         />
       ) : ['/offres', '/espace', '/vote'].includes(path) ? (
         <Commerce key={path} path={path} account={account} signIn={() => setScreen('user')} />
@@ -467,7 +461,7 @@ function Page({ page }: { page: PageData }) {
           </main>
         )
       ) : (
-        <Catalog key={path} selection={selection} saved={saved} route={path} />
+        <Catalog key={path} selection={selection} route={path} />
       )}
       <Footer />
       <NavigationStatus />
@@ -477,6 +471,12 @@ function Page({ page }: { page: PageData }) {
           label={tr(screens[screen])}
           focusInput={screen !== 'share' && (screen !== 'rate' || !episodeKey)}
         >
+          {screen === 'add' && (
+            <>
+              <Finder selection={selection} pending={false} onPick={bookmark} bookmarks={saved} />
+              <ListStatus list={account.list} />
+            </>
+          )}
           {screen === 'search' && <Finder selection={selection} pending={false} />}
           {screen === 'user' && (
             <>
@@ -485,7 +485,7 @@ function Page({ page }: { page: PageData }) {
                   {tr('Ce lien est invalide ou a expiré. Demande un nouveau lien de connexion.')}
                 </p>
               )}
-              <Account account={account} close={close} />
+              <Account key={account.user?.id} account={account} close={close} />
             </>
           )}
           {screen === 'rate' &&

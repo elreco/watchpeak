@@ -54,7 +54,7 @@ const copy: Record<string, [string, string]> = {
   ],
   '/espace': ['Mon espace | Watch Peak', 'Mon espace'],
   '/vote': ['Vote de la communauté | Watch Peak', 'Vote de la communauté'],
-  '/liste': ['Ma liste | Watch Peak', 'Vos titres enregistrés sur cet appareil.'],
+  '/liste': ['Ma liste | Watch Peak', 'Vos titres enregistrés sur Watch Peak.'],
   '/auth/callback': ['Connexion | Watch Peak', 'Retour de connexion à Watch Peak.'],
   '/design-system': ['Design system | Watch Peak', 'Composants de Watch Peak.'],
 }

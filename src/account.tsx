@@ -14,11 +14,13 @@ import {
   scoreText,
   type Title,
 } from '../shared/model.ts'
-import { Mail, LockKeyhole, Star, Trash2, LogOut } from 'lucide-react'
+import { useWatchlist } from './useWatchlist.ts'
+import { ListShortcut } from './WatchlistPage.tsx'
+import { Mail, LockKeyhole, Star, Trash2, LogOut, Pencil } from 'lucide-react'
 
-import { Button, Field, Loader, Segmented } from './ui/components.tsx'
+import { Button, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
-export function useAccount(page: PageData, id: string, revision: number) {
+export function useAccount(page: PageData, id: string, revision: number, listDialog: boolean) {
   const { config, origin } = page
   const [db, setDb] = useState<SupabaseClient>()
   const [recovery, setRecovery] = useState(false)
@@ -142,7 +144,9 @@ export function useAccount(page: PageData, id: string, revision: number) {
         if (!error && data) setSnapshot((prev) => (prev.at > at ? prev : { rows: data, at }))
       })
   }
+  const list = useWatchlist(db, userId, !config || ready, page.path, listDialog)
   return {
+    list,
     redirectTo: origin + '/auth/callback',
     appleServiceId: config?.appleServiceId,
     recovery,
@@ -159,6 +163,21 @@ export function useAccount(page: PageData, id: string, revision: number) {
     error: voteError || communityError,
     vote,
   }
+}
+function profileName(user: User) {
+  const metadata = user.user_metadata
+  for (const name of [
+    metadata?.watchpeak_name,
+    metadata?.full_name,
+    metadata?.name,
+    user.email?.split('@')[0],
+  ]) {
+    if (typeof name === 'string' && name.trim()) return name.trim().slice(0, 40).toWellFormed()
+  }
+  return 'Watch Peak'
+}
+export function profileInitial(user: User) {
+  return Array.from(profileName(user))[0].toUpperCase()
 }
 type AccountProps = { account: ReturnType<typeof useAccount>; close: () => void }
 
@@ -199,6 +218,8 @@ export function Account({ account, close }: AccountProps) {
       window.removeEventListener('online', readProviders)
     }
   }, [config, origin, user, recovery])
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
@@ -312,6 +333,21 @@ export function Account({ account, close }: AccountProps) {
       setBusy('')
     }
   }
+  async function saveName() {
+    const next = name.trim()
+    if (!next || busy || !db || !user) return
+    setBusy('name')
+    setMessage('')
+    try {
+      const { error } = await db.auth.updateUser({ data: { watchpeak_name: next } })
+      if (error) throw error
+      setEditing(false)
+    } catch {
+      setMessage(tr('Impossible de modifier ton nom. Réessaie.'))
+    } finally {
+      setBusy('')
+    }
+  }
   if (pending) return <Loader label={tr('Chargement du compte…')} />
   if (!db)
     return (
@@ -323,11 +359,77 @@ export function Account({ account, close }: AccountProps) {
     return (
       <>
         <h2>{tr('Mon compte')}</h2>
-        <p>{user.email}</p>
+        <div className="profileIdentity">
+          <span className="profileAvatar" aria-hidden="true">
+            {profileInitial(user)}
+          </span>
+          <div className="profileDetails">
+            <b>{profileName(user)}</b>
+            <small>{user.email}</small>
+          </div>
+          {!editing && (
+            <IconButton
+              label={tr('Modifier mon nom')}
+              variant="ghost"
+              onClick={() => {
+                setName(profileName(user))
+                setEditing(true)
+                setMessage('')
+              }}
+            >
+              <Pencil />
+            </IconButton>
+          )}
+        </div>
+        {editing && (
+          <form
+            className="profileEdit"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void saveName()
+            }}
+          >
+            <Field
+              label={tr('Nom affiché')}
+              autoComplete="nickname"
+              autoFocus
+              required
+              maxLength={40}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!!busy}
+            />
+            <Button
+              size="sm"
+              disabled={!!busy}
+              variant="ghost"
+              onClick={() => {
+                setEditing(false)
+                setMessage('')
+              }}
+            >
+              {tr('Annuler')}
+            </Button>
+            <Button
+              size="sm"
+              type="submit"
+              variant="primary"
+              busy={busy === 'name' ? tr('Enregistrement…') : undefined}
+              disabled={!name.trim() || !!busy}
+            >
+              {tr('Enregistrer')}
+            </Button>
+          </form>
+        )}
+        <ListShortcut list={account.list} />
         <a className="button" href={local('/espace')}>
           {tr('Mon espace')}
         </a>
-        <Button busy={busy ? tr('Déconnexion…') : undefined} onClick={() => submit('logout')}>
+        <Button
+          disabled={!!busy}
+          busy={busy === 'logout' ? tr('Déconnexion…') : undefined}
+          onClick={() => submit('logout')}
+        >
           <LogOut />
           {tr('Se déconnecter')}
         </Button>
@@ -366,7 +468,7 @@ export function Account({ account, close }: AccountProps) {
         <>
           <p>
             {tr(
-              'Retrouve ton compte avec ton adresse habituelle pour noter les titres et les épisodes.',
+              'Connecte-toi pour noter les titres et les épisodes et retrouver ta liste sur tous tes appareils.',
             )}
           </p>
           {!!providers.length && (

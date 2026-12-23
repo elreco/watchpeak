@@ -4,7 +4,7 @@ import { Source } from './ui/Source.tsx'
 import { currentTitle, refreshMs } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronRight, Compass, RefreshCw, Search, X } from 'lucide-react'
+import { ArrowRight, Bookmark, BookmarkCheck, ChevronRight, RefreshCw, Search, X } from 'lucide-react'
 import {
   labels,
   singular,
@@ -50,11 +50,13 @@ export function Finder({
   selection,
   pending,
   onPick,
+  bookmarks,
   exclude,
 }: {
   selection: Title[]
   pending: boolean
   onPick?: (c: Card) => void
+  bookmarks?: Card[]
   exclude?: string
 }) {
   const { tr, local } = useLocale()
@@ -82,7 +84,7 @@ export function Finder({
   const other = !!filter && all.length > 0
   return (
     <>
-      <h2>{tr('Rechercher')}</h2>
+      <h2>{tr(bookmarks ? 'Ajouter un titre' : 'Rechercher')}</h2>
       <Field
         ref={input}
         label={tr('Rechercher un titre')}
@@ -141,27 +143,49 @@ export function Finder({
                 ? results.length + ' ' + tr(results.length > 1 ? 'résultats' : 'résultat')
                 : tr('Suggestions')}
             </small>
-            {results.map((c) => (
-              <a
-                key={c.id}
-                href={local(titlePath(c))}
-                onClick={
-                  onPick
-                    ? (event) => {
-                        event.preventDefault()
-                        onPick(c)
-                      }
-                    : undefined
-                }
-              >
-                <Artwork src={c.poster} />
-                <span>
-                  <b>{c.name}</b>
-                  <small>{[tr(singular[c.kind]), c.year].filter(Boolean).join(' · ')}</small>
-                </span>
-                <ChevronRight />
-              </a>
-            ))}
+            {results.map((c) => {
+              const contents = (
+                <>
+                  <Artwork src={c.poster} />
+                  <span>
+                    <b>{c.name}</b>
+                    <small>{[tr(singular[c.kind]), c.year].filter(Boolean).join(' · ')}</small>
+                  </span>
+                </>
+              )
+              if (bookmarks) {
+                const saved = bookmarks.some((item) => item.id === c.id)
+                return (
+                  <button
+                    type="button"
+                    className="saveResult"
+                    key={c.id}
+                    aria-pressed={saved}
+                    onClick={() => onPick?.(c)}
+                  >
+                    {contents}
+                    {saved ? <BookmarkCheck /> : <Bookmark />}
+                  </button>
+                )
+              }
+              return (
+                <a
+                  key={c.id}
+                  href={local(titlePath(c))}
+                  onClick={
+                    onPick
+                      ? (event) => {
+                          event.preventDefault()
+                          onPick(c)
+                        }
+                      : undefined
+                  }
+                >
+                  {contents}
+                  <ChevronRight />
+                </a>
+              )
+            })}
           </>
         ) : (
           <EmptyState
@@ -269,25 +293,15 @@ export function useLivePicks(
     },
   }
 }
-export function Catalog({
-  selection,
-  saved,
-  route,
-}: {
-  selection: Title[]
-  saved: Card[]
-  route: string
-}) {
+export function Catalog({ selection, route }: { selection: Title[]; route: string }) {
   const { tr, local } = useLocale()
 
   const kind = pageKind(route) ?? 'series'
   const rank = route.startsWith('/classements/')
-  const live = route !== '/liste'
-  const fetched = useLivePicks(kind, live, selection)
-  const list = live ? fetched.items : selection.filter((t) => t.kind === kind)
-  const waiting = live && !fetched.complete
-  const partial =
-    live && fetched.complete && (fetched.loaded < fetched.total || list.some((t) => t.cached))
+  const fetched = useLivePicks(kind, true, selection)
+  const list = fetched.items
+  const waiting = !fetched.complete
+  const partial = fetched.complete && (fetched.loaded < fetched.total || list.some((t) => t.cached))
   const [sort, setSort] = useState(kind === 'game' ? 'Steam' : 'Score global')
   const sources = [
     ...new Set([
@@ -308,39 +322,6 @@ export function Catalog({
       {tr('Réessayer')}
     </Button>
   )
-  if (route === '/liste')
-    return (
-      <main className="wrap page">
-        <h1>{tr('Ma liste')}</h1>
-        <p>
-          {saved.length
-            ? saved.length +
-              ' ' +
-              tr(saved.length > 1 ? 'titres enregistrés' : 'titre enregistré') +
-              ' ' +
-              tr('sur cet appareil.')
-            : tr('Tes favoris sur cet appareil.')}
-        </p>
-        {saved.length ? (
-          <Shelf items={saved} />
-        ) : (
-          <div className="panel">
-            <EmptyState
-              kind="saved"
-              title={tr('Ta liste est vide')}
-              actions={
-                <Button variant="primary" onClick={() => navigate(categoryPath(kind))}>
-                  <Compass />
-                  Explorer les titres
-                </Button>
-              }
-            >
-              {tr('Sur une fiche, appuie sur « Ma liste » pour retrouver le titre ici.')}
-            </EmptyState>
-          </div>
-        )}
-      </main>
-    )
   return (
     <main className="wrap page">
       <div className="crumbs">
@@ -394,11 +375,7 @@ export function Catalog({
         <CollectionLoading rows={rank} games={kind === 'game'} />
       ) : !list.length ? (
         <div className="panel">
-          <EmptyState
-            kind="offline"
-            title={tr('Sélection indisponible')}
-            actions={live ? retry : undefined}
-          >
+          <EmptyState kind="offline" title={tr('Sélection indisponible')} actions={retry}>
             {tr('Les sources ne répondent pas pour le moment.')}
           </EmptyState>
         </div>
