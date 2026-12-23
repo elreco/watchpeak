@@ -13,6 +13,7 @@ import { community, config } from './community.ts'
 import { findPicks, mcp, votes } from './mcp.ts'
 import { siteCard, renderCard } from './share.ts'
 import { scope } from '../shared/share.ts'
+import { comparisonIds, duelPath } from '../shared/compare.ts'
 import { currentTitle, scoreDeadline } from '../shared/freshness.ts'
 import { hasTmdb, tmdb } from './episodes.ts'
 import { cached, cacheTime, optional } from './network.ts'
@@ -243,11 +244,12 @@ app.get('/{*path}', async (req, res) => {
     process.env.PUBLIC_URL &&
     req.hostname === process.env.FLY_APP_NAME + '.fly.dev' &&
     req.hostname !== new URL(origin).hostname &&
-    (path === '/' || /^\/(?:titre|explorer|classements|api|methode|offres)(?:\/|$)/.test(path))
+    (path === '/' || /^\/(?:titre|explorer|classements|comparer|api|methode|offres)(?:\/|$)/.test(path))
   ) {
     // Keep callbacks on their original host and forward only public display parameters.
-    const query = scope(new URLSearchParams(req.originalUrl.split('?')[1])).query
-    return res.redirect(301, origin + localURL(path + query, language(req.query.lang)))
+    const params = new URLSearchParams(req.originalUrl.split('?')[1])
+    const target = path === '/comparer' ? duelPath(...comparisonIds(params)) : path + scope(params).query
+    return res.redirect(301, origin + localURL(target, language(req.query.lang)))
   }
   const redirect = redirectPath(path)
   if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(path.length))

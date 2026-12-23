@@ -2,7 +2,7 @@
 
 **IMDb** · [Importer directement sur son ordinateur](#imdb-en-local) · [Accès pour un service public](#imdb)
 
-**Priorité 2 · AlloCiné** — [Contacter The Boxoffice Company](https://company.boxoffice.com/fr/contact/) · [Texte prêt à copier](#demande-allociné)
+**AlloCiné** · [Liens sans clé et connecteur facultatif](#allociné)
 
 Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichent une valeur fournissent une note. Un identifiant `tt…` permet de rapprocher deux titres et ne prouve rien sur la provenance des chiffres.
 
@@ -10,7 +10,7 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | --- | --- | --- |
 | Configurées | TMDB, Trakt, TVmaze, Steam, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
 | Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). La date est affichée sur la fiche. Le flux GraphQL reste facultatif. |
-| Liens disponibles, notes en attente | AlloCiné | Obtenir les droits et un exemple horodaté, vérifier le format puis tester les adaptateurs. |
+| Liens disponibles | AlloCiné | Aucune démarche pour les liens. [Deux options](#allociné) pour les notes, désactivées par défaut. |
 | Intégrations en attente d’identifiants | MyAnimeList, IGDB, RAWG | [Configurer les trois accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
 
@@ -81,18 +81,16 @@ Remplacer le nom et le domaine par ceux de votre instance. À copier dans **Use 
 
 Les fiches en français renvoient à AlloCiné. Les 12 séries et 8 films de la sélection ont une [correspondance directe](../shared/providerLinks.ts) via les identifiants Wikidata [P1267](https://www.wikidata.org/wiki/Property:P1267) et [P1265](https://www.wikidata.org/wiki/Property:P1265). Les autres fiches de film ou série avec identifiant IMDb ouvrent la recherche par titre.
 
-1. Demander une autorisation écrite conformément aux [conditions AlloCiné](https://www.allocine.fr/service/conditions.html). [The Boxoffice Company](https://www.allocine.fr/service/) propose une [offre professionnelle de données](https://company.boxoffice.com/fr/source-showtimes-data-worldwide/). La présence des notes AlloCiné, des séries et de leur horodatage dans cette offre reste à confirmer.
-2. Obtenir une réponse d’exemple pour [Interstellar](https://www.allocine.fr/film/fichefilm_gen_cfilm=114782.html) et [Breaking Bad](https://www.allocine.fr/series/ficheserie_gen_cserie=3517.html). Confirmer territoires, langues d’affichage, crédits, logo, cache et images de partage avant activation. La langue du site ne détermine pas le pays du visiteur.
-3. Adapter le flux si nécessaire, puis régler `ALLOCINE_FEED_URL` et éventuellement `ALLOCINE_FEED_TOKEN`. Les notes publiques et presse gardent leur note brute sur 5, leur effectif et leur date. Seule la note des spectateurs ramenée sur 10 entre dans le score global. La presse reste séparée, même si la note du public manque. Aucun score de titre n’est recopié sur les épisodes.
-4. Si le logo est fourni avec autorisation, placer le PNG carré dans `public/sources/allocine.png` avant la compilation. Sans cet élément, le nom apparaît en toutes lettres.
+Aucune inscription et aucune clé ne sont nécessaires pour ces liens. Un tiret indique une note absente. La ligne ne modifie ni la moyenne ni le nombre de sources.
 
-### Demande AlloCiné
+Deux options sont disponibles pour les installations autorisées à afficher des notes.
 
-À copier dans le [formulaire professionnel](https://company.boxoffice.com/fr/contact/), en précisant que la demande porte sur les données AlloCiné pour plateformes.
+- **Accès en libre-service**. Créer une [clé maviapi](https://maviapi.com/dashboard/keys) et définir `MAVI_API_KEY` côté serveur. Les [requêtes de détail](https://maviapi.com/apis/allocine) consomment des crédits. Vérifier le quota et la facturation avant activation. Chaque instance utilise sa propre clé. Le service [ne fournit aucun droit de rediffusion](https://maviapi.com/terms). Les [conditions d’AlloCiné](https://www.allocine.fr/service/conditions.html) restent applicables.
+- **Flux de l’instance**. Définir `ALLOCINE_FEED_URL` et, si nécessaire, `ALLOCINE_FEED_TOKEN` selon le [format documenté](#format-des-flux-partenaires). Le flux de l’instance est prioritaire pour éviter tout appel facturé en double.
 
-> Bonjour, nous éditons Watch Peak (https://www.watchpeak.app), un comparateur multilingue de notes dont le code est ouvert et qui propose des fonctionnalités payantes. Nous souhaitons intégrer les notes spectateurs et presse d’AlloCiné pour les films et séries. Proposez-vous une licence et un flux pour cet usage ?
->
-> Nous recherchons les identifiants AlloCiné et IMDb ou TMDB, les deux moyennes sur 5, leurs effectifs distincts et la date de dernière vérification de chaque valeur. Nous visons moins de cinq minutes entre la publication et l’affichage. Pourriez-vous préciser la cadence réelle, les quotas, le tarif, les territoires et les droits d’affichage, de calcul d’une moyenne, de cache, d’utilisation du logo et de partage d’images ? Un exemple pour un film et une série serait utile. Nous excluons les données AlloCiné de nos interfaces REST et MCP. Merci !
+Avec maviapi, les titres hors sélection sont associés par identifiants Wikidata uniquement. Une correspondance ambiguë, une URL incohérente, un champ `fetched_at` absent ou une réponse de cinq minutes ou plus ne produit aucune note. Le cache des identifiants reste en mémoire sur le serveur. Seule la moyenne des spectateurs ramenée sur 10 entre dans le score global. La presse reste séparée. Les notes ne sont pas recopiées sur les épisodes.
+
+Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le logo PNG est facultatif dans `public/sources/allocine.png`. Par défaut le nom est accompagné d’un pictogramme de billet.
 
 ## Accès à configurer
 

@@ -64,6 +64,7 @@ export const pageKind = (path: string) =>
 export const indexPaths = [
   '/',
   ...kinds.flatMap((k) => [categoryPath(k), categoryPath(k, true)]),
+  '/comparer',
   '/methode',
   '/api',
   '/offres',

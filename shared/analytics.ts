@@ -15,7 +15,7 @@ export const band = (value?: number | null) => {
   return bands.find(([min]) => displayed >= min)
 }
 export type Point = Episode & { v: number | null }
-export const code = (a: Episode) => 'S' + a.s + ' E' + a.e
+export const code = (a: Pick<Episode, 's' | 'e'>) => 'S' + a.s + ' E' + a.e
 
 export function points(episodes: Episode[], source?: string, season?: number): Point[] {
   return episodes

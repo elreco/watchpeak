@@ -4,7 +4,7 @@ import { cacheAge, needsObservation } from '../shared/freshness.ts'
 import { Source } from './ui/Source.tsx'
 import { useState } from 'react'
 import {
-  ArrowUpRight,
+  Columns2,
   Bookmark,
   Check,
   ChevronLeft,
@@ -143,27 +143,25 @@ export function Hero({
                 <b>{r.positive ? r.raw : scoreText(r.value)}</b>
               </a>
             ))}
+            {external.map(({ source, href, search }) => {
+              const label = tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + source
+              return (
+                <a
+                  className="metric"
+                  key={source}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  title={label}
+                >
+                  <Source name={source} />
+                  <small>{tr(search ? 'Rechercher' : 'Voir')}</small>
+                  <b aria-label={tr('Sans note')}>—</b>
+                </a>
+              )
+            })}
           </div>
-          {external.length > 0 && (
-            <div className="otherPlatforms">
-              {external.map(({ source, href, search }) => {
-                const label = tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + source
-                return (
-                  <a
-                    key={source}
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
-                    title={label}
-                  >
-                    <Source name={source} />
-                    <ArrowUpRight aria-hidden="true" />
-                  </a>
-                )
-              })}
-            </div>
-          )}
           <div className="fresh">
             {pending ? (
               <Loader compact label={tr('Actualisation…')} />
@@ -172,9 +170,16 @@ export function Hero({
                 {title.cached ? (
                   <small>{tr('En attente des sources')}</small>
                 ) : (
-                  <time dateTime={title.fetchedAt} title={new Date(title.fetchedAt).toUTCString()}>
-                    {tr('Consulté à')} {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
-                  </time>
+                  <div className="collectionTimes">
+                    <time dateTime={title.fetchedAt} title={new Date(title.fetchedAt).toUTCString()}>
+                      {tr('Consulté à')} {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
+                    </time>
+                    {title.imdbDaily && !title.imdbDaily.personal && (
+                      <time dateTime={title.imdbDaily.runDate} title={tr('Mise à jour quotidienne')}>
+                        IMDb · {title.imdbDaily.runDate}
+                      </time>
+                    )}
+                  </div>
                 )}
                 <IconButton
                   label={tr('Actualiser les notes')}
@@ -232,6 +237,15 @@ export function Hero({
                 {saved ? <Check /> : <Bookmark />}
                 {saved ? tr('Dans ma liste') : tr('Ma liste')}
               </Button>
+              <a
+                className="button duelLink"
+                aria-label={tr('Comparer')}
+                title={tr('Comparer')}
+                href={local('/comparer?left=' + title.id)}
+              >
+                <Columns2 />
+                <span>{tr('Comparer')}</span>
+              </a>
               {!title.imdbDaily?.personal && (
                 <Button className="shareAction" aria-label={tr('Partager')} onClick={share}>
                   <Share2 />

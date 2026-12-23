@@ -30,6 +30,10 @@ export function Choice({
 
   const display = (name: string) =>
     renderOption ? renderOption(name) : sources ? <Source name={name} /> : tr(name)
+  function optionName(name: string) {
+    const rendered = renderOption?.(name)
+    return typeof rendered === 'string' ? rendered : tr(name)
+  }
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -120,7 +124,7 @@ export function Choice({
       const now = Date.now()
       const key = (now - prefix.current.time < 700 ? prefix.current.key : '') + k.toLowerCase()
       prefix.current = { key, time: now }
-      const i = options.findIndex((s) => tr(s).toLowerCase().startsWith(key))
+      const i = options.findIndex((s) => optionName(s).toLowerCase().startsWith(key))
       if (i >= 0) setIndex(i)
     } else return
     e.preventDefault()
@@ -134,7 +138,7 @@ export function Choice({
         role="combobox"
         disabled={disabled || !options.length}
         aria-label={label}
-        aria-description={tr(value)}
+        aria-description={optionName(value)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
@@ -162,7 +166,7 @@ export function Choice({
                 id={id + '-' + i}
                 key={option}
                 role="option"
-                aria-label={tr(option)}
+                aria-label={optionName(option)}
                 aria-description={hint?.(option)}
                 aria-selected={value === option}
                 data-highlight={active === i}

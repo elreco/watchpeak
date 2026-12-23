@@ -1,3 +1,4 @@
+import { comparisonIds, duelPath } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
 import { type PageData, pageKind, otherPaths, categoryPath, frontIDs } from '../shared/pages.ts'
@@ -57,6 +58,10 @@ async function resolveContent(
     query: '',
     config,
     selection: [],
+  }
+  if (path === '/comparer') {
+    const ids = comparisonIds(params)
+    return { ...base, selection: directory(), query: duelPath(...ids).split('?')[1] }
   }
   if (path === '/') {
     const cached = directory()

@@ -229,3 +229,71 @@ test('Les liens directs ne sont jamais des notes et les fiches françaises ouvre
     [],
   )
 })
+
+test('AlloCiné sans clé ne fait aucun appel. La clé optionnelle exige une réponse récente et un titre exact.', async (t) => {
+  configure(t, { ALLOCINE_FEED_URL: '', MAVI_API_KEY: '', TRAKT_CLIENT_ID: '' })
+  const payload = {
+    id: 114782,
+    url: 'https://www.allocine.fr/film/fichefilm_gen_cfilm=114782.html',
+    fetched_at: secondsAgo(80),
+    age: 80,
+    ratings: {
+      spectators: { rating: 4.7, out_of: 5, ratings_count: 85, reviews_count: 10 },
+      press: { rating: 3.9, out_of: 5, reviews_count: 14 },
+    },
+  }
+  const { allocineFeed } = await import('../server/partners.ts')
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, opts: RequestInit) => {
+    calls.push(url)
+    assert.equal(new Headers(opts.headers).get('authorization'), 'Bearer mock')
+    assert.equal(opts.redirect, 'error')
+    return Response.json(payload)
+  })
+  const read = () => allocineFeed('tt0816692', false)
+  assert.deepEqual(await read(), [])
+  assert.deepEqual(calls, [])
+  process.env.MAVI_API_KEY = 'mock'
+  const rows = await read()
+  assert.deepEqual(calls, ['https://api.maviapi.com/v1/sites/allocine/movie?id=114782&max_age=120'])
+  assert.deepEqual(
+    rows.map((r) => [r.source, r.value, r.count]),
+    [
+      ['AlloCiné', 4.7, 85],
+      ['AlloCiné presse', 3.9, 14],
+    ],
+  )
+  assert.ok(cacheTime(rows[0])! <= Date.now() - 80000)
+  payload.age = 300
+  assert.deepEqual(await read(), [])
+  payload.age = 0
+  payload.fetched_at = secondsAgo(400)
+  assert.deepEqual(await read(), [])
+  payload.fetched_at = secondsAgo(1)
+  payload.ratings.press.out_of = 10
+  assert.equal((await read()).length, 1)
+  payload.id = 999
+  assert.deepEqual(await read(), [])
+  payload.id = 114782
+  payload.url = 'https://www.allocine.fr/series/ficheserie_gen_cserie=114782.html'
+  assert.deepEqual(await read(), [])
+})
+
+test('Un titre hors sélection doit correspondre aux deux identifiants sur la même entité', async (t) => {
+  const { frenchId } = await import('../server/partners.ts')
+  const claim = (property: string, value: string) => ({ mainsnak: { property, datavalue: { value } } })
+  const claims = { P345: [claim('P345', 'tt1234567')], P1267: [claim('P1267', '1255')] }
+  t.mock.method(globalThis, 'fetch', async (url: string) =>
+    Response.json(
+      url.includes('list=search')
+        ? { query: { search: [{ title: 'Q25' }] } }
+        : { entities: { Q25: { claims } } },
+    ),
+  )
+  assert.equal(await frenchId('tt1234567', true), 1255)
+  assert.equal(await frenchId('tt1234567', false), undefined)
+  assert.equal(await frenchId('tt1234569', true), undefined)
+  claims.P345 = [claim('P345', 'tt1112222')]
+  claims.P1267.push(claim('P1267', '1456'))
+  assert.equal(await frenchId('tt1112222', true), undefined)
+})

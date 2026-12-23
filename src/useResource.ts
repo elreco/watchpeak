@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-type Result<T> = { url: string; data?: T; pending: boolean; error: boolean }
+type Result<T> = { url: string; observedAt?: number; data?: T; pending: boolean; error: boolean }
 export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T) {
   const [attempt, retry] = useState(0)
   const [result, setResult] = useState<Result<T> | undefined>(() =>
@@ -31,6 +31,7 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
       pending: true,
       error: false,
       data: last?.url === url ? last.data : undefined,
+      observedAt: last?.url === url ? last.observedAt : undefined,
     }))
     const timer = setTimeout(async () => {
       try {
@@ -39,7 +40,14 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
         })
         if (!response.ok) throw Error()
         const data = await response.json()
-        if (!cancel.signal.aborted) setResult({ url, data, pending: false, error: false })
+        if (!cancel.signal.aborted)
+          setResult({
+            url,
+            data,
+            observedAt: Number(response.headers.get('X-Observed-At')) || undefined,
+            pending: false,
+            error: false,
+          })
       } catch {
         if (!cancel.signal.aborted)
           setResult((last) => ({ url, data: last?.data, pending: false, error: true }))
@@ -56,6 +64,7 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
   return {
     revision: attempt,
     data: current?.data,
+    observedAt: current?.observedAt,
     pending: current?.pending ?? !!url,
     error: !!current?.error,
     retry: () => retry((n) => n + 1),

@@ -13,6 +13,7 @@ import {
 import { useClock } from './useClock.ts'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Home } from './Home.tsx'
+import { Compare } from './Compare.tsx'
 import { Developers } from './Developers.tsx'
 import { Commerce } from './Commerce.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
@@ -22,7 +23,8 @@ import {
   Bookmark,
   ChartNoAxesColumn,
   CodeXml,
-  Sparkles,
+  CreditCard,
+  Columns2,
   Compass,
   Info,
   Menu,
@@ -37,15 +39,16 @@ import { Charts, Comparisons } from './Charts.tsx'
 import { Catalog, Finder, Shelf, navigate } from './Catalog.tsx'
 import { Brand, Button, IconButton, Loader, Modal } from './ui/components.tsx'
 import { EmptyState, TitleLoading } from './ui/feedback.tsx'
-import { Share } from './Share.tsx'
 import { Hero } from './Hero.tsx'
 import { useResource } from './useResource.ts'
 
+const Share = lazy(() => import('./Share.tsx').then((m) => ({ default: m.Share })))
 const DesignSystem = lazy(() => import('./DesignSystem.tsx'))
 const links = [
   ['/', 'Accueil', House],
   [categoryPath('series'), 'Explorer', Compass],
   [categoryPath('series', true), 'Classements', ChartNoAxesColumn],
+  ['/comparer', 'Comparer', Columns2],
   ['/liste', 'Ma liste', Bookmark],
   ['/api', 'API & MCP', CodeXml],
 ] as const
@@ -269,7 +272,7 @@ function Page({ page }: { page: PageData }) {
             aria-current={path === '/offres' ? 'page' : undefined}
             href={local('/offres')}
           >
-            <Sparkles />
+            <CreditCard />
             <span>{tr('Tarifs')}</span>
           </a>
           <Button className="account" aria-label={tr('Mon compte')} onClick={() => setScreen('user')}>
@@ -298,6 +301,8 @@ function Page({ page }: { page: PageData }) {
         />
       ) : ['/offres', '/espace', '/vote'].includes(path) ? (
         <Commerce key={path} path={path} account={account} signIn={() => setScreen('user')} />
+      ) : path === '/comparer' ? (
+        <Compare selection={selection} query={page.query} />
       ) : path === '/methode' ? (
         <Method />
       ) : path === '/auth/callback' ? (
@@ -327,26 +332,6 @@ function Page({ page }: { page: PageData }) {
             share={() => setScreen('share')}
           />
           <div className="details">
-            {daily && !daily.personal && (
-              <button
-                type="button"
-                className="dailySource"
-                onClick={() => setScreen('method')}
-                aria-label={
-                  'IMDb · ' +
-                  tr('Mise à jour quotidienne') +
-                  ' · ' +
-                  runDate +
-                  ' · ' +
-                  tr('Méthode de calcul')
-                }
-              >
-                <Source name="IMDb" />
-                <span>{tr('Mise à jour quotidienne')}</span>
-                <time dateTime={daily.runDate}>{runDate}</time>
-                <Info aria-hidden="true" size={15} />
-              </button>
-            )}
             {daily?.personal && (
               <div className="dailyFile">
                 <Source name="IMDb" />
@@ -482,7 +467,11 @@ function Page({ page }: { page: PageData }) {
       <Footer />
       <NavigationStatus />
       {screen && (
-        <Modal close={close} label={tr(screens[screen])} focusInput={screen !== 'rate' || !episodeKey}>
+        <Modal
+          close={close}
+          label={tr(screens[screen])}
+          focusInput={screen !== 'share' && (screen !== 'rate' || !episodeKey)}
+        >
           {screen === 'search' && <Finder selection={selection} pending={false} />}
           {screen === 'user' && (
             <>
@@ -514,12 +503,16 @@ function Page({ page }: { page: PageData }) {
                 {tr('Mon espace')}
               </Button>
               <Button variant="primary" onClick={() => navigate(local('/offres'))}>
-                <Sparkles />
+                <CreditCard />
                 {tr('Offres et tarifs')}
               </Button>
             </div>
           )}
-          {screen === 'share' && title && !daily?.personal && <Share title={title} />}
+          {screen === 'share' && title && !daily?.personal && (
+            <Suspense fallback={<Loader label={tr('Chargement…')} />}>
+              <Share title={title} />
+            </Suspense>
+          )}
           {screen === 'method' && (
             <>
               <h2>{tr('Comment lire les notes ?')}</h2>

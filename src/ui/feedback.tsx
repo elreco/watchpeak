@@ -51,7 +51,7 @@ export function EmptyState({
             stroke="currentColor"
             strokeLinecap="round"
             strokeWidth="1.8"
-            d="M25 14v10m-5-5h10M140 69v8m-4-4h8M119 10l-2 5m7 5 5-2M20 78l-4 3"
+            d="M22 16h10m100 55h6M119 10l-2 5M20 78l-4 3"
           />
         </svg>
         <Icon />

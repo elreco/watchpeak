@@ -183,10 +183,20 @@ export async function moreScores(id: string, series: boolean) {
   const type = series ? 'show' : 'movie'
   const jobs: Promise<(Rating | undefined)[]>[] = []
   // The standard OMDb and MDBList payloads don't establish the age of each individual source.
-  if (env.ALLOCINE_FEED_URL)
+  if (env.ALLOCINE_FEED_URL || env.MAVI_API_KEY)
     jobs.push(
       allocineFeed(id, series).then((rows) =>
-        rows.map((row) => liveRating(row, row.source, 'AlloCiné', row.url, row.value, 5, row.count)),
+        rows.map((row) =>
+          liveRating(
+            row,
+            row.source,
+            env.ALLOCINE_FEED_URL ? 'AlloCiné' : 'AlloCiné · maviapi',
+            row.url,
+            row.value,
+            5,
+            row.count,
+          ),
+        ),
       ),
     )
   if (hasTmdb)

@@ -1,0 +1,191 @@
+.comparePage {
+  max-width: 1080px;
+  padding-block: var(--s10) 84px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.duelHead,
+.compareTotal,
+.duelHead .actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.duelHead {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.duelHead p {
+  color: var(--muted);
+  max-width: 590px;
+  margin-top: 8px;
+}
+.comparePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.compareTile {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 10px;
+}
+.duelBackdrop {
+  isolation: isolate;
+  border-radius: var(--r-lg);
+  position: relative;
+  overflow: hidden;
+  padding: clamp(20px, 3vw, 34px);
+  display: flex;
+  align-items: flex-end;
+  min-height: 260px;
+  background: var(--raised);
+}
+.duelBackdrop > .artwork {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  z-index: -2;
+}
+.duelBackdrop:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #090b1809, #090b18aa 42%, #090b18fa 96%);
+}
+.duelBackdrop h2 {
+  font-size: clamp(1.3rem, 3vw, 2.1rem);
+  letter-spacing: -0.034em;
+  overflow-wrap: anywhere;
+  line-height: 1.13;
+  margin-block: 8px;
+}
+.duelBackdrop a {
+  color: white;
+  text-decoration: none;
+}
+.duelBackdrop a:hover {
+  color: var(--primary);
+}
+.duelBackdrop small {
+  font-weight: 550;
+  color: #ece9ff;
+}
+.compareTotal strong {
+  font-size: 1.9rem;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.compareTile:nth-child(1) .compareTotal strong,
+.compareLine b:first-child,
+.comparePage .duelBar:first-child b {
+  color: var(--primary);
+}
+.compareTile:nth-child(2) .compareTotal strong,
+.compareLine b:last-child,
+.comparePage .duelBar:last-child b {
+  color: var(--success);
+}
+.comparePanels {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.comparePanels > *,
+.compareWait {
+  background: var(--surface);
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-lg);
+}
+.comparePanels h3,
+.comparePanels h2 {
+  font-size: var(--heading);
+  margin-bottom: 18px;
+}
+.compareLine {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  border-top: 1px solid var(--stroke);
+  padding-block: 14px;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.compareLine span,
+.seasonLabel {
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--label);
+}
+.compareLine b:last-child {
+  text-align: right;
+}
+.comparePanels .duelRow {
+  min-height: 44px;
+}
+.duelSeasons {
+  border-top: 1px solid var(--stroke);
+  padding-top: 12px;
+}
+.compareWait {
+  min-height: 140px;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 740px) {
+  .comparePage {
+    padding-top: 24px;
+    gap: 16px;
+  }
+  .comparePair {
+    gap: 9px;
+  }
+  .duelBackdrop {
+    padding: 14px 12px;
+    min-height: 215px;
+  }
+  .duelBackdrop h2 {
+    font-size: 1.22rem;
+  }
+  .duelBackdrop h2 svg {
+    display: none;
+  }
+  .duelBackdrop small {
+    font-size: 0.77rem;
+  }
+  .compareTile > .button,
+  .duelHead .button {
+    padding-inline: 7px;
+    white-space: normal;
+    height: auto;
+    font-size: var(--small);
+    min-height: 42px;
+  }
+  .compareTotal {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .compareTotal strong {
+    font-size: 1.56rem;
+  }
+  .compareTotal small {
+    font-size: 0.72rem;
+  }
+  .compareLine {
+    font-size: var(--small);
+  }
+  .compareLine span {
+    font-size: var(--small);
+  }
+  .duelHead .actions {
+    gap: 7px;
+  }
+}

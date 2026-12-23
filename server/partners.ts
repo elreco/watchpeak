@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { allocineIds, allocineUrl } from '../shared/providerLinks.ts'
 import { maxAgeMs } from '../shared/freshness.ts'
 import type { Episode } from '../shared/model.ts'
-import { cacheTime, dated, liveJson, optional } from './network.ts'
+import { cached, json, cacheTime, dated, liveJson, optional } from './network.ts'
 
 // These are Watch Peak's contracts with an authorised gateway. HTTP Age alone
 // cannot establish when a reseller last checked the original platform.
@@ -137,9 +137,85 @@ const frenchScore = z.object({
   count: positive,
   observedAt: timestamp,
 })
+// Look up identifiers only. Ambiguous results never select a title by fuzzy name.
+export async function frenchId(id: string, series: boolean) {
+  if (!titleId.safeParse(id).success) return
+  const prop = series ? 'P1267' : 'P1265'
+  const known = allocineIds[(series ? 'series-' : 'movie-') + id]
+  if (known) return known
+  return cached('link:' + prop + ':' + id, 24 * 3600_000, async () => {
+    const base = 'https://www.wikidata.org/w/api.php?format=json&action='
+    const found = await json(
+      base + 'query&list=search&srlimit=2&srsearch=haswbstatement:P345=' + id,
+      { redirect: 'error' },
+      1500,
+    )
+    const hits = found?.query?.search
+    if (!Array.isArray(hits) || hits.length !== 1 || !/^Q\d+$/.test(hits[0]?.title)) return
+    const q = hits[0].title
+    const entity = await json(
+      base + 'wbgetentities&ids=' + q + '&props=claims',
+      { redirect: 'error' },
+      1600,
+    )
+    const claims = entity?.entities?.[q]?.claims
+    function unique(code: string) {
+      const rows: unknown[] = Array.isArray(claims?.[code]) ? claims[code] : []
+      const values = new Set(
+        rows.flatMap((row: any) =>
+          row?.rank !== 'deprecated' && row?.mainsnak?.property === code
+            ? [row.mainsnak.datavalue?.value]
+            : [],
+        ),
+      )
+      return values.size === 1 ? [...values][0] : undefined
+    }
+    const value = unique(prop)
+    if (unique('P345') === id && typeof value === 'string' && /^[1-9]\d{0,8}$/.test(value))
+      return Number(value)
+  })
+}
+
+async function maviFeed(id: string, series: boolean, token: string) {
+  const match = await frenchId(id, series)
+  if (!match) return []
+  const route = series ? 'series' : 'movie'
+  const url = 'https://api.maviapi.com/v1/sites/allocine/' + route + '?id=' + match + '&max_age=120'
+  const data = await liveJson(url, { redirect: 'error', headers: auth(token) }, 3150)
+  if (data?.id !== match || data.url !== allocineUrl(match, series)) return []
+  const time = observation(data, data.fetched_at)
+  if (time === undefined) return []
+  const age = z.number().finite().nonnegative().optional().safeParse(data.age)
+  if (!age.success) return []
+  const oldest = Math.min(time, Date.now() - (age.data ?? 0) * 1000)
+  if (Date.now() - oldest >= maxAgeMs) return []
+  return (['spectators', 'press'] as const).flatMap((group) => {
+    const r = data.ratings?.[group]
+    if (r?.out_of !== 5) return []
+    const parsed = frenchScore.safeParse({
+      score: r.rating,
+      count: group === 'press' ? r.reviews_count : r.ratings_count,
+      observedAt: data.fetched_at,
+    })
+    if (!parsed.success) return []
+    return [
+      dated(
+        {
+          source: group === 'press' ? 'AlloCiné presse' : 'AlloCiné',
+          url: allocineUrl(match, series),
+          value: parsed.data.score,
+          count: parsed.data.count,
+        },
+        oldest,
+      ),
+    ]
+  })
+}
+
 export async function allocineFeed(id: string, series: boolean) {
-  const { ALLOCINE_FEED_URL, ALLOCINE_FEED_TOKEN } = process.env
-  if (!ALLOCINE_FEED_URL || !titleId.safeParse(id).success) return []
+  const { ALLOCINE_FEED_URL, ALLOCINE_FEED_TOKEN, MAVI_API_KEY } = process.env
+  if (!titleId.safeParse(id).success) return []
+  if (!ALLOCINE_FEED_URL) return MAVI_API_KEY ? maviFeed(id, series, MAVI_API_KEY) : []
   const url = endpoint(ALLOCINE_FEED_URL)
   const type = series ? 'series' : 'movie'
   url.searchParams.set('imdbId', id)

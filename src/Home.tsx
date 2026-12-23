@@ -1,3 +1,5 @@
+import { DuelChart } from './Compare.tsx'
+import { duelPath } from '../shared/compare.ts'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -20,7 +22,6 @@ import {
   type Card,
   type Title,
   type Kind,
-  type Rating,
 } from '../shared/model.ts'
 import {
   categoryPath,
@@ -359,22 +360,14 @@ function Peaks({ items, editorial }: { items: Title[]; editorial: Editorial }) {
   )
 }
 
-function Bar({ rating }: { rating?: Rating }) {
-  return (
-    <span className="duelBar">
-      <b>{rating ? (rating.positive ? rating.raw : scoreText(rating.value)) : '—'}</b>
-      <span>{rating && <i style={{ width: Math.min(100, rating.value * 10) + '%' }} />}</span>
-    </span>
-  )
-}
 function Versus({
-  films,
+  items,
   leftId,
   rightId,
   setLeft,
   setRight,
 }: {
-  films: Title[]
+  items: Title[]
   leftId: string
   rightId: string
   setLeft: (id: string) => void
@@ -382,13 +375,8 @@ function Versus({
 }) {
   const { tr, local } = useLocale()
 
-  const left = films.find((t) => t.id === leftId)!,
-    right = films.find((t) => t.id === rightId)!
-  const a = left,
-    b = right
-  const rows = Array.from(
-    new Map([...a.ratings, ...b.ratings].map((r) => [r.source + !!r.positive, r])).values(),
-  ).sort((a, b) => Number(!!a.positive) - Number(!!b.positive))
+  const left = items.find((t) => t.id === leftId)!,
+    right = items.find((t) => t.id === rightId)!
   function side(item: Title, other: Title, onChange: (id: string) => void, first: boolean) {
     return (
       <div className="duelSide">
@@ -399,10 +387,12 @@ function Versus({
           </b>
         </a>
         <Choice
-          label={first ? tr('Premier film') : tr('Second film')}
-          value={item.name}
-          onChange={(name) => onChange(films.find((t) => t.name === name)!.id)}
-          options={films.filter((t) => t.id !== other.id).map((t) => t.name)}
+          label={first ? tr('Premier titre') : tr('Deuxième titre')}
+          value={item.id}
+          onChange={onChange}
+          renderOption={(id) => items.find((t) => t.id === id)?.name ?? id}
+          hint={(id) => tr(singular[items.find((t) => t.id === id)!.kind])}
+          options={items.filter((t) => t.id !== other.id).map((t) => t.id)}
         />
       </div>
     )
@@ -411,8 +401,8 @@ function Versus({
     <section className="homeBlock">
       <div className="blockTitle">
         <h2>{tr('Face à face')}</h2>
-        <a href={local(categoryPath('movie'))} className="textLink">
-          {tr('Films')} <ArrowRight />
+        <a href={local(duelPath(leftId, rightId))} className="textLink">
+          {tr('Comparer deux titres')} <ArrowRight />
         </a>
       </div>
       <div className="duel">
@@ -420,25 +410,7 @@ function Versus({
           {side(left, right, setLeft, true)}
           {side(right, left, setRight, false)}
         </div>
-        <div className="duelChart">
-          <h3>{tr('Les notes par plateforme')}</h3>
-          {rows.map((r) => {
-            const match = (v: Rating) => v.source === r.source && !!v.positive === !!r.positive
-            return (
-              <div className="duelRow" key={r.source + !!r.positive}>
-                <Bar rating={a.ratings.find(match)} />
-                <Source name={r.source} />
-                <Bar rating={b.ratings.find(match)} />
-              </div>
-            )
-          })}
-          <small>
-            {tr(
-              'Notes sur 10 et pourcentages d’avis positifs. Un tiret indique une valeur indisponible.',
-            )}{' '}
-            <a href={local('/methode')}>{tr('Voir la méthode')}</a>
-          </small>
-        </div>
+        <DuelChart a={left} b={right} />
       </div>
     </section>
   )
@@ -476,13 +448,7 @@ export function Home({
       <Leaders items={items} kind={kind} pick={pick} live={live} />
       <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
       <Peaks items={items} editorial={editorial} />
-      <Versus
-        leftId={left}
-        rightId={right}
-        setLeft={setLeft}
-        setRight={setRight}
-        films={items.filter((t) => t.kind === 'movie')}
-      />
+      <Versus leftId={left} rightId={right} setLeft={setLeft} setRight={setRight} items={items} />
       <section className="homeUpgrade">
         <div className="upgradeCopy">
           <h2>{tr('Tes notes en chiffres')}</h2>

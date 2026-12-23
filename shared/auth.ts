@@ -1,3 +1,4 @@
+import { comparisonIds, duelPath } from './compare.ts'
 import { placement, plans, pollId } from './plans.ts'
 import { validId } from './model.ts'
 import { pageKind } from './pages.ts'
@@ -12,10 +13,12 @@ export function returnPathAfterLogin(raw: string | null) {
   if (
     !title &&
     !pageKind(path) &&
-    !['/', '/liste', '/methode', '/api', '/offres', '/espace', '/vote'].includes(path)
+    !['/', '/liste', '/comparer', '/methode', '/api', '/offres', '/espace', '/vote'].includes(path)
   )
     return '/'
   const params = new URLSearchParams(query)
+  if (path === '/comparer')
+    return localURL(duelPath(...comparisonIds(params)), language(params.get('lang')))
   if (path === '/espace' && raw.split('#')[1] === 'studio')
     return localURL('/espace#studio', language(params.get('lang')))
   if (path === '/offres') {

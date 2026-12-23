@@ -1,0 +1,155 @@
+dialog:has(.reelEditor) {
+  width: min(725px, 94vw);
+  max-height: 94dvh;
+}
+.reelEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: clamp(16px, 3vw, 32px);
+  align-items: center;
+}
+.previewFilm {
+  position: relative;
+  display: grid;
+  justify-self: center;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  width: min(100%, 32dvh);
+  background: #101120;
+}
+.previewFilm canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9/16;
+}
+.previewFilm button,
+.palette button {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+}
+.previewFilm button {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: #090919d0;
+  border: 1px solid #ffffff3d;
+}
+.reelControls {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.reelControls h3 {
+  margin-bottom: 3px;
+}
+.reelControls small,
+.shareOptions small {
+  color: var(--muted);
+  font-size: var(--caption);
+  line-height: 1.45;
+}
+.reelControls fieldset,
+.reelProgress,
+.palette {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reelControls fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.reelControls .switch button {
+  padding-inline: 10px;
+}
+.palette button {
+  color: #15112a;
+}
+.palette button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px var(--text);
+}
+.reelProgress label {
+  display: grid;
+  gap: 5px;
+  font-size: var(--small);
+  flex: 1;
+}
+.reelProgress progress {
+  width: 100%;
+  accent-color: #b3a4ff;
+  height: 9px;
+}
+.reelEditor + .actions {
+  justify-content: space-between;
+}
+.dialogBody:has(.reelEditor) .shareButtons .button {
+  flex: 0 1 auto;
+}
+.dialogBody:has(.reelEditor) .shareButtons {
+  border-top: 1px solid var(--stroke);
+  padding-top: 12px;
+}
+.shareButtons > a {
+  text-align: center;
+  margin-inline: auto;
+}
+.dialogBody:has(.reelEditor) .shareButtons > a {
+  margin: 0;
+}
+.shareButtons > a {
+  font-size: var(--small);
+}
+@media (max-width: 620px) {
+  .reelEditor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dialogBody:has(.reelEditor) .shareButtons > a {
+    margin-inline: auto;
+  }
+  .dialogBody:has(.reelEditor) .shareButtons .button {
+    flex: auto;
+  }
+  .previewFilm {
+    width: min(49%, 18.5dvh);
+  }
+  .reelControls {
+    gap: 11px;
+  }
+  .reelControls > div:first-child {
+    display: none;
+  }
+  .reelControls .switch button {
+    padding-inline: 7px;
+  }
+  .dialogBody:has(.reelEditor) {
+    gap: 11px;
+  }
+  .shareOptions .switch {
+    display: flex;
+    width: 100%;
+  }
+  .shareOptions .switch button {
+    flex: 1;
+    font-size: var(--caption);
+  }
+  .shareOptions .switch button svg {
+    display: none;
+  }
+  .shareOptions small {
+    display: none;
+  }
+  .palette button {
+    min-width: 30px;
+    min-height: 30px;
+  }
+}

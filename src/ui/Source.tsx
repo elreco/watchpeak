@@ -1,5 +1,5 @@
 import { useLocale } from '../Locale.tsx'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Ticket } from 'lucide-react'
 import { imdbEpisodeLink } from '../../shared/providerLinks.ts'
 import type { Episode } from '../../shared/model.ts'
 import { code } from '../../shared/analytics.ts'
@@ -19,8 +19,10 @@ export function Source({ name }: { name: string }) {
   if (name === 'AlloCiné' || name === 'AlloCiné presse')
     return (
       <span className="source" data-source="AlloCiné">
-        {import.meta.env.HAS_ALLOCINE_LOGO && (
+        {import.meta.env.HAS_ALLOCINE_LOGO ? (
           <img width="17" height="17" src="/sources/allocine.png" alt="" />
+        ) : (
+          <Ticket aria-hidden="true" size={17} />
         )}
         {tr(name)}
       </span>

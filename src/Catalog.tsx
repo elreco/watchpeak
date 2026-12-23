@@ -46,7 +46,17 @@ export function Shelf({ items }: { items: Card[] }) {
   )
 }
 const filters = Object.entries(labels)
-export function Finder({ selection, pending }: { selection: Title[]; pending: boolean }) {
+export function Finder({
+  selection,
+  pending,
+  onPick,
+  exclude,
+}: {
+  selection: Title[]
+  pending: boolean
+  onPick?: (c: Card) => void
+  exclude?: string
+}) {
   const { tr, local } = useLocale()
 
   const [query, setQuery] = useState('')
@@ -62,7 +72,9 @@ export function Finder({ selection, pending }: { selection: Title[]; pending: bo
   } = useResource<Card[]>(remote ? '/ui/search?q=' + encodeURIComponent(q) : '', 250)
   const suggestions = [...selection, ...picks.filter((p) => !selection.some((t) => t.id === p.id))]
   const all = remote ? (data ?? []) : suggestions
-  const results = all.filter((c) => !filter || c.kind === filter).slice(0, remote ? 30 : 6)
+  const results = all
+    .filter((c) => c.id !== exclude && (!filter || c.kind === filter))
+    .slice(0, remote ? 30 : 6)
   function clear() {
     setQuery('')
     input.current?.focus()
@@ -90,7 +102,8 @@ export function Finder({ selection, pending }: { selection: Title[]; pending: bo
           )
         }
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && results.length && remote) visit(results[0].id)
+          if (e.key === 'Enter' && results.length && remote)
+            onPick ? onPick(results[0]) : visit(results[0].id)
         }}
       />
       <Segmented
@@ -129,7 +142,18 @@ export function Finder({ selection, pending }: { selection: Title[]; pending: bo
                 : tr('Suggestions')}
             </small>
             {results.map((c) => (
-              <a key={c.id} href={local(titlePath(c))}>
+              <a
+                key={c.id}
+                href={local(titlePath(c))}
+                onClick={
+                  onPick
+                    ? (event) => {
+                        event.preventDefault()
+                        onPick(c)
+                      }
+                    : undefined
+                }
+              >
                 <Artwork src={c.poster} />
                 <span>
                   <b>{c.name}</b>

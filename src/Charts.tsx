@@ -382,13 +382,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   const all = title.episodes
   const sources = [
     'Toutes les sources',
-    ...new Set(
-      all
-        .flatMap((a) => Object.keys(a.scores))
-        .sort((a, b) =>
-          a === 'IMDb' && b !== 'IMDb' ? -1 : b === 'IMDb' && a !== 'IMDb' ? 1 : a.localeCompare(b),
-        ),
-    ),
+    ...new Set(all.flatMap((a) => Object.keys(a.scores)).sort((a, b) => a.localeCompare(b))),
   ]
   const chosen = sources.includes(source) ? source : sources[0]
   const seasons = ['Toutes les saisons', ...new Set(all.map((a) => 'Saison ' + a.s))]

@@ -36,6 +36,10 @@ const copy: Record<string, [string, string]> = {
     'Watch Peak — Notes de séries, films, jeux vidéo et animés',
     'Comparez les notes du public et de la presse. Visualisez les épisodes par saison, trouvez les meilleurs titres et partagez vos graphiques avec Watch Peak.',
   ],
+  '/comparer': [
+    'Comparer deux titres | Watch Peak',
+    'Compare les notes des séries, films, jeux et animés, plateforme par plateforme.',
+  ],
   '/methode': [
     'Comment Watch Peak calcule les notes et les classements',
     'Sources, moyenne sur 10, pourcentages, vote de la communauté et lecture des heatmaps. Comprenez les calculs de Watch Peak avec des exemples.',
@@ -99,19 +103,21 @@ function metadata(page: PageData) {
         tr(copy[path][1]),
       ]
     const text =
-      path === '/offres'
-        ? 'Offres et tarifs'
-        : path === '/vote'
-          ? 'Vote de la communauté'
-          : path === '/espace'
-            ? 'Mon espace'
-            : path === '/api'
-              ? 'API et MCP'
-              : path === '/methode'
-                ? 'Sources et méthode'
-                : path === '/liste'
-                  ? 'Ma liste'
-                  : 'Connexion'
+      path === '/comparer'
+        ? 'Comparer deux titres'
+        : path === '/offres'
+          ? 'Offres et tarifs'
+          : path === '/vote'
+            ? 'Vote de la communauté'
+            : path === '/espace'
+              ? 'Mon espace'
+              : path === '/api'
+                ? 'API et MCP'
+                : path === '/methode'
+                  ? 'Sources et méthode'
+                  : path === '/liste'
+                    ? 'Ma liste'
+                    : 'Connexion'
     return [branded(tr(text)), tr(copy[path]?.[1] ?? text)]
   }
   if (status !== 200)
@@ -254,11 +260,13 @@ function structured(page: PageData, name: string, description: string) {
   } else
     crumbs.push({
       name: tr(
-        path === '/offres'
-          ? 'Offres et tarifs'
-          : path === '/methode'
-            ? 'Sources et méthode'
-            : 'API et MCP',
+        path === '/comparer'
+          ? 'Comparer deux titres'
+          : path === '/offres'
+            ? 'Offres et tarifs'
+            : path === '/methode'
+              ? 'Sources et méthode'
+              : 'API et MCP',
       ),
       item: url,
     })
@@ -393,6 +401,7 @@ export function guide(origin: string) {
     link('API et MCP des notes communautaires', '/api'),
     link('Schéma OpenAPI', '/openapi.json'),
     link('Offres et tarifs', '/offres'),
+    link('Comparer deux titres', '/comparer'),
     '',
     'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les notes Watch Peak correspondent aux votes des membres. La date de consultation est celle de la collecte, pas nécessairement celle du dernier vote.',
     '',

@@ -25,7 +25,11 @@ In the example above, each row is a season and each tile is an episode. **S3 E7*
 | [Elden Ring](https://www.watchpeak.app/titre/game-1245620?lang=en) | Check what percentage of Steam reviews are positive. |
 | [Attack on Titan](https://www.watchpeak.app/titre/anime-16498?lang=en&axes=seasons) | Follow the first season’s 25 episodes down a single column. |
 
-Share a filtered chart as a link or image. To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/espace?lang=en). Poll votes stay separate from the public score.
+[Compare any two titles](https://www.watchpeak.app/comparer?left=series-tt0903747&right=series-tt3032476&lang=en) from the catalog. Swap sides, check each platform and compare season averages. Copy the link to keep both picks.
+
+Open **Share → Reel** on a title page to turn the current season and source into a vertical video. Add a headline, handle and colour, then export 5, 7 or 10 seconds at 1080 × 1920. Your browser creates a silent MP4 or WebM locally. Use the share sheet on supported devices or upload the file yourself. Landscape and Story export PNGs.
+
+To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/espace?lang=en). Poll votes stay separate from the public score.
 
 The interface supports English, French, Spanish, German, Italian and Brazilian Portuguese. [How ratings are calculated](https://www.watchpeak.app/methode?lang=en)
 
