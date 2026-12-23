@@ -21,8 +21,18 @@ import { picks } from '../shared/picks.ts'
 import { mergeCommunity, validId } from '../shared/model.ts'
 
 const prod = process.argv.includes('--production')
+const personal = process.argv.includes('--imdb-personal')
+if (personal && (!prod || process.env.FLY_APP_NAME))
+  throw Error('Les fichiers IMDb sont réservés au mode personnel local.')
+const port = Number(personal ? (process.env.IMDB_LOCAL_PORT ?? 8091) : (process.env.PORT ?? 8080))
 const app = express()
 app.disable('x-powered-by')
+// Only decorate local title views. Public REST, MCP, cards and rankings use the original providers.
+const decorate = personal ? await (await import('./imdb/local.ts')).startPersonal(app) : undefined
+async function readDetail(id: string) {
+  const item = await detail(id)
+  return item && decorate ? decorate(item) : item
+}
 if (process.env.FLY_APP_NAME) app.set('trust proxy', 1)
 app.use('/api/billing', billing)
 app.use(compression(), express.json({ limit: '32kb' }))
@@ -50,7 +60,7 @@ app.get('/ui/start', (_req, res) => res.json({ config, selection: selection() })
 app.get('/ui/title/:id', async (req, res) => {
   const id = req.params.id
   if (!validId.test(id)) return res.sendStatus(400)
-  const item = await detail(id)
+  const item = await readDetail(id)
   if (!item) return res.sendStatus(503)
   res.json(item)
 })
@@ -132,9 +142,9 @@ app.get('/v1/ratings/:id', async (req, res) => {
 app.post('/mcp', mcp)
 app.all('/mcp', (_req, res) => res.set('Allow', 'POST').sendStatus(405))
 app.use(['/v1', '/ui'], (_req, res) => res.sendStatus(404))
-const origin = new URL(process.env.PUBLIC_URL || 'http://127.0.0.1:' + (process.env.PORT || 8080)).origin
+const origin = new URL((!personal && process.env.PUBLIC_URL) || 'http://127.0.0.1:' + port).origin
 const files = {
-  '/robots.txt': robots(origin),
+  '/robots.txt': personal ? 'User-agent: *\nDisallow: /\n' : robots(origin),
   '/sitemap.xml': sitemap(origin),
   '/llms.txt': guide(origin),
 }
@@ -219,9 +229,14 @@ app.get('/{*path}', async (req, res) => {
   const redirect = redirectPath(path)
   if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(path.length))
   const { template, render } = await layout()
-  const page = await resolvePage(path, origin, new URLSearchParams(req.originalUrl.split('?')[1]))
+  const page = await resolvePage(
+    path,
+    origin,
+    new URLSearchParams(req.originalUrl.split('?')[1]),
+    readDetail,
+  )
   res.set('Content-Language', languages[page.locale ?? 'fr'].tag)
-  if (!isPublic(page))
+  if (personal || !isPublic(page))
     res.set({
       'X-Robots-Tag': 'noindex, nofollow',
       'Cache-Control': 'private, no-store',
@@ -239,7 +254,6 @@ app.use(((err, req, res, next) => {
   if (res.headersSent) return next(err)
   res.status(err.status === 400 ? 400 : 503).json({ error: 'Service indisponible' })
 }) as express.ErrorRequestHandler)
-const port = Number(process.env.PORT ?? 8080)
-app.listen(port, prod ? '0.0.0.0' : '127.0.0.1', () =>
+app.listen(port, prod && !personal ? '0.0.0.0' : '127.0.0.1', () =>
   console.log('Watch Peak http://127.0.0.1:' + port),
 )

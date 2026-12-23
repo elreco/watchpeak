@@ -17,6 +17,7 @@ import { Commerce } from './Commerce.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
 import { categoryPath, type PageData } from '../shared/pages.ts'
 import {
+  ArrowUpRight,
   Bookmark,
   ChartNoAxesColumn,
   CodeXml,
@@ -212,12 +213,23 @@ function Page({ page }: { page: PageData }) {
   const search = () => setScreen('search')
   const fallback = detail.error || title?.cached
   const vote = account.votes['0x0']
+  const daily = title?.imdbDaily
+  const runDate =
+    daily &&
+    new Date(daily.runDate).toLocaleDateString(tag, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
   const cacheLabel = (source: string, time?: number) =>
-    time === undefined
-      ? tr('Âge non communiqué')
-      : tr(needsObservation(source) ? 'Relevé de la source' : 'Cache de la source') +
-        ' · ' +
-        cacheAge(time, now, tag)
+    daily && source === 'IMDb'
+      ? tr('Fichier quotidien') + ' · ' + runDate
+      : time === undefined
+        ? tr('Âge non communiqué')
+        : tr(needsObservation(source) ? 'Relevé de la source' : 'Cache de la source') +
+          ' · ' +
+          cacheAge(time, now, tag)
   const episodeTimes = screen === 'method' && title ? episodeCacheTimes(title) : []
   const others = selection.filter((p) => p.kind === title?.kind && p.id !== id)
   return (
@@ -303,6 +315,38 @@ function Page({ page }: { page: PageData }) {
             share={() => setScreen('share')}
           />
           <div className="details">
+            {daily && (
+              <div className="dailyFile">
+                <Source name="IMDb" />
+                <div>
+                  <strong>
+                    {tr('Fichier quotidien')} · <time dateTime={daily.runDate}>{runDate}</time>
+                  </strong>
+                  <small>
+                    {tr('Usage personnel')} · {tr('Publié le')}{' '}
+                    {new Date(daily.publishedAt).toLocaleDateString(tag, {
+                      day: 'numeric',
+                      month: 'short',
+                      timeZone: 'UTC',
+                    })}{' '}
+                    {new Date(daily.publishedAt).toISOString().slice(11, 16)} UTC
+                  </small>
+                </div>
+                <a
+                  href={
+                    id.startsWith('series-tt')
+                      ? '/api/episodes?id=' + id.split('-')[1]
+                      : id.startsWith('movie-tt')
+                        ? '/api/ratings?id=' + id.split('-')[1]
+                        : '/api/health'
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {tr('API locale')} <ArrowUpRight size={15} />
+                </a>
+              </div>
+            )}
             {saveFailed && (
               <p role="alert">
                 {tr(
@@ -439,7 +483,7 @@ function Page({ page }: { page: PageData }) {
               </Button>
             </div>
           )}
-          {screen === 'share' && title && <Share title={title} />}
+          {screen === 'share' && title && !daily && <Share title={title} />}
           {screen === 'method' && (
             <>
               <h2>{tr('Comment lire les notes ?')}</h2>
@@ -485,22 +529,37 @@ function Page({ page }: { page: PageData }) {
                   </div>
                 </>
               )}
-              <p>
-                {tr(
-                  'L’âge du cache concerne la réponse de la plateforme. Pour les épisodes, on indique la plus ancienne réponse utilisée. Les réponses datées d’une heure ou plus sont exclues.',
-                )}
-              </p>
+              {daily ? (
+                <p>
+                  {tr(
+                    'Les notes IMDb proviennent du fichier quotidien. Les autres sources conservent leurs propres délais de mise à jour.',
+                  )}
+                </p>
+              ) : (
+                <p>
+                  {tr(
+                    'L’âge du cache concerne la réponse de la plateforme. Pour les épisodes, on indique la plus ancienne réponse utilisée. Les réponses datées d’une heure ou plus sont exclues.',
+                  )}
+                </p>
+              )}
               <p>
                 {tr(
                   'Pour les épisodes, la grille utilise les notes disponibles de chaque épisode. « Moy. » donne la moyenne de la saison. Les statistiques suivent tes filtres et ignorent les épisodes sans note. L’écart-type mesure la dispersion des notes autour de leur moyenne. Plus il est petit, plus les notes sont régulières. Un tiret indique une note manquante. Les cases vides ne correspondent à aucun épisode.',
                 )}
               </p>
-              <p>
-                {tr(
-                  'Watch Peak interroge les sources toutes les deux minutes sur une fiche ouverte. Les fournisseurs ont leur propre délai de mise à jour. Les relevés historiques sont exclus.',
-                )}{' '}
-                {tr('TVmaze peut conserver une réponse jusqu’à une heure.')}
-              </p>
+              {daily ? (
+                <p lang="en">
+                  Information courtesy of <a href="https://www.imdb.com/">IMDb</a>{' '}
+                  (https://www.imdb.com). Used with permission.
+                </p>
+              ) : (
+                <p>
+                  {tr(
+                    'Watch Peak interroge les sources toutes les deux minutes sur une fiche ouverte. Les fournisseurs ont leur propre délai de mise à jour. Les relevés historiques sont exclus.',
+                  )}{' '}
+                  {tr('TVmaze peut conserver une réponse jusqu’à une heure.')}
+                </p>
+              )}
               <p>
                 {tr('Les données de')}{' '}
                 <a href="https://www.tvmaze.com/api">

@@ -43,6 +43,12 @@ npm run dev
 
 Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episode numbers. Ratings and artwork load from available providers. Missing ratings stay blank. See the [provider setup guide in French](docs/connecteurs.md) for access requests, freshness limits and checks with `npm run connectors`.
 
+### Personal IMDb ratings
+
+For [personal, non-commercial use](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX), run `npm run imdb:local` after installing dependencies. Watch Peak downloads the [daily ratings and episode files](https://data.imdb.com/non-commercial-datasets/) directly from IMDb. No provider key or AWS account is needed. Open the [IMDb episode grid](http://127.0.0.1:8091/titre/series-tt0903747?source=IMDb&lang=en) or [inspect the import](http://127.0.0.1:8091/api/health).
+
+The local server listens on the loopback interface and checks for a new daily release every 30 minutes while running. The data stays outside Git, share cards, hosted services and the public API. See [local endpoints and freshness](docs/connecteurs.md#imdb-en-local).
+
 <details>
 <summary><strong>Set up accounts, voting and deployment</strong></summary>
 

@@ -1,0 +1,174 @@
+import { test, type TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { gzipSync } from 'node:zlib'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import express from 'express'
+import { once } from 'node:events'
+import { syncDataset } from '../server/imdb/dataset.ts'
+import { mountDataset, openDataset } from '../server/imdb/local.ts'
+import { currentTitle, maxDailyAgeMs, maxAgeMs, scoreDeadline } from '../shared/freshness.ts'
+import { type Title } from '../shared/model.ts'
+
+const tsv =
+  'tconst\taverageRating\tnumVotes\n' +
+  'tt9200000\t7.9\t200\ntt9200001\t8.3\t12\ntt9200002\t6.9\t87\ntt9200003\t9.3\t13\ntt9200004\t8.1\t32\n'
+const eps =
+  'tconst\tparentTconst\tseasonNumber\tepisodeNumber\n' +
+  'tt9200001\ttt9200000\t1\t1\ntt9200002\ttt9200000\t1\t2\ntt9200003\ttt9200000\t1\t2\ntt9200004\ttt9200000\t1\t4\ntt9200009\ttt9200000\t1\t5\ntt9200001\ttt9200000\t\\N\t\\N\n'
+const sample = (): Title => ({
+  id: 'series-tt9200000',
+  kind: 'series',
+  name: 'Sample',
+  year: '2022',
+  genres: [],
+  ratings: [],
+  fetchedAt: new Date().toISOString(),
+  episodes: [1, 2, 3, 4, 5].map((e) => ({
+    s: 1,
+    e,
+    name: 'Ep',
+    imdbId: e === 4 ? 'tt9200999' : undefined,
+    scores: {},
+  })),
+})
+
+async function fixture(t: TestContext) {
+  const dir = await mkdtemp(join(tmpdir(), 'wp-index-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'test.sqlite')
+  const stamp = Math.floor((Date.now() - 2 * 3600000) / 1000) * 1000
+  const day = new Date(stamp).toISOString().slice(0, 10)
+  const feed = { stamp, day, id: '1', episodes: eps, ratings: tsv, episodeDay: day, truncate: false }
+  const requests: string[] = []
+  const http = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (address: string, options: RequestInit = {}) => {
+    if (address.startsWith('http://127.0.0.1:')) return http(address, options)
+    assert.match(address, /^https:\/\/datasets\.imdbws\.com\/title\.(ratings|episode)\.tsv\.gz$/)
+    requests.push(address)
+    const ratings = address.includes('ratings')
+    if (ratings && new Headers(options.headers).get('if-none-match') === feed.id)
+      return new Response(null, { status: 304 })
+    const data = gzipSync(ratings ? feed.ratings : feed.episodes)
+    return new Response(new Uint8Array(feed.truncate ? data.subarray(0, data.length - 5) : data), {
+      headers: {
+        'last-modified': new Date(feed.stamp).toUTCString(),
+        etag: feed.id,
+        'x-amz-meta-run-date': ratings ? feed.day : feed.episodeDay,
+      },
+    })
+  })
+  return { file, dir, feed, requests }
+}
+
+test('Import direct IMDb, ETag et publication atomique en cas de panne ou de livraison partielle', async (t) => {
+  const { file, dir, feed, requests } = await fixture(t)
+  const initial = await syncDataset(file)
+  assert.equal(initial.totalRatings, 5)
+  assert.equal(initial.totalEpisodes, 2)
+  assert.equal(initial.publishedAt, feed.stamp)
+  assert.deepEqual(await syncDataset(file), initial)
+  assert.equal(requests.length, 3)
+  feed.id = '2'
+  feed.episodeDay = '2001-01-01'
+  await assert.rejects(syncDataset(file), /synchronisés/)
+  feed.episodeDay = feed.day
+  feed.ratings = tsv.replace('7.9', '11.0')
+  await assert.rejects(syncDataset(file), /invalide/)
+  feed.ratings = tsv.replace('7.9', '8.6')
+  feed.truncate = true
+  await assert.rejects(syncDataset(file))
+  feed.truncate = false
+  feed.stamp -= 3600000
+  await assert.rejects(syncDataset(file), /antérieure/)
+  feed.stamp += 3601000
+  assert.deepEqual(await readdir(dir), ['test.sqlite'])
+  const old = openDataset(file)
+  t.after(() => old.close())
+  assert.equal(old.score('tt9200000')?.rating, 7.9)
+  await syncDataset(file)
+  const db = openDataset(file)
+  t.after(() => db.close())
+  assert.equal(db.score('tt9200000')?.rating, 8.6)
+  assert.equal(old.score('tt9200000')?.rating, 7.9)
+})
+
+test('Le fichier personnel date le titre et les épisodes sans modifier le cache public ni les limites GraphQL', async (t) => {
+  const { file, feed } = await fixture(t)
+  await syncDataset(file)
+  const db = openDataset(file)
+  t.after(() => db.close())
+  const title = sample()
+  const local = db.enhance(title)
+  assert.equal(local.ratings[0].value, 7.9)
+  assert.equal(local.ratings[0].count, 200)
+  assert.equal(local.ratings[0].cacheAt, feed.stamp)
+  assert.deepEqual(
+    local.episodes.map((e) => e.scores.IMDb),
+    [8.3, undefined, undefined, undefined, undefined],
+  )
+  assert.equal(local.episodes[0].imdbVotes, 12)
+  assert.equal(local.episodes[0].imdbId, 'tt9200001')
+  assert.deepEqual(title.ratings, [])
+  assert.deepEqual(title.episodes[0].scores, {})
+  assert.equal(db.enhance(local), local)
+  const anime = db.enhance({ ...sample(), id: 'anime-123', kind: 'anime', imdbSeriesId: 'tt9200000' })
+  assert.deepEqual(anime.ratings, [])
+  assert.equal(anime.episodes[0].scores.IMDb, 8.3)
+  const strict = currentTitle({ ...local, imdbDaily: undefined }, Date.now())
+  assert.deepEqual(strict.ratings, [])
+  assert.deepEqual(strict.episodes[0].scores, {})
+  const deadline = feed.stamp + maxDailyAgeMs
+  const page = { ...local, fetchedAt: new Date(deadline - 1000).toISOString() }
+  assert.equal(scoreDeadline(page), deadline)
+  assert.equal(currentTitle(page, deadline - 1).ratings.length, 1)
+  const expired = currentTitle(page, deadline)
+  assert.equal(expired.imdbDaily, undefined)
+  assert.deepEqual(expired.ratings, [])
+  assert.equal(expired.episodes[0].imdbVotes, undefined)
+  assert.equal(db.enhance(title, deadline), title)
+  assert.equal(currentTitle(local, Date.parse(local.fetchedAt) + maxAgeMs).imdbDaily, undefined)
+})
+
+test('API personnelle IMDb · ordre des identifiants, inconnus, limites et périmètre local', async (t) => {
+  const { file } = await fixture(t)
+  await syncDataset(file)
+  const db = openDataset(file)
+  t.after(() => db.close())
+  const app = express()
+  mountDataset(app, () => db)
+  const server = app.listen(0, '127.0.0.1')
+  t.after(() => {
+    server.close()
+  })
+  await once(server, 'listening')
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
+  const base = 'http://127.0.0.1:' + address.port + '/api/'
+  const res = await fetch(base + 'ratings?id=tt9200001&id=tt9999999&id=tt9200001')
+  assert.equal(res.headers.get('cache-control'), 'private, no-store')
+  assert.equal(res.headers.get('x-imdb-data-date'), db.info.runDate)
+  assert.deepEqual(await res.json(), [
+    { imdbId: 'tt9200001', rating: 8.3, votes: 12 },
+    { imdbId: 'tt9999999', rating: null, votes: null },
+    { imdbId: 'tt9200001', rating: 8.3, votes: 12 },
+  ])
+  assert.equal((await (await fetch(base + 'health')).json()).totalRatings, 5)
+  const episodes = await fetch(base + 'episodes?id=tt9200000')
+  assert.deepEqual(await episodes.json(), [
+    { imdbId: 'tt9200001', season: 1, episode: 1, rating: 8.3, votes: 12 },
+    { imdbId: 'tt9200004', season: 1, episode: 4, rating: 8.1, votes: 32 },
+  ])
+  assert.equal((await fetch(base + 'episodes?id=tt9200000&id=tt9200001')).status, 400)
+  assert.equal((await fetch(base + 'ratings?id=bad')).status, 400)
+  assert.equal((await fetch(base + 'ratings?' + 'id=tt9200000&'.repeat(101))).status, 400)
+  assert.equal(
+    (await fetch(base + 'ratings?id=tt9200001', { headers: { origin: 'https://example.com' } })).status,
+    403,
+  )
+  assert.equal(
+    (await fetch(base + 'health', { headers: { 'x-forwarded-host': 'example.com' } })).status,
+    403,
+  )
+})

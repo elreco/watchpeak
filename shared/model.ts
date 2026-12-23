@@ -44,6 +44,10 @@ export interface Title extends Card {
   runtime?: string
   fetchedAt: string
   cached?: boolean
+  // A verified season may belong to a larger IMDb series.
+  imdbSeriesId?: string
+  // Only present on a personal, loopback-only view of the IMDb daily file.
+  imdbDaily?: { runDate: string; publishedAt: number }
   peak?: {
     cacheAt?: number
     url: string

@@ -120,11 +120,13 @@ export function Hero({
                 title={[
                   r.via,
                   r.count ? r.count.toLocaleString(tag) + ' ' + tr('votes') : '',
-                  r.cacheAt !== undefined
-                    ? tr(needsObservation(r.source) ? 'Relevé de la source' : 'Cache de la source') +
-                      ' · ' +
-                      cacheAge(r.cacheAt, now || Date.parse(title.fetchedAt), tag)
-                    : '',
+                  r.source === 'IMDb' && title.imdbDaily
+                    ? tr('Fichier quotidien') + ' · ' + title.imdbDaily.runDate
+                    : r.cacheAt !== undefined
+                      ? tr(needsObservation(r.source) ? 'Relevé de la source' : 'Cache de la source') +
+                        ' · ' +
+                        cacheAge(r.cacheAt, now || Date.parse(title.fetchedAt), tag)
+                      : '',
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -230,10 +232,12 @@ export function Hero({
                 {saved ? <Check /> : <Bookmark />}
                 {saved ? tr('Dans ma liste') : tr('Ma liste')}
               </Button>
-              <Button className="shareAction" aria-label={tr('Partager')} onClick={share}>
-                <Share2 />
-                <span>{tr('Partager')}</span>
-              </Button>
+              {!title.imdbDaily && (
+                <Button className="shareAction" aria-label={tr('Partager')} onClick={share}>
+                  <Share2 />
+                  <span>{tr('Partager')}</span>
+                </Button>
+              )}
             </div>
           </div>
           {index >= 0 && (

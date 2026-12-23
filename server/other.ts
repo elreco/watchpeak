@@ -164,10 +164,12 @@ export async function anime(id: string): Promise<Title> {
     }
     episodes.sort((a, b) => a.e - b.e)
   }
+  let imdbSeriesId: string | undefined
   if (tv?.length && animeShows[key]) {
     const show = await optional(json('https://api.tvmaze.com/shows/' + animeShows[key][0], {}, 2200))
     const id = show?.externals?.imdb
-    if (id) {
+    if (typeof id === 'string' && /^tt\d{7,10}$/.test(id)) {
+      imdbSeriesId = id
       // The title on MAL is a specific season, not the complete IMDb series.
       const [, imdb] = await Promise.all([
         enrichEpisodes(episodes, id, NaN),
@@ -214,6 +216,7 @@ export async function anime(id: string): Promise<Title> {
   return {
     ...props,
     id,
+    imdbSeriesId,
     background: a?.bannerImage || k?.attributes.coverImage?.original,
     genres: a?.genres || m?.genres?.map((g: any) => g.name) || [],
     episodes,

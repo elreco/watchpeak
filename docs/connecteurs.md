@@ -1,6 +1,6 @@
 # Configurer les notes de Watch Peak
 
-**Priorité 1 · IMDb** — [Demander un accès](https://help.imdb.com/contact/developer/) · [Texte prêt à copier](#demande-imdb)
+**IMDb** · [Importer directement sur son ordinateur](#imdb-en-local) · [Accès pour un service public](#imdb)
 
 **Priorité 2 · AlloCiné** — [Contacter The Boxoffice Company](https://company.boxoffice.com/fr/contact/) · [Texte prêt à copier](#demande-allociné)
 
@@ -16,9 +16,29 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 ## Quelle fraîcheur peut-on garantir ?
 
 - La fiche visible redemande les notes toutes les **deux minutes**. Le serveur partage la collecte pendant deux minutes. Le bouton d’actualisation peut donc retrouver la même collecte. Après cinq minutes sans collecte, les notes externes disparaissent. Le navigateur vérifie les échéances toutes les dix secondes et au retour sur la page.
-- Pour **IMDb et AlloCiné**, le flux doit dater la dernière vérification de la valeur auprès de la plateforme d’origine. Un relevé sans date fiable ou âgé de **cinq minutes ou plus** est écarté. L’heure de réception chez Watch Peak ne remplace jamais cette date. Une ancienne note inchangée peut être valide si la plateforme vient de la confirmer.
+- Pour les **flux partenaires IMDb et AlloCiné**, le flux doit dater la dernière vérification de la valeur auprès de la plateforme d’origine. Un relevé sans date fiable ou âgé de **cinq minutes ou plus** est écarté. L’heure de réception chez Watch Peak ne remplace jamais cette date. Une ancienne note inchangée peut être valide si la plateforme vient de la confirmer.
 - Pour les autres API directes, une réponse dont l’en-tête HTTP `Age` atteint une heure est rejetée. Une valeur inconnue est indiquée comme telle dans **Score global**. Un cache HTTP récent ne garantit pas la date de calcul d’une moyenne. [TVmaze annonce jusqu’à une heure de propagation](https://www.tvmaze.com/api#caching).
 - Les notes d’une fiche, les épisodes et leurs votes peuvent expirer séparément. Les cartes PNG sont régénérées au plus tard au bout d’une minute ou dès l’échéance la plus proche. Un réseau social peut conserver sa copie. Les archives de notes et les relevés Wikidata ne sont jamais utilisés pour compléter les absences.
+
+## IMDb en local
+
+Après `npm ci`, lancer `npm run imdb:local` avec Node.js 24. Le premier démarrage construit la base, puis ouvre le serveur sur `127.0.0.1:8091`. Le port se règle avec `IMDB_LOCAL_PORT`. La [grille de Breaking Bad](http://127.0.0.1:8091/titre/series-tt0903747?source=IMDb) et la [fiche d’Interstellar](http://127.0.0.1:8091/titre/movie-tt0816692) fonctionnent sans clé IMDb ni inscription AWS.
+
+Watch Peak lit directement [les fichiers officiels](https://data.imdb.com/non-commercial-datasets/) `title.ratings.tsv.gz` et `title.episode.tsv.gz`. Le premier fournit la moyenne pondérée et les votes. Le second associe les épisodes à leur série par identifiant, saison et numéro. Les positions ambiguës et les identifiants contradictoires sont écartés. Pour un animé représentant une saison, la moyenne de la série entière ne remplace jamais celle de la saison.
+
+| Accès local | Réponse |
+| --- | --- |
+| [Notes et votes](http://127.0.0.1:8091/api/ratings?id=tt0903747&id=tt0816692) | Entre 1 et 100 paramètres `id=tt…` dans l’ordre demandé. Une note absente vaut `null`. |
+| [Épisodes d’une série](http://127.0.0.1:8091/api/episodes?id=tt0903747) | Pour un identifiant de série, les épisodes notés classés par saison et numéro. |
+| [État de la base](http://127.0.0.1:8091/api/health) | Date des données (`runDate`), publication du fichier IMDb (`lastUpdate`), import local (`importedAt`), volumes et attribution. |
+
+**Cadence quotidienne.** Tant que le serveur tourne, il vérifie toutes les 30 minutes si IMDb a publié une nouvelle version. Un fichier inchangé conserve ses dates. `npm run imdb:sync` permet aussi de construire la base séparément. Le serveur déjà ouvert prend en compte son remplacement à la vérification suivante.
+
+La décompression se fait en continu. L’index SQLite privé réside dans `~/.cache/watchpeak/imdb/ratings.sqlite`. Les deux fichiers doivent porter la même date. Une archive incomplète, une date antérieure ou une baisse de plus de 10 % du nombre de notes ou d’épisodes empêche le remplacement. Au bout de 36 heures après la publication du fichier de notes, les valeurs disparaissent et les trois routes locales répondent avec le statut 503 tant qu’une publication valide manque.
+
+Les [conditions d’IMDb](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) réservent ces fichiers à un usage personnel non commercial. Ne pas exposer cette instance sur Internet. Aucun fichier IMDb n’est versionné ou intégré dans l’image Fly. Les cartes de partage, le serveur MCP et les routes publiques `/v1` ne lisent pas cet index.
+
+Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 ## IMDb
 

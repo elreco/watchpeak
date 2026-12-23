@@ -63,7 +63,11 @@ for (const id of titles) {
         r.source,
         r.raw,
         r.count ? '· n=' + r.count : '',
-        needsObservation(r.source) ? '· relevé' : '· cache HTTP',
+        r.source === 'IMDb' && title.imdbDaily
+          ? '· fichier quotidien du ' + title.imdbDaily.runDate + ' · publié il y a'
+          : needsObservation(r.source)
+            ? '· relevé'
+            : '· cache HTTP',
         age(r.cacheAt),
       )
     }
@@ -72,7 +76,7 @@ for (const id of titles) {
       console.log(
         '  Liens directs vers IMDb ·',
         links.length + '/' + title.episodes.length,
-        'épisodes · hors calcul',
+        'épisodes · les liens seuls ne comptent pas dans la moyenne',
       )
     for (const [source, stamp] of episodeCacheTimes(title)) {
       const covered = title.episodes.filter((ep) => ep.scores[source] !== undefined)

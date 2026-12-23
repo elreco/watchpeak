@@ -34,15 +34,21 @@ export async function resolvePage(
   path: string,
   origin: string,
   params: URLSearchParams,
+  readDetail = detail,
 ): Promise<PageData> {
-  const page = await resolveContent(path, origin, params)
+  const page = await resolveContent(path, origin, params, readDetail)
   return {
     ...page,
     title: page.title ? localTitle(page.title, page.locale) : undefined,
     selection: page.selection.map((t) => localTitle(t, page.locale)),
   }
 }
-async function resolveContent(path: string, origin: string, params: URLSearchParams): Promise<PageData> {
+async function resolveContent(
+  path: string,
+  origin: string,
+  params: URLSearchParams,
+  readDetail: typeof detail,
+): Promise<PageData> {
   const base: PageData = {
     path,
     origin,
@@ -70,12 +76,12 @@ async function resolveContent(path: string, origin: string, params: URLSearchPar
     return { ...base, selection: directory().slice(0, 6) }
   const id = path.startsWith('/titre/') ? path.slice(7) : ''
   if (!validId.test(id)) return { ...base, path: '/404', status: 404 }
-  const [item, votes] = await Promise.all([within(detail(id), 8500), optional(community(id))])
+  const [item, votes] = await Promise.all([within(readDetail(id), 8500), optional(community(id))])
   const fallback = selection().find((s) => s.id === id)
   const title = item ?? (fallback ? { ...fallback, cached: true } : undefined)
   if (!title) return { ...base, status: 503 }
   const complete = mergeCommunity(title, votes ?? [])
-  remember(complete)
+  if (!title.imdbDaily) remember(complete)
   return {
     ...base,
     title,
