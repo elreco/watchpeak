@@ -17,7 +17,11 @@ export function scope(query: URLSearchParams, title?: Title) {
     (!title || title.episodes.some((p) => p.s === season))
   const validSource =
     /^[\p{L}0-9 .-]{1,32}$/u.test(source) &&
-    (!title || title.episodes.some((p) => Object.hasOwn(p.scores, source)))
+    (!title ||
+      title.episodes.some((p) => (!validSeason || p.s === season) && Object.hasOwn(p.scores, source)) ||
+      (!validSeason &&
+        title.ratings.some((r) => r.source === source) &&
+        !title.episodes.some((p) => Object.keys(p.scores).length)))
   if (validSeason) params.set('season', String(season))
   if (validSource) params.set('source', source)
   if (axes) params.set('axes', axes)

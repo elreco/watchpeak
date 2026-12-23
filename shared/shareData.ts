@@ -1,5 +1,5 @@
 import { aggregate, scoreText, singular, type Title } from './model.ts'
-import { code, points, analyze } from './analytics.ts'
+import { allSources, episodeCoverage, code, points, analyze } from './analytics.ts'
 import { languages, translator, type Locale } from './locale.ts'
 import { scope } from './share.ts'
 
@@ -63,16 +63,40 @@ export function gridPage(rows: Cell[][], vertical: boolean, flipped: boolean, pa
   }))
   return { index, total, across: side ? Math.max(1, panels.length) : 1, panels }
 }
+// A local export choice overrides the chart without changing the open title page.
+export function shareSelection(title: Title, search: string, choice?: string) {
+  const params = new URLSearchParams(search)
+  if (choice === allSources) params.delete('source')
+  else if (choice) params.set('source', choice)
+  const filter = scope(params, title)
+  const episodes = filter.season ? title.episodes.filter((e) => e.s === filter.season) : title.episodes
+  const coverage = episodeCoverage(episodes)
+  const hints = new Map<string, string>()
+  if (coverage.size || filter.season) {
+    for (const [name, count] of coverage) hints.set(name, count + ' / ' + episodes.length)
+  } else {
+    for (const rating of title.ratings)
+      hints.set(rating.source, rating.positive ? rating.raw : scoreText(rating.value) + '/10')
+  }
+  const options = [
+    allSources,
+    ...[...hints.keys()].filter((name) => name !== allSources).sort((a, b) => a.localeCompare(b)),
+  ]
+  const selected = filter.source ?? allSources
+  const fallback = !!params.get('source') && !filter.source
+  return { ...filter, options, hints, selected, fallback }
+}
+
 export function shareModel(title: Title, search: string, locale: Locale, vertical = true, page = 1) {
   const tr = translator(locale)
   const { season, source, axes } = scope(new URLSearchParams(search), title)
   const data = points(title.episodes, source, season)
-  const { avg, rated, seasons } = analyze(data)
+  const { avg, median, rated, seasons } = analyze(data)
   const top = rated.length ? rated.reduce((a, b) => (a.v >= b.v ? a : b)) : null
   const rows = seasons.map((s) => s.row.map(({ s, e, v }) => ({ s, e, v })))
-  const global = aggregate(title.ratings)
   const selected = source ? title.ratings.filter((r) => r.source === source) : title.ratings
-  const stats = !!top || !!(season || source) || (!!rows.length && !title.ratings.length)
+  const global = source ? (selected.find((r) => !r.positive)?.value ?? null) : aggregate(selected)
+  const stats = !!top || !!season || (!!rows.length && !title.ratings.length)
   const score = stats ? avg : global
   const positive = !stats && global == null ? selected.find((x) => x.positive) : undefined
   const format = new Intl.NumberFormat(languages[locale].tag, {
@@ -101,9 +125,18 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
     title: title.name,
     locale,
     score,
+    median,
     percent: positive?.raw,
-    global: source ? (sources[0]?.v ?? null) : global,
-    label: tr(positive ? 'Avis positifs' : stats ? 'Moyenne des épisodes' : 'Score global'),
+    global,
+    label: tr(
+      positive
+        ? 'Avis positifs'
+        : stats
+          ? 'Moyenne des épisodes'
+          : source
+            ? 'Note du titre'
+            : 'Score global',
+    ),
     caption: [
       tr(singular[title.kind]),
       title.year,

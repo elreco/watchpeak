@@ -9,14 +9,17 @@ import {
   RectangleVertical,
   Share2,
   RefreshCw,
+  Layers,
   Link2,
   Type,
   X,
 } from 'lucide-react'
 import type { Title } from '../shared/model.ts'
-import { scope } from '../shared/share.ts'
+import { allSources } from '../shared/analytics.ts'
+import { shareSelection } from '../shared/shareData.ts'
 import { useLocale } from './Locale.tsx'
-import { Button, Field, Segmented } from './ui/components.tsx'
+import { Button, Choice, Field, Segmented } from './ui/components.tsx'
+import { Source } from './ui/Source.tsx'
 import { SharePreview, type ExportFile } from './SharePreview.tsx'
 import { palettes, reelModel, type Palette, type Reel } from './reel.ts'
 import { useShareArt } from './useShareArt.ts'
@@ -35,7 +38,12 @@ function download(file: File) {
 
 export function Share({ title }: { title: Title }) {
   const { tr, local, locale } = useLocale()
-  const { query, season } = scope(new URLSearchParams(location.search), title)
+  const [choice, setChoice] = useState<string>()
+  const { query, season, source, options, selected, hints, fallback } = shareSelection(
+    title,
+    location.search,
+    choice,
+  )
   const url = location.origin + local('/titre/' + title.id + query)
   const [format, setFormat] = useState(() =>
     reelModel(title, query, locale).available ? 'video' : 'landscape',
@@ -68,6 +76,7 @@ export function Share({ title }: { title: Title }) {
     'watchpeak',
     title.id,
     season ? 's' + season : '',
+    source?.toLowerCase().replaceAll(' ', '-'),
     model.grid.total > 1 ? 'p' + model.grid.index : '',
     format,
   ]
@@ -82,6 +91,9 @@ export function Share({ title }: { title: Title }) {
     warn(false)
     return () => pending.current?.abort()
   }, [signature])
+  useEffect(() => {
+    setCopy('ready')
+  }, [url])
   useEffect(() => {
     if (copy !== 'copied') return
     const handle = setTimeout(() => setCopy('ready'), 2500)
@@ -173,6 +185,42 @@ export function Share({ title }: { title: Title }) {
             fail={fail}
           />
           <div className="exportControls">
+            {options.length > 1 && (
+              <div className="field shareSource">
+                <div className="shareSourceLabel">
+                  <span>{tr('Source des notes')}</span>
+                  <small role="status">
+                    {hints.get(selected)}
+                    {hints.has(allSources) && ' ' + tr('ép.')}
+                  </small>
+                </div>
+                <Choice
+                  label={tr('Source des notes')}
+                  value={selected}
+                  options={options}
+                  disabled={busy}
+                  onChange={setChoice}
+                  hint={(name) => hints.get(name) ?? ''}
+                  renderOption={(name) =>
+                    name === allSources ? (
+                      <span className="shareAll">
+                        <Layers aria-hidden="true" />
+                        {tr(name)}
+                      </span>
+                    ) : (
+                      <Source name={name} />
+                    )
+                  }
+                />
+                {fallback && (
+                  <small role="status">
+                    {tr(
+                      'Le filtre demandé est indisponible. Les statistiques utilisent les filtres affichés.',
+                    )}
+                  </small>
+                )}
+              </div>
+            )}
             <div className="personalFields">
               <Field
                 label={tr('Accroche')}

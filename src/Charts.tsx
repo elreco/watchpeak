@@ -18,7 +18,7 @@ import { keyOf, scoreText, mean, num, type Episode, type Title } from '../shared
 import { Button, IconButton, Choice, Segmented, Modal } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
 import { scale, bands } from './ui/scale.ts'
-import { points, analyze, code, type Point } from '../shared/analytics.ts'
+import { allSources, episodeCoverage, points, analyze, code, type Point } from '../shared/analytics.ts'
 import { StatsPanels, Summary, SourceStats, VoteDistribution } from './Stats.tsx'
 type Open = (ep: Episode) => void
 
@@ -372,7 +372,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
     params.set('axes', next)
     history.replaceState(null, '', location.pathname + '?' + params)
   }
-  const [source, setSource] = useState(query.get('source') || 'Toutes les sources')
+  const [source, setSource] = useState(query.get('source') || allSources)
   const [full, setFull] = useState(false)
   const [season, setSeason] = useState(
     query.has('season') ? 'Saison ' + query.get('season') : 'Toutes les saisons',
@@ -381,7 +381,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   const start = useRef<HTMLDivElement>(null)
   const all = title.episodes
   const sources = [
-    'Toutes les sources',
+    allSources,
     ...new Set(all.flatMap((a) => Object.keys(a.scores)).sort((a, b) => a.localeCompare(b))),
   ]
   const chosen = sources.includes(source) ? source : sources[0]
@@ -393,12 +393,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
     chosenSeason === seasons[0] ? undefined : Number(chosenSeason.slice(7)),
   )
   const bySeason = Object.groupBy(all, (a) => 'Saison ' + a.s)
-  const coverage = new Map<string, number>()
-  for (const ep of data) {
-    const labels = Object.keys(ep.scores)
-    if (labels.length) labels.push(sources[0])
-    for (const name of labels) coverage.set(name, (coverage.get(name) ?? 0) + 1)
-  }
+  const coverage = episodeCoverage(data)
   const stats = analyze(data)
   const compact = !axes && ((small && stats.seasons.length === 1) || data.some((p) => p.e > 24))
   const top = [...stats.rated]

@@ -207,6 +207,45 @@ function legend(d: Canvas, left: number, y: number, w: number, vertical: boolean
   })
 }
 
+function singleRating(
+  d: Canvas,
+  a: ShareModel['sources'][number],
+  x: number,
+  w: number,
+  v: boolean,
+  color: string,
+) {
+  const y = v ? 1180 : 302
+  const inset = v ? 44 : 34
+  const left = x + inset,
+    width = w - 2 * inset
+  const top = y + (v ? 91 : 54)
+  const line = y + (v ? 202 : 130)
+  const h = v ? 32 : 22
+  d.enter(0.44, 18, () => {
+    d.rect(x, y, w, v ? 345 : 222, v ? 36 : 24, '#1b1e30')
+    sourceMark(d, a.name, a.label, left, top, width * 0.6, v ? 62 : 40)
+    d.text(a.votes, left + width, top, width * 0.38, v ? 36 : 26, muted, 'right')
+  })
+  d.enter(0.61, 13, () => {
+    d.rect(left, line, width, h, h / 2, '#35394e')
+    d.rect(left, line, width * Math.min(1, Math.max(0, a.v / 10)), h, h / 2, color)
+    for (let n = 0; n <= 10; n += 2) {
+      const label = a.positive ? n * 10 + '%' : String(n)
+      const align = n === 0 ? 'left' : n === 10 ? 'right' : 'center'
+      d.text(
+        label,
+        left + (width * n) / 10,
+        line + h + (v ? 50 : 30),
+        width / 7,
+        v ? 32 : 22,
+        muted,
+        align,
+      )
+    }
+  })
+}
+
 export function paintShare(
   d: Canvas,
   m: ShareModel,
@@ -343,12 +382,13 @@ export function paintShare(
       if (!v) d.rect(left - 9, 24, width + 12, 104, 17, '#171a2a')
       for (const i of [1, 2])
         d.rect(left + i * mw, cy - size * 0.43, v ? 2 : 1, size * 1.34, 0, '#383c51')
+      const useMedian = source && global == null
       metric(
         left + mw / 2,
         cy,
         mw - 19,
-        scoreText(global),
-        source ? tr('Note du titre') : tr('Score global'),
+        scoreText(useMedian ? m.median : global),
+        tr(useMedian ? 'Médiane' : source ? 'Note du titre' : 'Score global'),
         accent,
         size,
       )
@@ -373,29 +413,49 @@ export function paintShare(
     })
     const dy = v ? 772 : 167
     const gap = v ? 12 : 7
-    const n = sources.length
+    // Episode providers may have no overall score. Always credit the chosen
+    // provider, without repeating the title score or borrowing someone else's.
+    const chips = source
+      ? [{ name: source, label: tr(source), detail: sources[0]?.votes || tr('Source des notes') }]
+      : sources.map((a) => ({ name: a.name, label: a.label, detail: a.score }))
+    const n = chips.length
     const count = Math.max(1, Math.ceil(n / Math.max(1, Math.ceil(n / 4))))
     const many = n > 4
     const sourceLeft = many && !v ? x : left
     const sw = (right - sourceLeft - gap * (count - 1)) / count
     const chipH = v ? (many ? 44 : 66) : many ? 30 : 43
     const sy = many ? (v ? 752 : 222) : dy
-    sources.forEach((a, i) => {
+    chips.forEach((a, i) => {
       const offset = i % count
       const sx = sourceLeft + offset * (sw + gap)
       const y = sy + Math.floor(i / count) * (chipH + (v ? 7 : 4))
       const inset = v ? 15 : 9
-      const numWidth = v ? 62 : 37
+      const numWidth = source ? sw * 0.46 : v ? 62 : 37
       d.enter(0.35 + i * 0.044, 12, () => {
         d.rect(sx, y - chipH / 2, sw, chipH, v ? 13 : 9, '#222537')
-        sourceMark(d, a.name, a.label, sx + inset, y, sw - numWidth - inset * 2, v ? 29 : 19)
-        d.text(a.score, sx + sw - inset, y, numWidth, v ? 34 : 22, ink, 'right')
+        sourceMark(
+          d,
+          a.name,
+          a.label,
+          sx + inset,
+          y,
+          sw - numWidth - inset * 2,
+          source ? (v ? 38 : 25) : v ? 29 : 19,
+        )
+        d.text(
+          a.detail,
+          sx + sw - inset,
+          y,
+          numWidth,
+          source ? (v ? 28 : 18) : v ? 34 : 22,
+          source ? muted : ink,
+          'right',
+        )
       })
     })
     const y = v ? (n > 8 ? 905 : 865) : many ? 218 + Math.ceil(n / 4) * 34 : 235
     d.enter(0.42, 14, () => {
-      const heading = tr('Notes par épisode') + (source ? '  ·  ' + tr(source) : '')
-      d.text(heading, x, y, v ? w * 0.59 : 347, v ? 39 : 28)
+      d.text(tr('Notes par épisode'), x, y, v ? w * 0.59 : 347, v ? 39 : 28)
       d.text(
         m.count,
         v ? right : x + 364,
@@ -417,47 +477,51 @@ export function paintShare(
       if (!v) d.rect(838, 38, 317, 178, 22, '#171a2a')
       metric(cx, cy, v ? w : 290, m.percent ?? scoreText(score), m.label, accent, v ? 148 : 86)
     })
-    const y = v ? 1153 : 285
-    d.enter(0.42, 14, () => {
-      d.text(tr('Les notes par plateforme'), x, y, w * 0.74, v ? 44 : 29)
-      d.text(m.count, right, y, w * 0.24, v ? 30 : 23, muted, 'right', false)
-    })
-    const rowArea = (v ? 1650 : 557) - y - (v ? 48 : 32)
-    const n = sources.length
-    const step = Math.min(v ? 123 : 66, rowArea / Math.max(n, 1))
-    if (!n) d.text(tr('En attente des premiers votes'), x, y + rowArea / 2, w, v ? 39 : 25, muted)
-    sources.forEach((a, i) => {
-      const cy = y + (v ? 48 : 32) + (i + 0.5) * step + (rowArea - n * step) * 0.35
-      const fs = Math.min(v ? 42 : 27, step * 0.56)
-      const bh = Math.min(v ? 22 : 14, step * 0.27)
-      const bar = x + w * (v ? 0.32 : 0.34)
-      const length = w * (v ? 0.49 : 0.55)
-      d.enter(0.54 + (0.65 * i) / n, 26, () => {
-        const sub = !!a.votes && v && step > 70
-        sourceMark(d, a.name, a.label, x, cy - (sub ? 12 : 0), w * (v ? 0.29 : 0.18), fs)
-        if (a.votes && (sub || !v))
-          d.text(
-            a.votes,
-            sub ? x : bar - 32,
-            cy + (sub ? 31 : 0),
-            sub ? w * 0.29 : w * 0.13,
-            sub ? 25 : Math.min(19, fs * 0.8),
-            muted,
-            sub ? 'left' : 'right',
-            false,
-          )
-        d.rect(bar, cy - bh / 2, length, bh, bh / 2, '#303346')
-        d.rect(
-          bar,
-          cy - bh / 2,
-          length * Math.min(1, Math.max(0, a.v / 10)),
-          bh,
-          bh / 2,
-          a.positive ? accent2 : (band(a.v)?.[3] ?? accent),
-        )
-        d.text(a.score, right, cy, w * (v ? 0.16 : 0.095), fs * 1.23, ink, 'right')
+    if (source && sources[0]) {
+      singleRating(d, sources[0], x, w, v, m.percent ? accent2 : (band(score)?.[3] ?? accent))
+    } else {
+      const y = v ? 1153 : 285
+      d.enter(0.42, 14, () => {
+        d.text(tr('Les notes par plateforme'), x, y, w * 0.74, v ? 44 : 29)
+        d.text(m.count, right, y, w * 0.24, v ? 30 : 23, muted, 'right', false)
       })
-    })
+      const rowArea = (v ? 1650 : 557) - y - (v ? 48 : 32)
+      const n = sources.length
+      const step = Math.min(v ? 123 : 66, rowArea / Math.max(n, 1))
+      if (!n) d.text(tr('En attente des premiers votes'), x, y + rowArea / 2, w, v ? 39 : 25, muted)
+      sources.forEach((a, i) => {
+        const cy = y + (v ? 48 : 32) + (i + 0.5) * step + (rowArea - n * step) * 0.35
+        const fs = Math.min(v ? 42 : 27, step * 0.56)
+        const bh = Math.min(v ? 22 : 14, step * 0.27)
+        const bar = x + w * (v ? 0.32 : 0.34)
+        const length = w * (v ? 0.49 : 0.55)
+        d.enter(0.54 + (0.65 * i) / n, 26, () => {
+          const sub = !!a.votes && v && step > 70
+          sourceMark(d, a.name, a.label, x, cy - (sub ? 12 : 0), w * (v ? 0.29 : 0.18), fs)
+          if (a.votes && (sub || !v))
+            d.text(
+              a.votes,
+              sub ? x : bar - 32,
+              cy + (sub ? 31 : 0),
+              sub ? w * 0.29 : w * 0.13,
+              sub ? 25 : Math.min(19, fs * 0.8),
+              muted,
+              sub ? 'left' : 'right',
+              false,
+            )
+          d.rect(bar, cy - bh / 2, length, bh, bh / 2, '#303346')
+          d.rect(
+            bar,
+            cy - bh / 2,
+            length * Math.min(1, Math.max(0, a.v / 10)),
+            bh,
+            bh / 2,
+            a.positive ? accent2 : (band(a.v)?.[3] ?? accent),
+          )
+          d.text(a.score, right, cy, w * (v ? 0.16 : 0.095), fs * 1.23, ink, 'right')
+        })
+      })
+    }
   }
   d.enter(1.02, 10, () => {
     const y = v ? 1778 : 600

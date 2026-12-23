@@ -105,6 +105,7 @@ export function SharePreview({
           aria-label={[
             model.title,
             model.caption,
+            ...(model.source ? [tr(model.source)] : []),
             model.label,
             model.percent ?? model.score?.toFixed(1) ?? model.none,
             model.count,

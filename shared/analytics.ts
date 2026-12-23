@@ -17,6 +17,19 @@ export const band = (value?: number | null) => {
 export type Point = Episode & { v: number | null }
 export const code = (a: Pick<Episode, 's' | 'e'>) => 'S' + a.s + ' E' + a.e
 
+export const allSources = 'Toutes les sources'
+
+// Count an episode once in the combined view, even when several providers rated it.
+export function episodeCoverage(episodes: Episode[]) {
+  const counts = new Map<string, number>()
+  for (const ep of episodes) {
+    const names = Object.keys(ep.scores)
+    if (names.length) names.push(allSources)
+    for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+  }
+  return counts
+}
+
 export function points(episodes: Episode[], source?: string, season?: number): Point[] {
   return episodes
     .filter((p) => season == null || p.s === season)

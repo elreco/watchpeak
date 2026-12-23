@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { shareArt, artworkUrl } from '../server/shareArt.ts'
 import { renderCard, shareSVG } from '../server/share.ts'
-import { gridPage, shareModel, pageNumber } from '../shared/shareData.ts'
+import { gridPage, shareModel, shareSelection, pageNumber } from '../shared/shareData.ts'
 import { paintShare, type Canvas } from '../shared/shareGraphic.ts'
 import { home, type Title } from '../shared/model.ts'
 import { locales, translator } from '../shared/locale.ts'
-import { code } from '../shared/analytics.ts'
+import { allSources, code } from '../shared/analytics.ts'
 
 const episode = (s: number, e: number) => ({ s, e, name: 'Sample', scores: { IMDb: 8.1, TVmaze: 8.3 } })
 const title: Title = {
@@ -97,6 +97,92 @@ test('Périmètre, épisodes non notés et saison incomplète gardent des signif
   assert.equal(table.grid.panels[0].lines[1].cells[1], null)
   assert.ok(shareSVG(sample, new URLSearchParams('season=2&source=IMDb')).includes('>—</text>'))
   assert.equal(shareModel(sample, '?source=TVmaze', 'fr').attribution, '')
+})
+test('La source du partage reste locale, respecte la saison et accompagne le lien et les exports', () => {
+  const series: Title = {
+    ...title,
+    ratings: [...title.ratings, { source: 'Trakt', value: 9.8, via: 'Trakt', raw: '9.8', url: '' }],
+    episodes: [
+      { ...episode(1, 1), scores: { TVmaze: 8 } },
+      { ...episode(2, 1), scores: { IMDb: 9, 'Watch Peak': 7 } },
+      { ...episode(2, 2), scores: { IMDb: 8 } },
+      { ...episode(2, 3), scores: {} },
+    ],
+  }
+  const original = '?season=2&source=IMDb&axes=seasons&view=curve&token_hash=secret'
+  const initial = shareSelection(series, original)
+  assert.equal(initial.selected, 'IMDb')
+  assert.deepEqual(initial.options, [allSources, 'IMDb', 'Watch Peak'])
+  assert.equal(initial.hints.get(allSources), '2 / 3')
+  assert.equal(initial.hints.get('Watch Peak'), '1 / 3')
+  const shared = shareSelection(series, original, 'Watch Peak')
+  assert.equal(shared.query, '?season=2&source=Watch+Peak&axes=seasons&view=curve')
+  assert.equal(shareSelection(series, original).selected, 'IMDb')
+  for (const vertical of [true, false]) {
+    const model = shareModel(series, shared.query, 'fr', vertical)
+    assert.equal(model.global, null)
+    assert.equal(model.score, 7)
+    assert.equal(model.available, true)
+    assert.equal(model.attribution, '')
+    assert.deepEqual(
+      model.rows.flat().map((cell) => cell.v),
+      [7, null, null],
+    )
+    assert.deepEqual(model.grid.panels[0].columns, ['S2'])
+    const params = new URLSearchParams(shared.query)
+    if (vertical) params.set('format', 'portrait')
+    const svg = shareSVG(series, params)
+    assert.match(svg, /Médiane/)
+    assert.doesNotMatch(svg, /IMDb|Trakt|TVmaze|secret|9\.1<\/text>/)
+  }
+  const all = shareSelection(series, original, allSources)
+  assert.equal(all.query, '?season=2&axes=seasons&view=curve')
+  assert.equal(shareModel(series, all.query, 'fr').score, 8)
+  for (const name of ['Trakt', 'TVmaze', 'missing', 'constructor']) {
+    const missing = shareSelection(series, original, name)
+    assert.equal(missing.fallback, true)
+    assert.equal(missing.query, all.query)
+  }
+})
+
+test('Le partage d’un titre sans grille respecte la source, les pourcentages et la presse', () => {
+  const film: Title = {
+    ...title,
+    kind: 'movie',
+    id: 'movie-tt0816692',
+    episodes: [],
+    ratings: [
+      ...title.ratings,
+      { source: 'AlloCiné presse', value: 8.6, via: 'AlloCiné', raw: '4.3/5', url: '' },
+      {
+        source: 'Rotten Tomatoes',
+        value: 9.3,
+        positive: true,
+        via: 'Rotten Tomatoes',
+        raw: '93 %',
+        url: '',
+      },
+    ],
+  }
+  const press = shareSelection(film, '?axes=seasons&season=3', 'AlloCiné presse')
+  assert.equal(press.query, '?source=AlloCin%C3%A9+presse')
+  assert.equal(shareModel(film, press.query, 'fr').score, 8.6)
+  assert.equal(shareModel(film, '', 'fr').score, 9.1)
+  const rt = shareSelection(film, press.query, 'Rotten Tomatoes')
+  assert.equal(rt.hints.get(rt.selected), '93 %')
+  const scene = shareModel(film, rt.query, 'en')
+  assert.equal(scene.stats, false)
+  assert.equal(scene.available, true)
+  assert.equal(scene.score, null)
+  assert.equal(scene.percent, '93 %')
+  assert.deepEqual(
+    scene.sources.map((r) => r.name),
+    ['Rotten Tomatoes'],
+  )
+  const svg = shareSVG(film, new URLSearchParams(rt.query))
+  assert.match(svg, /93 %/)
+  assert.doesNotMatch(svg, /IMDb|AlloCiné|9\.3<\/text>|>\/10</)
+  assert.deepEqual(shareSelection({ ...film, ratings: [] }, '').options, [allSources])
 })
 test('Illustrations de partage · seulement les hôtes du catalogue et les images raster bornées', async (t) => {
   for (const path of [
