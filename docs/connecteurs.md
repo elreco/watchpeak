@@ -1,5 +1,7 @@
 # Configurer les notes de Watch Peak
 
+[Schéma](#parcours-des-notes) · [Délais](#fréquences-et-expiration) · [Accès manquants](#accès-à-configurer) · [Bilan reproductible](#contrôler-les-réponses)
+
 **IMDb** · [Importer directement sur son ordinateur](#imdb-en-local) · [Accès pour un service public](#imdb)
 
 **AlloCiné** · [Accès direct aux fiches et relevés locaux](#allociné) · [Fonctionnement sans clé](#fonctionnement-sans-clé)
@@ -8,11 +10,38 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 
 | État sur [Watch Peak](https://www.watchpeak.app) | Sources | Prochaine action |
 | --- | --- | --- |
-| Configurées | TMDB, Trakt, TVmaze, Steam, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
+| Configurées | TMDB, Trakt, TVmaze, Steam, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
 | Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). La date est affichée sur la fiche. Le flux GraphQL reste facultatif. |
 | Liens disponibles | AlloCiné | Index local sans clé. [Fichiers locaux ou flux direct](#allociné) pour les notes, désactivées par défaut. |
-| Intégrations en attente d’identifiants | MyAnimeList, IGDB, RAWG | [Configurer les trois accès](#accès-à-configurer) et vérifier les conditions commerciales. |
+| Intégrations en attente d’identifiants | MyAnimeList, IGDB | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
+
+## Parcours des notes
+
+```mermaid
+flowchart TD
+    page["Ouverture d’une fiche ou comparaison"] -->|si visible toutes les 60 s| cache["Fly · une collecte partagée pendant 45 s"]
+    cache --> media["TMDB · Trakt · TVmaze"]
+    cache --> anime["AniList · Kitsu"]
+    cache --> jeux["Steam · RAWG"]
+    imdb["IMDb · fichiers quotidiens"] -->|contrôle toutes les 5 min puis chaque minute après 22 h| idx[("SQLite privé sur Fly")]
+    idx --> valid["Titre, édition, saison, épisode et fraîcheur"]
+    media --> valid
+    anime --> valid
+    jeux --> valid
+    partners["Optionnels · MyAnimeList, IGDB, AlloCiné et IMDb GraphQL"] -.-> valid
+    valid --> score["Moyenne des notes du public sur 10"]
+    valid --> sep["Presse et recommandations Steam à part"]
+    votes["Votes des membres"] --> db[("Supabase · agrégats par titre et épisode")]
+    db -->|lecture mutualisée 2 min| score
+    db --> rest["API et MCP · notes Watch Peak uniquement"]
+    score --> site["Fiches · heatmaps · comparaisons · partages"]
+    sep --> site
+```
+
+Le serveur interroge les plateformes **à la demande**. Seul l’import IMDb surveille une publication en arrière-plan pendant que la machine tourne. Il n’y a pas de balayage permanent du catalogue. Les fichiers IMDb, le compteur RAWG et les caches externes n’occupent aucune table Supabase.
+
+**Comment lire une note.** Une plateforme compte une fois, quel que soit le nombre de votes. Les notes sur 5 sont multipliées par deux, celles sur 100 divisées par dix. Une note RAWG de 4,25/5 et une moyenne Watch Peak de 8/10 donnent 8,25/10, affiché 8,3. Les avis positifs Steam et les notes presse ne changent pas cette moyenne. Un titre sans note comparable reste sans score. Chaque case de la grille utilise les notes disponibles pour cet épisode uniquement. Les cases absentes ne comptent jamais comme des zéros.
 
 ## Fonctionnement sans clé
 
@@ -30,7 +59,7 @@ Le [catalogue](../server/movies.tsv.gz) et les [correspondances AlloCiné](../se
 
 Pour reconstruire les deux fichiers, lancer `npm run catalog:index` hors production puis `npm test`. On peut aussi passer un dossier d’exports avec `npm run catalog:index -- ./exports` contenant `P1265.tsv`, `P1267.tsv`, `film-names.tsv` et `film-years.tsv` au format des requêtes du script. Contrôler les volumes et les liens avant publication. Le script rejette les lots incomplets, les correspondances multiples et toute modification des vingt liens de référence.
 
-## Quelle fraîcheur peut-on garantir ?
+## Fréquences et expiration
 
 - Les fiches et les comparaisons visibles vérifient les notes externes **chaque minute**. Le serveur partage leur collecte pendant 45 secondes. Les lectures communautaires et le catalogue restent mutualisés pendant deux minutes pour limiter les appels à Supabase. Le bouton d’actualisation peut donc retrouver la même collecte. Après cinq minutes sans collecte, les notes externes disparaissent. Le navigateur vérifie les échéances toutes les dix secondes et au retour sur la page.
 - Pour le **fichier quotidien IMDb**, la date affichée correspond à la journée des données. Dans le détail des sources, l’heure de publication est celle du fichier. Le serveur recherche une nouvelle livraison toutes les cinq minutes lorsqu’il tourne, puis chaque minute à partir de la 22ᵉ heure après publication. Une consultation de la fiche ne modifie aucune de ces deux dates. Les notes expirent 27 heures après la publication.
@@ -110,7 +139,8 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 | --- | --- | --- |
 | MyAnimeList | Ouvrir [API Config](https://myanimelist.net/apiconfig) et récupérer le Client ID d’une application autorisée. Enregistrer une application si nécessaire. Déclarer le site et l’usage prévu. | `MAL_CLIENT_ID` envoyé dans `X-MAL-CLIENT-ID`. Vérifier `mean` et `num_scoring_users` pour [l’animé 16498](https://www.watchpeak.app/titre/anime-16498). Les notes MyAnimeList proviennent exclusivement de son API officielle. |
 | IGDB | Vérifier le [partenariat commercial IGDB](https://api-docs.igdb.com/#account-creation) auprès de partner@igdb.com. Avec la double authentification Twitch, ouvrir la [console développeur](https://dev.twitch.tv/console/apps) et utiliser une application confidentielle. | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` pour renouveler automatiquement le jeton. L’alternative `IGDB_TOKEN` nécessite un renouvellement manuel. Vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/titre/game-1245620). |
-| RAWG | Obtenir la clé de [RAWG](https://rawg.io/apidocs) après confirmation du plan commercial applicable et des conditions d’attribution. | `RAWG_KEY`. Vérifier le nombre de votes et l’échelle sur 5. Les huit jeux de la sélection ont une correspondance Steam explicite. Une édition inconnue reste sans note RAWG. |
+
+Pour Twitch, l’[enregistrement d’une application](https://dev.twitch.tv/docs/authentication/register-app/) nécessite une adresse vérifiée et la double authentification. Le serveur utilise le flux `client_credentials` et garde le jeton en mémoire. Les identifiants Steam ambigus sont écartés. Les notes des joueurs et de la presse IGDB sont distinctes et seule celle des joueurs entre dans le score global.
 
 ## Sources déjà configurées
 
@@ -120,8 +150,14 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 | [Trakt](https://developer.trakt.tv/docs/create-an-app) | `TRAKT_CLIENT_ID`. Films, séries et épisodes. L’histogramme nécessite dix effectifs. Les [conditions d’utilisation](https://developer.trakt.tv/docs/api-use-policy) encadrent la redistribution. |
 | [TVmaze](https://www.tvmaze.com/api#licensing) | Séries, épisodes, images et certains animés dont le découpage a été rapproché. Accès public avec attribution CC BY-SA. |
 | [Steam](https://partner.steamgames.com/doc/webapi/IUserReviewsService) | Pourcentage de recommandations positives sur les avis renvoyés, toutes langues. Affiché séparément des moyennes sur 10. |
-| [AniList](https://docs.anilist.co/guide/terms-of-use) et [Kitsu](https://hummingbird-me.github.io/api-docs/) | Accès public et correspondance par identifiant MyAnimeList. Une fiche peut couvrir une saison. Revoir les conditions d’usage commercial avant monétisation. |
+| [RAWG](https://rawg.io/apidocs) | `RAWG_KEY`. Pour huit jeux, l’identifiant Steam sélectionne une fiche précise. Le serveur vérifie son identifiant textuel et l’effectif avant de convertir la note sur 5. Lien actif vers RAWG. Aucun score d’un autre éditeur n’est importé depuis RAWG. |
+| [AniList](https://anilist.gitbook.io/anilist-apiv2-docs/docs/guide/terms-of-use) | GraphQL public, `idMal` puis `averageScore` sur 100. Vérifier les conditions applicables aux services de suivi et le seuil de revenus de 150 USD par mois. |
+| [Kitsu](https://hummingbird-me.github.io/api-docs/) | API publique, édition vérifiée par correspondance MyAnimeList puis `averageRating` sur 100. Les métadonnées des épisodes peuvent être disponibles sans leurs notes. |
 | Watch Peak | [Supabase et migrations](hosting.md#comptes-et-votes), `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`. La fonction `wp_scores` retourne les agrégats. Une liste vide signifie qu’aucun vote n’est disponible. |
+
+Le [compteur RAWG](../server/rawg-budget.ts) réserve une tentative avant chaque requête, erreurs comprises, avec un plafond de 600 par journée UTC. Seuls le jour et le nombre d’appels sont conservés dans `~/.cache/watchpeak/rawg-budget.sqlite`. En cas de quota épuisé ou de stockage indisponible, le serveur omet RAWG. Ce compteur est local à une machine. Un remplacement du disque peut le réinitialiser. Plusieurs instances ou d’autres clients de la même clé doivent partager un budget. Le tableau de bord de l’éditeur fait foi.
+
+La [grille RAWG](https://rawg.io/apidocs) affiche une restriction non commerciale sur l’offre gratuite, tandis que le texte en bas de page et l’[article 8.2.1 des conditions API](https://rawg.io/tos_api) prévoient un usage commercial sous plafonds. Vérifier les limites de requêtes (20 000 par période), d’utilisateurs et de pages vues ainsi que les conditions de partage des visuels pour chaque déploiement. La délivrance d’une clé ne confirme pas à elle seule une licence de redistribution.
 
 Si un lot d’épisodes est périmé, Watch Peak essaie jusqu’aux cinq saisons les plus récentes sur les routes dédiées de TMDB et Trakt. Chaque réponse subit le même contrôle d’âge. Les erreurs de quota ou d’authentification n’entraînent pas cette seconde série de requêtes. Les [caches de Trakt](https://developer.trakt.tv/docs/caching-and-fresh-data) peuvent varier selon les routes.
 
@@ -143,6 +179,17 @@ Ces formats sont **ceux attendus par Watch Peak**. Ils ne constituent pas une do
 - Pour les deux sources, utiliser une observation vérifiée chez l’éditeur. Ne jamais fabriquer une date à partir de l’heure de réception. Les [tests avec données fictives](../tests/partners.test.ts) donnent des exemples de réponses acceptées et refusées.
 
 ## Contrôler les réponses
+
+Pour comparer les connecteurs d’une installation, lancer le bilan depuis le dépôt avec Node.js 24.
+
+```sh
+npm run connectors -- https://www.watchpeak.app --bilan
+npm run connectors -- https://www.watchpeak.app game-1245620 --require=RAWG,Steam
+```
+
+Le bilan vérifie trois films, trois séries, trois animés et trois jeux. Chaque colonne de titres compte les fiches où le fournisseur a contribué. La dernière colonne porte sur les épisodes, y compris ceux des animés. La communauté est testée séparément sur la première fiche pour limiter les appels. Un résultat vide est possible avant le premier vote. Les paramètres `--require=IMDb:daily` et `--require=IMDb:graphql` permettent de distinguer les deux modes. Une note quotidienne ne valide jamais le test GraphQL.
+
+Après un déploiement sur un disque vierge, le serveur répond pendant la création de l’index IMDb. Un premier bilan peut donc ne couvrir qu’une partie des titres. Relancer le contrôle après la fin de l’import pour mesurer la couverture stabilisée. Les délais de publication et les épisodes disponibles restent propres à chaque éditeur.
 
 Sur une instance de test, configurer uniquement les variables nécessaires dans un fichier local ignoré par Git. Démarrer avec `npm run dev` puis lancer `npm run connectors` dans un second terminal. Le contrôle utilise les réponses de l’interface et ne lit aucune clé. Vérifier les nombres de votes sur la plateforme, répéter après une minute et contrôler l’absence de repli sur des notes archivées.
 
