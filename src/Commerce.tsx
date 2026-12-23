@@ -518,7 +518,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
         </span>
         {portal}
       </div>
-      <section className="planComparison">
+      <section className="planComparison" id="comparatif">
         <h2>{tr('Comparer les offres')}</h2>
         <div tabIndex={0} role="region" aria-label={tr('Comparer les offres')}>
           <table>

@@ -33,8 +33,7 @@
   margin-top: 12px;
   font-size: 1.115rem;
 }
-.devHub a,
-.homeUpgrade a {
+.devHub a {
   text-decoration: none;
 }
 .devHub a.button {

@@ -1,3 +1,4 @@
+import { PlusPreview } from './PlusPreview.tsx'
 import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
 import { useLocale } from './Locale.tsx'
@@ -423,7 +424,7 @@ export function Home({
   saveFailed,
   ...library
 }: Library & { items: Title[]; editorial: Editorial; search: () => void; saveFailed: boolean }) {
-  const { tr, local } = useLocale()
+  const { tr } = useLocale()
 
   const [kind, pick] = useState<Kind>('series')
   const [index, show] = useState(0)
@@ -449,33 +450,7 @@ export function Home({
       <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
       <Peaks items={items} editorial={editorial} />
       <Versus leftId={left} rightId={right} setLeft={setLeft} setRight={setRight} items={items} />
-      <section className="homeUpgrade">
-        <div className="upgradeCopy">
-          <h2>{tr('Tes notes en chiffres')}</h2>
-          <p>
-            {tr('Découvre la répartition de tes notes et tes moyennes par titre avec Watch Peak Plus.')}
-          </p>
-          <div className="actions">
-            <a
-              className="button"
-              data-variant="primary"
-              href={local('/offres?plan=plus&from=home#plus')}
-            >
-              {tr('Découvrir Plus')}
-              <ArrowRight />
-            </a>
-            <a href={local('/offres')}>{tr('Comparer les offres')}</a>
-          </div>
-        </div>
-        <div className="upgradeArt" aria-hidden="true">
-          {[14, 21, 32, 28, 47, 38, 61, 83, 56, 96, 79, 67, 86, 57, 38, 49].map((n, i) => (
-            <i
-              key={i}
-              style={{ height: n + '%', background: 'var(--scale-' + (3 + Math.round(n / 24)) + ')' }}
-            />
-          ))}
-        </div>
-      </section>
+      <PlusPreview />
       <Rail title={tr('Côté jeux vidéo')} all="game" wide>
         {tiles(items.filter((t) => t.kind === 'game'))}
       </Rail>

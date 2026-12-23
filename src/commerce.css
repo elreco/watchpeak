@@ -205,8 +205,7 @@
   text-align: center;
   padding: 8px 11px;
 }
-.planColumn .button[data-variant='primary'],
-.homeUpgrade .button[data-variant='primary'] {
+.planColumn .button[data-variant='primary'] {
   color: var(--on-primary);
 }
 .planColumn .activePlan {
@@ -315,8 +314,7 @@
 .planFaq details[open] svg {
   transform: rotate(180deg);
 }
-.memberStudio,
-.homeUpgrade {
+.memberStudio {
   display: flex;
   flex-wrap: wrap;
   gap: 26px;
@@ -330,57 +328,12 @@
 .memberStudio p {
   margin-top: 8px;
 }
-.homeUpgrade {
-  background: linear-gradient(115deg, #242137, var(--surface) 70%);
-  padding: clamp(24px, 3vw, 42px);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.homeUpgrade .actions {
-  gap: 20px;
-  margin-top: 10px;
-}
-.homeUpgrade a {
-  font-weight: 650;
-  font-size: var(--label);
-}
-.homeUpgrade a.button {
-  gap: 10px;
-}
-.homeUpgrade .upgradeCopy {
-  max-width: 510px;
-  display: grid;
-  gap: 10px;
-}
-.upgradeArt {
-  width: 37%;
-  height: 151px;
-  display: flex;
-  gap: clamp(6px, 0.65vw, 12px);
-  align-items: end;
-  transform: rotate(-8deg) translateY(28px);
-  pointer-events: none;
-}
-.upgradeArt i {
-  display: block;
-  flex: 1;
-  border-radius: 6px 6px 0 0;
-}
 @media (max-width: 1090px) {
   .planTable {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .planColumn:nth-child(n + 3) {
     border-top: 1px solid var(--stroke);
-  }
-  .upgradeArt {
-    position: absolute;
-    right: 0;
-    bottom: -5px;
-    width: 40%;
-    z-index: -1;
-    mask-image: linear-gradient(90deg, transparent, black);
   }
 }
 @media (max-width: 740px) {
@@ -432,9 +385,6 @@
     position: sticky;
     left: 0;
     background: var(--canvas);
-  }
-  .upgradeArt {
-    display: none;
   }
 }
 .commercePanel#studio,

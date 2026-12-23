@@ -6,6 +6,15 @@ export function RepositoryLink() {
   return <a href="https://github.com/elreco/watchpeak">GitHub · AGPL-3.0 ↗</a>
 }
 
+export function BrandMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 42 36" fill="currentColor">
+      <path d="M1 30 13 9l4.8 8.4L10.6 30Z" />
+      <path d="M14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z" />
+    </svg>
+  )
+}
+
 export function Brand({ home }: { home?: boolean } = {}) {
   const { local, tr } = useLocale()
 
@@ -16,10 +25,7 @@ export function Brand({ home }: { home?: boolean } = {}) {
       aria-current={home ? 'page' : undefined}
       href={local('/')}
     >
-      <svg aria-hidden="true" viewBox="0 0 42 36" fill="currentColor">
-        <path d="M1 30 13 9l4.8 8.4L10.6 30Z" />
-        <path d="M14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z" />
-      </svg>
+      <BrandMark />
       <span>Watch Peak</span>
     </a>
   )
