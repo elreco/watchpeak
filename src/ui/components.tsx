@@ -10,7 +10,7 @@ export function Brand() {
   const { local } = useLocale()
 
   return (
-    <a className="brand" href={local('/')}>
+    <a className="brand" aria-label="Watch Peak" href={local('/')}>
       <svg aria-hidden="true" viewBox="0 0 42 36" fill="currentColor">
         <path d="M1 30 13 9l4.8 8.4L10.6 30Z" />
         <path d="M14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z" />

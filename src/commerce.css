@@ -145,7 +145,7 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  scroll-margin-top: 106px;
+  scroll-margin-top: 12px;
 }
 .planColumn + .planColumn {
   box-shadow: inset 1px 0 var(--stroke);
@@ -439,7 +439,7 @@
 }
 .commercePanel#studio,
 .memberStudio {
-  scroll-margin-top: 96px;
+  scroll-margin-top: 10px;
 }
 .planShortcuts {
   display: flex;
@@ -478,5 +478,76 @@
   }
   .planComparison table {
     min-width: 525px;
+  }
+}
+.reportExample {
+  display: grid;
+  gap: 12px;
+}
+.reportExample label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) 44px;
+  gap: 12px;
+  font-size: var(--label);
+  font-weight: 550;
+}
+.reportExample input {
+  margin: 0;
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+  min-height: 26px;
+}
+.reportExample b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.reportFigures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--stroke);
+  padding-block: 16px;
+  gap: 10px;
+}
+.reportFigures > div + div {
+  border-left: 1px solid var(--stroke);
+  padding-left: clamp(10px, 2vw, 24px);
+}
+.reportFigures strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  font-size: 1.55rem;
+}
+.scoreBars > div > div {
+  border-radius: 5px 5px 2px 2px;
+  transition: height var(--normal) var(--ease);
+}
+.tryReport {
+  margin-top: 18px;
+  align-self: start;
+  color: var(--primary);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tryReport:hover {
+  text-decoration: underline;
+}
+@media (max-width: 740px) {
+  .planColumn .tryReport {
+    grid-column: 1/-1;
+  }
+  .commerce .scoreBars {
+    gap: 4px;
+  }
+  .reportExample label {
+    gap: 6px;
+    grid-template-columns: 96px minmax(0, 1fr) 42px;
+  }
+  .reportFigures small {
+    font-size: 0.77rem;
   }
 }

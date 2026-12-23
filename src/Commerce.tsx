@@ -15,12 +15,12 @@ import {
 import type { useAccount } from './account.tsx'
 import { CopyText } from './Developers.tsx'
 import { useLocale } from './Locale.tsx'
-import { Button, Field, Loader, Segmented, Choice, RepositoryLink } from './ui/components.tsx'
+import { Button, Field, Loader, Segmented, Choice, RepositoryLink, Modal } from './ui/components.tsx'
 import { EmptyState } from './ui/feedback.tsx'
 import { placement, plans, pollId, type Plan } from '../shared/plans.ts'
 import { picks } from '../shared/picks.ts'
 import { mean, scoreText, type Title } from '../shared/model.ts'
-import { band } from '../shared/analytics.ts'
+import { band, measures } from '../shared/analytics.ts'
 import './commerce.css'
 
 type Props = { account: ReturnType<typeof useAccount>; signIn: () => void }
@@ -66,6 +66,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
   const [conflict, setConflict] = useState<{ offer: Plan; requested: Plan; replace: string }>()
   const [status, setStatus] = useState({ portal: false, checkout: false, loaded: false })
   const [annual, setAnnual] = useState(false)
+  const [preview, showPreview] = useState(false)
   const [focus, highlight] = useState('plus')
   const [syncing, setSyncing] = useState(false)
   const [studioFocus, focusKey] = useState(false)
@@ -407,19 +408,21 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                 >
                   {tr('Choisir')} {names[tier]} <ArrowRight />
                 </Button>
+              ) : tier === 'plus' ? (
+                <Button
+                  variant={tier === focus ? 'primary' : 'secondary'}
+                  onClick={() => showPreview(true)}
+                >
+                  {tr('Essayer le bilan')}
+                  <ArrowRight />
+                </Button>
               ) : (
                 <a
                   className="button"
                   data-variant={tier === focus ? 'primary' : 'secondary'}
                   href={local(tier === 'studio' ? '/api#analyze_ratings' : '/espace')}
                 >
-                  {tr(
-                    tier === 'studio'
-                      ? 'Tester la console'
-                      : tier === 'creator'
-                        ? 'Essayer gratuitement'
-                        : 'Mon espace',
-                  )}
+                  {tr(tier === 'studio' ? 'Tester la console' : 'Essayer gratuitement')}
                   <ArrowRight />
                 </a>
               )}
@@ -431,6 +434,11 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                   </li>
                 ))}
               </ul>
+              {tier === 'plus' && status.checkout && (
+                <button className="tryReport" onClick={() => showPreview(true)}>
+                  {tr('Essayer le bilan')} <ArrowUpRight />
+                </button>
+              )}
               {tier === 'studio' && status.checkout && (
                 <a href={local('/api#analyze_ratings')}>
                   {tr('Tester la console')} <ArrowUpRight />
@@ -440,6 +448,27 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
           )
         })}
       </section>
+      {preview && (
+        <Modal close={() => showPreview(false)} label={tr('Bilan personnel')} focusInput={false}>
+          <PlusExample />
+          {status.checkout && (!user || member?.plan === 'free') ? (
+            <Button
+              variant="primary"
+              disabled={pending || !!busy}
+              onClick={() => {
+                showPreview(false)
+                select(plus)
+              }}
+            >
+              {tr('Choisir')} Plus · {price(plus.amount)} / {tr(annual ? 'an' : 'mois')} <ArrowRight />
+            </Button>
+          ) : (
+            <a className="button" href={local('/explorer/series')}>
+              {tr('Explorer')} <ArrowRight />
+            </a>
+          )}
+        </Modal>
+      )}
       {error && (
         <p
           role="alert"
@@ -706,6 +735,78 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
     </>
   )
 }
+function RatingReport({ scores }: { scores: number[] }) {
+  const { tr, tag } = useLocale()
+  const { avg, median, deviation } = measures(scores)
+  const counts = Array<number>(10).fill(0)
+  for (const score of scores) counts[score - 1]++
+  const largest = Math.max(1, ...counts)
+  const number = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 })
+  return (
+    <>
+      <div className="reportFigures" aria-live="polite">
+        {[
+          ['Moyenne', avg],
+          ['Médiane', median],
+          ['Écart-type', deviation],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <small>{tr(String(label))}</small>
+            <strong>{typeof value === 'number' ? number.format(value) : '–'}</strong>
+          </div>
+        ))}
+      </div>
+      <h3>
+        {tr('Répartition de tes notes')} · {scores.length}
+      </h3>
+      <div className="scoreBars">
+        {counts.map((count, i) => (
+          <div key={i}>
+            <small>{count || '–'}</small>
+            <div
+              style={{
+                height: Math.max(3, (count / largest) * 85),
+                background: count ? band(i + 1)?.[3] : 'var(--edge)',
+              }}
+            />
+            <b>{i + 1}</b>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+function PlusExample() {
+  const { tr } = useLocale()
+  const [scores, edit] = useState([9, 8, 7])
+  return (
+    <>
+      <h2>
+        <ChartNoAxesColumn /> {tr('Bilan personnel')} · Plus
+      </h2>
+      <p>{tr('Modifie ces trois notes d’exemple. Elles ne seront ni publiées ni enregistrées.')}</p>
+      <div className="reportExample">
+        {['Breaking Bad', 'Interstellar', 'Elden Ring'].map((title, i) => (
+          <label key={title}>
+            <span>{title}</span>
+            <input
+              type="range"
+              min={1}
+              max={10}
+              step={1}
+              aria-label={title}
+              value={scores[i]}
+              onChange={(e) => edit(scores.map((v, j) => (j === i ? Number(e.target.value) : v)))}
+            />
+            <b>{scores[i]}/10</b>
+          </label>
+        ))}
+      </div>
+      <RatingReport scores={scores} />
+    </>
+  )
+}
+
 function Personal({ account, member }: { account: Props['account']; member: Membership }) {
   const { tr, local } = useLocale()
   const [rows, setRows] =
@@ -773,26 +874,7 @@ function Personal({ account, member }: { account: Props['account']; member: Memb
         <a href={local('/')}>{tr('Explorer')} ↗</a>
       ) : member.plan !== 'free' ? (
         <>
-          <h3>
-            {tr('Répartition de tes notes')} · {rows.length}
-          </h3>
-          <div className="scoreBars">
-            {Array.from({ length: 10 }, (_, i) => {
-              const count = rows.filter((v) => v.score === i + 1).length
-              return (
-                <div key={i}>
-                  <small>{count}</small>
-                  <div
-                    style={{
-                      height: Math.max(1, (count / rows.length) * 120),
-                      background: band(i + 1)?.[3],
-                    }}
-                  />
-                  <b>{i + 1}</b>
-                </div>
-              )
-            })}
-          </div>
+          <RatingReport scores={rows.map((row) => row.score)} />
           <h3>{tr('Moyennes par titre')}</h3>
           {Object.entries(groups).map(([id, list]) => (
             <a key={id} href={local('/titre/' + id)} className="pollLink">
