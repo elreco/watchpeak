@@ -38,7 +38,7 @@ test('Portrait et paysage · les 62 notes restent imprimées avec les deux orien
       assert.match(svg, /font-family="Peak Display"[^>]*>8\.2</)
       assert.match(svg, /font-family="Figtree"/)
       assert.equal(scene.best, 'S1 E1')
-      assert.ok(svg.includes('IMDb · Mise à jour quotidienne · 2026-03-04'))
+      assert.doesNotMatch(svg, /Mise à jour quotidienne|2026-03-04|UTC/)
       assert.ok(!/NaN|undefined|Infinity/.test(svg))
     }
   }
@@ -136,7 +136,7 @@ test('Périmètre, épisodes non notés et saison incomplète gardent des signif
   const table = shareModel(sample, '', 'fr')
   assert.equal(table.grid.panels[0].lines[1].cells[1], null)
   assert.ok(shareSVG(sample, new URLSearchParams('season=2&source=IMDb')).includes('>—</text>'))
-  assert.equal(shareModel(sample, '?source=TVmaze', 'fr').attribution, '')
+  assert.ok(!('attribution' in shareModel(sample, '?source=TVmaze', 'fr')))
 })
 test('La source du partage reste locale, respecte la saison et accompagne le lien et les exports', () => {
   const series: Title = {
@@ -163,7 +163,7 @@ test('La source du partage reste locale, respecte la saison et accompagne le lie
     assert.equal(model.global, null)
     assert.equal(model.score, 7)
     assert.equal(model.available, true)
-    assert.equal(model.attribution, '')
+    assert.ok(!('attribution' in model))
     assert.deepEqual(
       model.rows.flat().map((cell) => cell.v),
       [7, null, null],

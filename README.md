@@ -57,11 +57,11 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episode numbers. Ratings and artwork load from available providers. Missing ratings stay blank. See the [provider setup guide in French](docs/connecteurs.md) for access requests, freshness limits and checks with `npm run connectors`.
+Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episode numbers. Ratings and artwork load from available providers. Missing ratings stay blank. See the [provider setup guide in French](docs/connecteurs.md) for access requests, refresh schedules and checks with `npm run connectors`.
 
 ### Direct connectors
 
-Watch Peak reads each platform’s own ratings. The repository includes the adapters for [films and TV](server/screen.ts), [episodes](server/episodes.ts), [games and anime](server/other.ts), and [IMDb files](server/imdb). The [setup guide](docs/connecteurs.md#fonctionnement-sans-clé) lists each direct connection, required credentials and freshness limits.
+Watch Peak reads each platform’s own ratings. The repository includes the adapters for [films and TV](server/screen.ts), [episodes](server/episodes.ts), [games and anime](server/other.ts), and [IMDb files](server/imdb). The [setup guide](docs/connecteurs.md#fonctionnement-sans-clé) lists each direct connection, required credentials and refresh schedules.
 
 Without provider keys, you can still search 53,365 films from the included offline catalogue. The French interface links directly to AlloCiné for 63,918 films and 7,845 series. These [CC0 identifiers and title records](NOTICE.md) contain no ratings. AlloCiné ratings require a separate authorised data source.
 
@@ -71,7 +71,7 @@ For [personal, non-commercial use](https://help.imdb.com/article/imdb/general-in
 
 The personal server runs on loopback, keeps the index in SQLite and does not connect to Supabase. While running it checks for a new release every five minutes and every minute once the current publication is 22 hours old. An unchanged file requires only a conditional HEAD request. Its [lookup endpoints](docs/connecteurs.md#imdb-en-local) are local only.
 
-[Watch Peak’s hosted episode grid](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb&lang=en) labels each daily release with its data date. Hosted display is disabled by default and requires [separate rights and configuration](docs/connecteurs.md#imdb). The repository and Docker image contain no IMDb files. The public REST and MCP interfaces serve community ratings only.
+[Watch Peak’s hosted episode grid](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb&lang=en) uses the latest verified release until its replacement passes validation. Hosted display is disabled by default and requires [separate rights and configuration](docs/connecteurs.md#imdb). The repository and Docker image contain no IMDb files. The public REST and MCP interfaces serve community ratings only.
 
 <details>
 <summary><strong>Set up accounts, voting and deployment</strong></summary>

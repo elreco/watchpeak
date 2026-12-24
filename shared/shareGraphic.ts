@@ -547,25 +547,6 @@ export function paintShare(
     d.rect(x, y - (v ? 55 : 27), w, 1, 0, '#383c51')
     d.text(host.replace(/^www\./, ''), x, y, w * 0.27, v ? 35 : 22, accent)
     if (author.trim())
-      d.text(
-        '@' + author.trim().replace(/^@+/, ''),
-        v ? right : x + 188,
-        y,
-        v ? 540 : 238,
-        v ? 33 : 20,
-        ink,
-        v ? 'right' : 'left',
-      )
-    const secondLine = v && !!author.trim()
-    d.text(
-      m.attribution,
-      secondLine ? x : right,
-      secondLine ? y + 51 : y,
-      w * 0.62,
-      v ? 25 : 18,
-      muted,
-      secondLine ? 'left' : 'right',
-      false,
-    )
+      d.text('@' + author.trim().replace(/^@+/, ''), right, y, w * 0.62, v ? 33 : 20, ink, 'right')
   })
 }

@@ -1,7 +1,7 @@
 import { PlusPreview } from './PlusPreview.tsx'
 import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
-import { maxProviderAgeMs, refreshMs } from '../shared/freshness.ts'
+import { refreshMs } from '../shared/freshness.ts'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -316,11 +316,7 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       } catch {
         /* Keep the last reading through brief network interruptions. */
       }
-      if (!controller.signal.aborted)
-        setFeed((old) => {
-          const data = next ?? old
-          return data && data.at > Date.now() - maxProviderAgeMs ? data : undefined
-        })
+      if (!controller.signal.aborted) setFeed((old) => next ?? old)
     }
     if (!initial || Date.now() - initial.at > refreshMs) void update()
     const id = setInterval(update, refreshMs)
@@ -342,10 +338,7 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       toolbar={
         <>
           <small className="trendSource">
-            <Source name="Trakt" /> ·{' '}
-            <time dateTime={new Date(feed.at).toISOString()}>
-              {new Date(feed.at).toISOString().slice(11, 16)} UTC
-            </time>
+            <Source name="Trakt" />
           </small>
           {options.length > 2 && (
             <Choice

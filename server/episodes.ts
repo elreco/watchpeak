@@ -1,6 +1,6 @@
 import { detailCacheMs } from '../shared/freshness.ts'
 import { type Episode, keyOf } from '../shared/model.ts'
-import { liveJson, optional, cached, cacheTime, dated, StaleResponse } from './network.ts'
+import { liveJson, optional, cached, cacheTime, dated, shouldRecheck } from './network.ts'
 
 import { hasTmdb, tmdb, tmdbTitle, traktId, traktHeaders } from './screen.ts'
 
@@ -54,27 +54,33 @@ async function traktRows(id: string, numbers: number[]) {
   if (!env.TRAKT_CLIENT_ID) return []
   const base = 'https://api.trakt.tv/shows/' + (await traktId(id, true)) + '/seasons'
   const headers = traktHeaders()
-  try {
-    const seasons = await liveJson(base + '?extended=episodes,full', { headers }, 5500)
-    return normalizeSeasons(seasons)
-  } catch (error) {
-    if (!(error instanceof StaleResponse)) throw error
-    const identifiers = optional(
-      error
-        .readMetadata()
-        .then((data) =>
-          Array.isArray(data)
-            ? normalizeSeasons(data).map(({ s, e, date, imdb, name }) => ({ s, e, date, imdb, name }))
-            : [],
-        ),
+  const seasons = await liveJson(base + '?extended=episodes,full', { headers }, 5500)
+  const rows = Array.isArray(seasons) ? normalizeSeasons(seasons) : []
+  if (!shouldRecheck(seasons)) return rows
+  const recent = await recentSeasons(numbers, async (number) => {
+    const episodes = await liveJson(base + '/' + number + '?extended=full', { headers }, 2800)
+    return normalizeSeasons(dated([{ number, episodes }], cacheTime(episodes)))
+  })
+  return newerRows(rows, recent)
+}
+function newerRows(batch: EpisodeRating[], recent: EpisodeRating[]) {
+  const map = new Map<string, EpisodeRating | null>()
+  for (const row of recent) map.set(keyOf(row), map.has(keyOf(row)) ? null : row)
+  const rows = batch.map((old) => {
+    const row = map.get(keyOf(old))
+    map.delete(keyOf(old))
+    if (
+      !row ||
+      !datesAgree(old.date, row.date) ||
+      !inRange(row.score) ||
+      !(row.votes && row.votes > 0) ||
+      (row.cacheAt ?? Date.now()) <= (old.cacheAt ?? 0)
     )
-    const recent = await recentSeasons(numbers, async (number) => {
-      const episodes = await liveJson(base + '/' + number + '?extended=full', { headers }, 2800)
-      return normalizeSeasons(dated([{ number, episodes }], cacheTime(episodes)))
-    })
-    const replaced = new Set(recent.map(keyOf))
-    return [...recent, ...((await identifiers) ?? []).filter((row) => !replaced.has(keyOf(row)))]
-  }
+      return old
+    return { ...row, imdb: row.imdb ?? old.imdb }
+  })
+  for (const row of map.values()) if (row) rows.push(row)
+  return rows
 }
 function seasonScores(data: any, number: number, cacheAt?: number): EpisodeRating[] {
   const rows: EpisodeRating[] = []
@@ -102,14 +108,15 @@ async function tmdbRows(id: number, seasons: number[]) {
     try {
       const result = await tmdb(base + '?append_to_response=' + keys.join(',') + '&language=fr-FR', true)
       if (result?.id !== id) break
-      for (const n of batch) rows.push(...seasonScores(result['season/' + n], n, cacheTime(result)))
-    } catch (error) {
-      if (error instanceof StaleResponse && !i) {
-        return recentSeasons(batch, async (n) => {
-          const result = await tmdb(base + '/season/' + n + '?language=fr-FR', true)
-          return seasonScores(result, n, cacheTime(result))
+      const combined = batch.flatMap((n) => seasonScores(result['season/' + n], n, cacheTime(result)))
+      if (shouldRecheck(result) && !i) {
+        const recent = await recentSeasons(batch, async (n) => {
+          const direct = await tmdb(base + '/season/' + n + '?language=fr-FR', true)
+          return seasonScores(direct, n, cacheTime(direct))
         })
-      }
+        rows.push(...newerRows(combined, recent))
+      } else rows.push(...combined)
+    } catch {
       break
     }
   }

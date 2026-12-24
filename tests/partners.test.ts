@@ -1,7 +1,7 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregate, type Episode, type Title, home } from '../shared/model.ts'
-import { currentTitle, maxAgeMs, scoreDeadline } from '../shared/freshness.ts'
+import { currentTitle } from '../shared/freshness.ts'
 import { allocineIds, imdbEpisodeLink, ratingLinks } from '../shared/providerLinks.ts'
 import { picks } from '../shared/picks.ts'
 import { cacheTime } from '../server/network.ts'
@@ -107,15 +107,12 @@ test('IMDb vérifie la source de chaque page, privilégie les épisodes récents
     episodes,
     ratings: [liveRating(data!.ratingsSummary, 'IMDb', 'GraphQL', '', 8.6, 10, 123)!],
   }
-  const deadline = Date.parse(pages[1]) + maxAgeMs
-  assert.equal(scoreDeadline(title), deadline)
-  const current = currentTitle(title, deadline)
+  const current = currentTitle(title, Date.now() + 86400000)
   assert.equal(current.episodes[0].imdbId, 'tt9000001')
-  assert.equal(current.episodes[0].imdbVotes, undefined)
-  assert.deepEqual(current.episodes[0].scores, {})
+  assert.equal(current.episodes[0].imdbVotes, 123)
+  assert.equal(current.episodes[0].scores.IMDb, 8.6)
   assert.equal(current.episodes[1].scores.IMDb, 8.6)
   assert.equal(current.ratings.length, 1)
-  assert.equal(currentTitle(current, Date.parse(pages[0]) + maxAgeMs).ratings.length, 0)
   const duplicates = [entry(2)]
   attachImdb(duplicates, [data!.episodes[0], data!.episodes[0]])
   assert.deepEqual(duplicates[0].scores, {})
@@ -135,7 +132,7 @@ test('IMDb abandonne le flux refusé dès le premier 403 sans bloquer le repli q
   assert.equal(calls, 1)
 })
 
-test('IMDb refuse les copies anciennes, les titres différents, les erreurs, les dates inconnues et les redirections', async (t) => {
+test('IMDb refuse les titres différents, les erreurs, les dates inconnues et les redirections', async (t) => {
   configure(t, forGraph)
   let observedAt: string | undefined
   let age = '0',
@@ -152,11 +149,12 @@ test('IMDb refuse les copies anciennes, les titres différents, les erreurs, les
       { headers: { age } },
     )
   })
-  for (observedAt of [undefined, 'not a date', secondsAgo(300), secondsAgo(-180)])
+  for (observedAt of [undefined, 'not a date', secondsAgo(-180)])
     assert.equal(await imdbGraph(id, false), undefined)
-  observedAt = secondsAgo(1)
+  observedAt = secondsAgo(7000)
   age = '300'
-  assert.equal(await imdbGraph(id, false), undefined)
+  assert.deepEqual((await imdbGraph(id, false))?.ratingsSummary, score)
+  observedAt = secondsAgo(1)
   age = '45'
   idInResponse = 'tt9999999'
   assert.equal(await imdbGraph(id, false), undefined)
@@ -170,7 +168,7 @@ test('IMDb refuse les copies anciennes, les titres différents, les erreurs, les
   await assert.rejects(imdbGraph(id, false), /URL/)
 })
 
-test('AlloCiné sépare les notes presse et public, vérifie les identifiants et expire chaque note individuellement', async (t) => {
+test('AlloCiné sépare les notes presse et public, vérifie les identifiants et conserve les deux notes datées', async (t) => {
   configure(t, {
     ALLOCINE_FEED_URL: 'https://partner.example/ratings',
     ALLOCINE_FEED_TOKEN: 'test',
@@ -201,13 +199,13 @@ test('AlloCiné sépare les notes presse et public, vérifie les identifiants et
   )
   assert.equal(aggregate(ratings), 8.4)
   assert.equal(aggregate([ratings[1]]), null)
-  assert.equal(
-    currentTitle({ ...sample, ratings }, Date.parse(data.press.observedAt) + maxAgeMs).ratings.length,
-    1,
-  )
+  assert.equal(currentTitle({ ...sample, ratings }, Date.now() + 86400000).ratings.length, 2)
   data.press.observedAt = secondsAgo(302)
   data.audience.score = 5.1
-  assert.deepEqual(unique(await moreScores(id, true)), [])
+  assert.deepEqual(
+    unique(await moreScores(id, true)).map((r) => r.source),
+    ['AlloCiné presse'],
+  )
   data.audience.score = 4.2
   data.allocineId = 3518
   assert.deepEqual(unique(await moreScores(id, true)), [])
@@ -304,12 +302,15 @@ test('AlloCiné local lit le relevé autorisé sans réseau, sans exposer de fic
   const results = await allocineFeed(id, true)
   assert.deepEqual(
     results.map((r) => [r.source, r.value, r.count]),
-    [['AlloCiné', 4.4, 19]],
+    [
+      ['AlloCiné', 4.4, 19],
+      ['AlloCiné presse', 3.2, 11],
+    ],
   )
   assert.deepEqual(await allocineFeed('../' + id, true), [])
   assert.deepEqual(await allocineFeed(id, false), [])
-  await utimes(filename, new Date(), new Date(Date.now() - 301000))
-  assert.deepEqual(await allocineFeed(id, true), [])
+  await utimes(filename, new Date(), new Date(Date.now() - 86400000))
+  assert.equal((await allocineFeed(id, true)).length, 2)
   await writeFile(filename, JSON.stringify({ ...record, extra: 'a'.repeat(16500) }))
   assert.deepEqual(await allocineFeed(id, true), [])
   await writeFile(filename, '{')

@@ -20,7 +20,7 @@ import { comparisonSlots } from './loading.ts'
 import { Button, Field, Modal } from './ui/components.tsx'
 import { useClock } from './useClock.ts'
 import { useResource, useTitle } from './useResource.ts'
-import { currentTitle, refreshMs, maxAgeMs } from '../shared/freshness.ts'
+import { currentTitle, refreshMs } from '../shared/freshness.ts'
 import { analyze, points, code } from '../shared/analytics.ts'
 import './compare.css'
 
@@ -78,13 +78,7 @@ function useSide(id: string, now: number, selection: Title[]) {
   // complete detail response as soon as it arrives.
   const data = result.data ?? seed
   const fresh = data && localTitle(currentTitle(data, now), locale)
-  const title = !result.data
-    ? fresh
-    : fresh &&
-      mergeCommunity(
-        fresh,
-        votes.observedAt && now - votes.observedAt < maxAgeMs ? (votes.data ?? []) : [],
-      )
+  const title = !result.data ? fresh : fresh && mergeCommunity(fresh, votes.data ?? [])
   return { ...result, title }
 }
 function EpisodeDuel({ a, b }: { a: Title; b: Title }) {

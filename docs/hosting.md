@@ -30,6 +30,8 @@ Exécuter `npm test` et `npm run build`, arrêter le serveur de développement e
 
 Le [mode IMDb hébergé](connecteurs.md#imdb) utilise un cache SQLite remplaçable. Dans `fly.example.toml`, `persist_rootfs = "restart"` permet de réutiliser le cache après un arrêt automatique. Une nouvelle image ou un changement de machine peut déclencher une reconstruction. Prévoir de la place pour deux générations pendant le remplacement. Le service reste disponible pendant la synchronisation.
 
+Sur Fly, le serveur garde les dernières observations publiques des autres connecteurs dans `~/.cache/watchpeak/providers.sqlite`. Le volume des réponses stockées est limité à 24 Mio, hors index et pages SQLite. La capacité du cache détermine quelles fiches sont retirées. Une nouvelle machine peut démarrer avec un cache vide. Les notes personnelles et les moyennes Watch Peak ne vont jamais dans ce fichier. En cas d’erreur de lecture de Supabase, la mémoire du processus peut conserver les derniers résultats publics de 128 titres jusqu’à la prochaine réponse valide.
+
 ## Images et vidéos de partage
 
 Le serveur charge les illustrations des fiches auprès des diffuseurs reconnus, les redimensionne et conserve au plus 24 images pendant 30 minutes en mémoire. Aucune image n’est envoyée à Supabase. L’installation de `sharp` nécessite les dépendances optionnelles de la plateforme cible. Sur Fly, le Dockerfile les installe dans l’image Linux.

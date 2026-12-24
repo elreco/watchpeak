@@ -9,13 +9,7 @@ import { once } from 'node:events'
 import { syncDataset } from '../server/imdb/dataset.ts'
 import { mountDataset } from '../server/imdb/local.ts'
 import { openDataset } from '../server/imdb/reader.ts'
-import {
-  currentTitle,
-  dailyDeadline,
-  maxDailyAgeMs,
-  maxAgeMs,
-  scoreDeadline,
-} from '../shared/freshness.ts'
+import { currentTitle } from '../shared/freshness.ts'
 import { type Title } from '../shared/model.ts'
 import { shareSVG } from '../server/share.ts'
 import { scope } from '../shared/share.ts'
@@ -130,19 +124,14 @@ test('Le fichier personnel date le titre et les épisodes sans modifier le cache
   const strict = currentTitle({ ...local, imdbDaily: undefined }, Date.now())
   assert.deepEqual(strict.ratings, [])
   assert.deepEqual(strict.episodes[0].scores, {})
-  const deadline = feed.stamp + maxDailyAgeMs
-  const page = { ...local, fetchedAt: new Date(deadline - 1000).toISOString() }
-  assert.equal(scoreDeadline(page), deadline)
-  assert.equal(currentTitle(page, deadline - 1).ratings.length, 1)
-  const expired = currentTitle(page, deadline)
-  assert.equal(expired.imdbDaily, undefined)
-  assert.deepEqual(expired.ratings, [])
-  assert.equal(expired.episodes[0].imdbVotes, undefined)
-  assert.equal(db.enhance(title, deadline), title)
-  assert.equal(currentTitle(local, Date.parse(local.fetchedAt) + maxAgeMs).imdbDaily, undefined)
+  const later = feed.stamp + 365 * 86400000
+  assert.equal(db.available(later), true)
+  assert.equal(currentTitle(local, later).ratings[0].value, 7.9)
+  assert.equal(db.enhance(title, later).episodes[0].scores.IMDb, 8.3)
+  assert.equal(currentTitle(local, later).imdbDaily?.runDate, feed.day)
 })
 
-test('Affichage autorisé · attribution, priorité au direct et dates des cartes de partage', async (t) => {
+test('Affichage autorisé · attribution, priorité au direct et cartes sans date de mise à jour', async (t) => {
   const { file, feed } = await fixture(t)
   await syncDataset(file)
   const title = sample()
@@ -156,10 +145,10 @@ test('Affichage autorisé · attribution, priorité au direct et dates des carte
   assert.equal(db.enhance({ ...title, id: 'tv-1', imdbSeriesId: 'tt9200000' }).ratings[0].value, 7.9)
   const params = new URLSearchParams('source=IMDb&lang=en')
   assert.equal(scope(params, shown).source, 'IMDb')
-  assert.ok(shareSVG(shown, params).includes('IMDb · Updated daily · ' + feed.day))
+  assert.ok(!shareSVG(shown, params).includes(feed.day))
   const live = { ...title, ratings: [{ ...shown.ratings[0], via: 'GraphQL', value: 8.5 }] }
   assert.equal(db.enhance(live), live)
-  assert.equal(db.enhance(title, feed.stamp + maxDailyAgeMs), title)
+  assert.equal(db.enhance(title, feed.stamp + 10 * 86400000).ratings[0].value, 7.9)
 })
 
 test('API personnelle IMDb · ordre des identifiants, inconnus, limites et périmètre local', async (t) => {
@@ -204,23 +193,18 @@ test('API personnelle IMDb · ordre des identifiants, inconnus, limites et péri
   )
 })
 
-test('Un fichier en retard reste daté, nécessite une confirmation récente et expire à 48 heures', () => {
-  const hour = 3600000,
-    publishedAt = Date.now() - 29 * hour,
-    confirmedAt = Date.now()
-  const file = { publishedAt, confirmedAt, personal: false, runDate: '2026-01-01' }
-  assert.equal(dailyDeadline(file), confirmedAt + maxAgeMs)
-  assert.equal(dailyDeadline({ ...file, personal: true }), publishedAt + maxDailyAgeMs)
-  assert.equal(dailyDeadline({ ...file, confirmedAt: publishedAt + 50 * hour }), publishedAt + 48 * hour)
+test('Une publication tardive ne masque pas les notes IMDb du dernier fichier valide', () => {
+  const publishedAt = Date.now() - 90 * 86400000
   const title = {
     ...sample(),
-    imdbDaily: file,
+    imdbDaily: { publishedAt, personal: false, runDate: '2026-01-01' },
     ratings: [
       { source: 'IMDb', via: 'IMDb Datasets', value: 8, cacheAt: publishedAt, url: '', raw: '8/10' },
     ],
   }
-  assert.equal(currentTitle(title, confirmedAt + maxAgeMs - 1).ratings.length, 1)
-  assert.equal(currentTitle(title, confirmedAt + maxAgeMs).ratings.length, 0)
+  assert.equal(currentTitle(title, Date.now()).ratings[0].value, 8)
+  const mismatched = { ...title, imdbDaily: { ...title.imdbDaily, publishedAt: publishedAt + 1000 } }
+  assert.equal(currentTitle(mismatched, Date.now()).ratings.length, 0)
 })
 
 test('Les sondes IMDb sont conditionnelles, légères et attendent une publication cohérente', async (t) => {
@@ -230,7 +214,7 @@ test('Les sondes IMDb sont conditionnelles, légères et attendent une publicati
     hour = 3600000
   assert.equal(checkMinutes(now - 21 * hour, now), 5)
   assert.equal(checkMinutes(now - 22 * hour, now), 1)
-  assert.equal(maxDailyAgeMs, 27 * hour)
+  assert.equal(checkMinutes(now - 90 * hour, now), 1)
   const previous = {
     etag: 'old',
     publishedAt: now - hour * 23,

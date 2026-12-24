@@ -23,7 +23,7 @@ export function mountDataset(app: Express, current: () => ReturnType<typeof open
       .status(ready ? 200 : 503)
       .set('Cache-Control', 'private, no-store')
       .json({
-        status: ready ? 'healthy' : 'expired',
+        status: ready ? 'healthy' : 'unavailable',
         runDate,
         lastUpdate: new Date(publishedAt).toISOString(),
         importedAt: new Date(importedAt).toISOString(),

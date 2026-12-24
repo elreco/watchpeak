@@ -2,18 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { selection } from '../server/catalog.ts'
 import { summary, editorial } from '../server/directory.ts'
-import {
-  fresh,
-  maxAgeMs,
-  currentTitle,
-  withoutScores,
-  maxProviderAgeMs,
-  episodeCacheTimes,
-  scoreDeadline,
-} from '../shared/freshness.ts'
+import { validObservation, currentTitle, withoutScores, episodeCacheTimes } from '../shared/freshness.ts'
 import { liveRating, rating } from '../server/ratings.ts'
 import { aggregate, type Title } from '../shared/model.ts'
-import { agedResponse, dated, liveJson } from '../server/network.ts'
+import { shouldRecheck, dated, liveJson } from '../server/network.ts'
 import { matchSeasonRows, normalizeSeasons } from '../server/episodes.ts'
 import { ordered } from '../shared/pages.ts'
 import { language, languages, locales, localURL, translator } from '../shared/locale.ts'
@@ -77,26 +69,17 @@ test('Aucune note des archives, même avec une date récente', () => {
   assert.deepEqual(currentTitle({ ...title, cached: true }, now).ratings, [])
   assert.equal(title.ratings.length, 1)
 })
-test('Les votes, badges et pics expirent ensemble après cinq minutes', () => {
+test('Les notes et pics vérifiés restent valides quel que soit leur âge', () => {
   const short = summary(title)
-  assert.equal(short.peak?.episode, 3)
-  assert.equal(short.peak?.count, 3)
-  assert.equal(currentTitle(short, now + maxAgeMs - 1).ratings.length, 1)
-  assert.equal(currentTitle(short, now + maxAgeMs).peak, undefined)
-  assert.equal(currentTitle(short, now + maxAgeMs).ratings.length, 0)
-  assert.deepEqual(
-    currentTitle(title, now + maxAgeMs).episodes.map((e) => e.scores),
-    [{}, {}, {}],
-  )
-  assert.equal(fresh('inconnu'), false)
-  assert.equal(fresh(new Date(now + 7200000).toISOString(), now), false)
-  assert.equal(agedResponse(new Headers({ age: '3600' })), true)
-  assert.equal(agedResponse(new Headers({ age: '3599' })), false)
-  assert.equal(agedResponse(new Headers()), false)
-  assert.equal(agedResponse(new Headers({ age: 'unknown' })), true)
+  const later = now + 90 * 86400000
+  assert.equal(currentTitle(short, later).peak?.episode, 3)
+  assert.equal(currentTitle(short, later).ratings.length, 1)
+  assert.equal(currentTitle(title, later), title)
+  assert.equal(validObservation('inconnu'), false)
+  assert.equal(validObservation(new Date(now + 7200000).toISOString(), now), false)
 })
-test('Chaque cache amont expire indépendamment pour le titre, les épisodes et le meilleur épisode', () => {
-  const edge = now - maxProviderAgeMs + 1000
+test('Les heures de collecte restent internes et les sources lentes restent visibles', () => {
+  const edge = now - 7 * 86400000
   const payload = dated(
     [{ number: 1, episodes: [{ season: 1, number: 1, rating: 9, votes: 22 }] }],
     edge,
@@ -111,22 +94,19 @@ test('Chaque cache amont expire indépendamment pour le titre, les épisodes et 
     ['TVmaze', undefined],
     ['Trakt', edge],
   ])
-  assert.equal(currentTitle(t, now + 999).ratings.length, 2)
-  assert.equal(scoreDeadline(t), now + 1000)
-  const result = currentTitle(t, now + 1000)
+  const result = currentTitle(t, now + 30 * 86400000)
   assert.deepEqual(
     result.ratings.map((r) => r.source),
-    ['TVmaze'],
+    ['TVmaze', 'Trakt'],
   )
   assert.deepEqual(
     result.episodes.map((ep) => ep.scores),
-    [{ TVmaze: 8 }, {}, { TVmaze: 7 }],
+    [{ TVmaze: 8, Trakt: 9 }, { TVmaze: 9 }, { TVmaze: 7 }],
   )
-  assert.equal(currentTitle(summary(t), now + 1000).peak, undefined)
-  assert.equal(summary(result).peak?.score, 8)
-  assert.ok(t.episodes[0].scores.Trakt)
+  assert.equal(summary(result).peak?.score, 9)
+  assert.equal(shouldRecheck(payload), true)
 })
-test('L’âge HTTP est conservé sans modifier la réponse et les notes trop anciennes sont refusées', async (t) => {
+test('L’âge HTTP sert à relancer une source, sans jamais invalider sa note', async (t) => {
   let age: string | undefined = '965'
   t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ value: 8 }, { headers: age ? { age } : {} }),
@@ -137,7 +117,7 @@ test('L’âge HTTP est conservé sans modifier la réponse et les notes trop an
   assert.deepEqual(payload, { value: 8 })
   assert.ok(score.cacheAt && score.cacheAt >= before - 965000 && score.cacheAt <= Date.now() - 965000)
   age = '3600'
-  await assert.rejects(liveJson('https://example.com'), /expirée/)
+  assert.ok(shouldRecheck(await liveJson('https://example.com')))
   age = undefined
   assert.equal(
     liveRating(await liveJson('https://example.com'), 'TVmaze', 'TVmaze', '', 8)?.cacheAt,
@@ -205,9 +185,16 @@ test('La date HTTP la plus ancienne prévaut, même si le proxy efface ou réini
   assert.ok(detailCacheMs < detailRefreshMs)
   assert.equal(detailRefreshMs, 60000)
   assert.equal(refreshMs, 120000)
-  const old = new Date(Date.now() - maxProviderAgeMs - 60000).toUTCString()
-  assert.equal(agedResponse(new Headers({ date: old })), true)
-  assert.equal(agedResponse(new Headers({ age: '0', date: old })), true)
+  const old = new Date(Date.now() - 3660000).toUTCString()
+  for (const headers of [new Headers({ date: old }), new Headers({ date: old, age: '0' })]) {
+    const mock = t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ rating: 8 }, { headers }),
+    )
+    const previous = await liveJson('https://example.com')
+    assert.ok(shouldRecheck(previous))
+    assert.equal(liveRating(previous, 'Trakt', 'Trakt', '', 8)?.cacheAt, Date.parse(old))
+    mock.mock.restore()
+  }
   const date = new Date(Date.now() - 120000).toUTCString()
   t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ rating: 8 }, { headers: { date, age: '5' } }),

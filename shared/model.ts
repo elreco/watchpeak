@@ -49,7 +49,7 @@ export interface Title extends Card {
   traktSlug?: string
   allocineId?: number
   // The personal reader has local lookup links, and never generates share cards.
-  imdbDaily?: { runDate: string; publishedAt: number; personal: boolean; confirmedAt?: number }
+  imdbDaily?: { runDate: string; publishedAt: number; personal: boolean }
   peak?: {
     cacheAt?: number
     url: string

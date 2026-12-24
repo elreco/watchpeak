@@ -65,7 +65,7 @@ test('Sans Trakt, seuls trois résultats TMDB au plus font une vérification com
   assert.equal(calls.length, 3)
 })
 
-test('Une seule requête de détail par plateforme et aucune note de la recherche ou du cache expiré', async (t) => {
+test('Une seule requête de détail par plateforme et aucune note de la recherche', async (t) => {
   const calls: string[] = []
   t.mock.method(globalThis, 'fetch', async (address: string) => {
     const u = new URL(address)
@@ -75,7 +75,7 @@ test('Une seule requête de détail par plateforme et aucune note de la recherch
         movie_results: [{ id: 13, title: 'Forrest Gump', vote_average: 10, vote_count: 90 }],
       })
     if (u.pathname === '/3/movie/13')
-      return Response.json({ id: 13, vote_average: 10, vote_count: 9 }, { headers: { Age: '3801' } })
+      return Response.json({ id: 13, vote_average: 8.2, vote_count: 9 }, { headers: { Age: '3801' } })
     if (u.pathname === '/movies/tt0109830')
       return Response.json({
         title: 'Forrest Gump',
@@ -90,7 +90,10 @@ test('Une seule requête de détail par plateforme et aucune note de la recherch
   assert.equal(m.allocineId, 10568)
   assert.deepEqual(
     m.ratings.map((r) => [r.source, r.value]),
-    [['Trakt', 8.3]],
+    [
+      ['TMDB', 8.2],
+      ['Trakt', 8.3],
+    ],
   )
   assert.equal(calls.length, 4)
   assert.equal(new Set(calls).size, 4)

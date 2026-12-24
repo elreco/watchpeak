@@ -4,7 +4,6 @@ import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { allocineUrl } from '../shared/providerLinks.ts'
-import { maxAgeMs } from '../shared/freshness.ts'
 import type { Episode } from '../shared/model.ts'
 import { cacheTime, dated, liveJson, optional } from './network.ts'
 
@@ -25,8 +24,7 @@ function observation(payload: unknown, value: unknown) {
   const stamp = Date.parse(date.data)
   const now = Date.now()
   if (!Number.isFinite(stamp) || stamp > now + 30000) return
-  const oldest = Math.min(stamp, cacheTime(payload) ?? now)
-  if (now - oldest < maxAgeMs) return oldest
+  return Math.min(stamp, cacheTime(payload) ?? now)
 }
 
 const titleId = z.string().regex(/^tt\d{7,10}$/)
@@ -128,7 +126,7 @@ export function attachImdb(episodes: Episode[], rows: ImdbEpisode[]) {
     const row = coords.get(ep.s + 'x' + ep.e)
     if (!row || duplicates.has(row.id) || (ep.imdbId && ep.imdbId !== row.id)) continue
     const stamp = cacheTime(row)
-    if (stamp === undefined || Date.now() - stamp >= maxAgeMs) continue
+    if (stamp === undefined) continue
     ep.imdbId = row.id
     ep.scores.IMDb = row.ratingsSummary.aggregateRating
     ep.imdbVotes = row.ratingsSummary.voteCount
@@ -149,7 +147,7 @@ async function localScore(folder: string, type: string, id: string) {
   )
   try {
     const meta = await f.stat()
-    if (!meta.isFile() || meta.size > 16384 || Date.now() - meta.mtimeMs >= maxAgeMs) return
+    if (!meta.isFile() || meta.size > 16384) return
     const buf = Buffer.alloc(16385)
     const { bytesRead } = await f.read(buf)
     if (bytesRead > 16384 || bytesRead !== meta.size) return

@@ -8,12 +8,13 @@ test('Une seule lecture Supabase par titre pour les vues simultanées, y compris
   process.env.SUPABASE_PUBLISHABLE_KEY = 'test'
   const queries: string[] = []
   let fail = false
+  let withdrawn = false
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     assert.equal(String(url), 'https://test.supabase.invalid/rest/v1/rpc/wp_scores')
     const { media } = JSON.parse(String(init.body))
     queries.push(media)
     if (fail) return Response.json({ message: 'unavailable' }, { status: 400 })
-    const data = media === 'game-1' ? [] : [{ season: 0, episode: 0, score: 9, votes: 42 }]
+    const data = media === 'game-1' || withdrawn ? [] : [{ season: 0, episode: 0, score: 9, votes: 42 }]
     return Response.json(data)
   })
   const { community } = await import('../server/community.ts')
@@ -35,4 +36,15 @@ test('Une seule lecture Supabase par titre pour les vues simultanées, y compris
   fail = false
   assert.equal((await community('game-3'))[0].votes, 42)
   assert.equal(queries.length, 5)
+  fail = true
+  const saved = await community('game-2')
+  assert.equal(cacheTime(saved), start)
+  assert.equal(saved[0].votes, 42)
+  fail = false
+  withdrawn = true
+  t.mock.timers.tick(refreshMs)
+  assert.deepEqual(await community('game-2'), [])
+  fail = true
+  t.mock.timers.tick(refreshMs)
+  assert.deepEqual(await community('game-2'), [])
 })

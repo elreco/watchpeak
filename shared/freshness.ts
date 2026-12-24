@@ -1,33 +1,17 @@
-import type { Title } from './model.ts'
+import { keyOf, type Episode, type Title } from './model.ts'
 
-// Do not multiply catalogue traffic and community database reads when a title is open.
+// These are polling intervals. A timer never invalidates a score.
 export const refreshMs = 120000
 export const detailRefreshMs = 60000
 export const detailCacheMs = 45000
-export const maxAgeMs = 300000
-export const maxProviderAgeMs = 3600000
-// Allow the next daily release a 3-hour publication window. Never reset this on import.
-export const maxDailyAgeMs = 27 * 3600000
-// Only an unchanged official file, revalidated within five minutes, may bridge
-// one late publication. The original observation and hard cutoff never move.
-export function dailyDeadline(daily: NonNullable<Title['imdbDaily']>) {
-  const normal = daily.publishedAt + maxDailyAgeMs
-  if (daily.personal || !daily.confirmedAt || !Number.isFinite(daily.confirmedAt)) return normal
-  return Math.max(normal, Math.min(daily.publishedAt + 48 * 3600000, daily.confirmedAt + maxAgeMs))
-}
 export function needsObservation(source: string) {
   return source === 'IMDb' || source === 'AlloCiné' || source === 'AlloCiné presse'
 }
-function expiresAt(source: string, time?: number, daily?: Title['imdbDaily']) {
-  if (source === 'IMDb' && daily) return time === daily.publishedAt ? dailyDeadline(daily) : 0
-  if (needsObservation(source)) return Number.isFinite(time) ? time! + maxAgeMs : 0
-  return time === undefined ? Infinity : time + maxProviderAgeMs
-}
-export function fresh(stamp: unknown, now = Date.now()) {
+export function validObservation(stamp: unknown, now = Date.now()) {
   const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN
-  return Number.isFinite(time) && time <= now + 30000 && now - time < maxAgeMs
+  return Number.isFinite(time) && (!now || time <= now + 30000)
 }
-// Retain discovery metadata and episode positions during an outage, never a stored score.
+// Bundled catalogue entries are discovery metadata, never verified scores.
 export function withoutScores(t: Title): Title {
   const { peak, imdbDaily, ...rest } = t
   return {
@@ -37,46 +21,109 @@ export function withoutScores(t: Title): Title {
     episodes: t.episodes.map(({ imdbVotes, cacheAt, ...ep }) => ({ ...ep, scores: {} })),
   }
 }
+
 export function currentTitle(t: Title, now: number) {
-  if (t.cached || (now && !fresh(t.fetchedAt, now))) return withoutScores(t)
-  if (!now) return t
-  // A title and its seasons can come from different cache entries. Expire them independently.
-  const ratings = t.ratings.filter((r) => now < expiresAt(r.source, r.cacheAt, t.imdbDaily))
-  const peak = now >= expiresAt('TVmaze', t.peak?.cacheAt) ? undefined : t.peak
+  if (t.cached || !validObservation(t.fetchedAt, now)) return withoutScores(t)
+  const missingFile =
+    !t.imdbDaily && t.ratings.some((r) => r.source === 'IMDb' && r.via === 'IMDb Datasets')
+  function valid(source: string, time?: number) {
+    if (source === 'IMDb' && missingFile) return false
+    if (source === 'IMDb' && t.imdbDaily && time !== t.imdbDaily.publishedAt) return false
+    return time === undefined
+      ? !needsObservation(source)
+      : Number.isFinite(time) && (!now || time <= now + 30000)
+  }
+  const ratings = t.ratings.filter((r) => valid(r.source, r.cacheAt))
   let changed = false
   const episodes = t.episodes.map((ep) => {
-    const expired = Object.keys(ep.scores).filter(
-      (source) => now >= expiresAt(source, ep.cacheAt?.[source], t.imdbDaily),
-    )
-    if (!expired.length) return ep
+    const invalid = Object.keys(ep.scores).filter((source) => !valid(source, ep.cacheAt?.[source]))
+    if (!invalid.length) return ep
     const scores = { ...ep.scores }
     const cacheAt = { ...ep.cacheAt }
-    for (const source of expired) {
+    for (const source of invalid) {
       delete scores[source]
       delete cacheAt[source]
     }
     changed = true
     return { ...ep, scores, cacheAt, imdbVotes: scores.IMDb ? ep.imdbVotes : undefined }
   })
-  if (!changed && ratings.length === t.ratings.length && peak === t.peak) return t
-  const imdbDaily = t.imdbDaily && now < dailyDeadline(t.imdbDaily) ? t.imdbDaily : undefined
-  return { ...t, ratings, peak, episodes, imdbDaily }
+  return !changed && ratings.length === t.ratings.length ? t : { ...t, ratings, episodes }
 }
 
-export function cacheAge(time: number, now: number, tag: string) {
-  const minutes = Math.floor(Math.max(0, now - time) / 60000)
-  const format = new Intl.NumberFormat(tag, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
-  return (minutes ? '' : '< ') + format.format(minutes || 1)
+function sameEpisode(a: Episode, b: Episode) {
+  if (a.imdbId && b.imdbId && a.imdbId !== b.imdbId) return false
+  if (a.tvmazeUrl && b.tvmazeUrl && a.tvmazeUrl !== b.tvmazeUrl) return false
+  if ((a.imdbId && a.imdbId === b.imdbId) || (a.tvmazeUrl && a.tvmazeUrl === b.tvmazeUrl)) return true
+  return a.name === b.name && (!a.date || !b.date || a.date === b.date)
 }
 
-// An exported card can contain both a title score and episode scores.
-export function scoreDeadline(t: Title) {
-  let deadline = t.cached ? Infinity : Date.parse(t.fetchedAt) + maxAgeMs
-  for (const r of t.ratings) deadline = Math.min(deadline, expiresAt(r.source, r.cacheAt, t.imdbDaily))
-  for (const ep of t.episodes)
-    for (const source of Object.keys(ep.scores))
-      deadline = Math.min(deadline, expiresAt(source, ep.cacheAt?.[source], t.imdbDaily))
-  return deadline
+// Keep the last response per external provider. Missing data, older CDN
+// responses and failures must never reset a score or its observation time.
+// Watch Peak votes are always resolved separately, including withdrawals.
+export function mergeObservations(previous: Title, next: Title): Title {
+  if (previous.id !== next.id || previous.cached || previous.kind !== next.kind) return next
+  if (next.cached || Date.parse(previous.fetchedAt) > Date.parse(next.fetchedAt)) return previous
+  const priorTime = Date.parse(previous.fetchedAt)
+  const incomingTime = Date.parse(next.fetchedAt)
+  // The reader can be rebuilding its index when a page refreshes. Carry the
+  // daily file as one generation, never mixed with a different IMDb feed.
+  const keepDaily =
+    previous.imdbDaily &&
+    !next.imdbDaily &&
+    !next.ratings.some((r) => r.source === 'IMDb') &&
+    !next.episodes.some((e) => e.scores.IMDb !== undefined)
+  const retain = (source: string, old?: number, incoming?: number, missing = false) => {
+    if (source === 'Watch Peak') return false
+    if (source === 'IMDb' && (next.imdbDaily || previous.imdbDaily)) return !!keepDaily
+    return missing || (old ?? priorTime) > (incoming ?? incomingTime)
+  }
+  let changed = false
+  const ratings = [...next.ratings]
+  for (const r of previous.ratings) {
+    const i = ratings.findIndex((n) => n.source === r.source)
+    if (!retain(r.source, r.cacheAt, ratings[i]?.cacheAt, i < 0)) continue
+    const old = r.cacheAt === undefined ? { ...r, cacheAt: priorTime } : r
+    if (i < 0) ratings.push(old)
+    else ratings[i] = old
+    changed = true
+  }
+  // When the whole grid is missing, use only its previous structure. Scores
+  // are copied by the same checks as a normal update, including withdrawals.
+  const grid =
+    !next.episodes.length && previous.episodes.length
+      ? previous.episodes.map(({ scores, cacheAt, imdbVotes, ...ep }): Episode => ({
+          ...ep,
+          scores: {},
+        }))
+      : next.episodes
+  const index = new Map<string, Episode | null>()
+  for (const e of previous.episodes) index.set(keyOf(e), index.has(keyOf(e)) ? null : e)
+  const seen = new Set<string>()
+  for (const ep of grid) {
+    const key = keyOf(ep)
+    if (seen.has(key)) index.delete(key)
+    seen.add(key)
+  }
+  const episodes = grid.map((ep) => {
+    const before = index.get(keyOf(ep))
+    if (!before || !sameEpisode(before, ep)) return ep
+    let row = ep
+    for (const [source, value] of Object.entries(before.scores)) {
+      if (!retain(source, before.cacheAt?.[source], ep.cacheAt?.[source], ep.scores[source] == null))
+        continue
+      if (row === ep) row = { ...ep, scores: { ...ep.scores }, cacheAt: { ...ep.cacheAt } }
+      row.scores[source] = value
+      row.cacheAt![source] = before.cacheAt?.[source] ?? priorTime
+      if (source === 'IMDb') {
+        row.imdbId = before.imdbId ?? row.imdbId
+        row.imdbVotes = before.imdbVotes
+      }
+      changed = true
+    }
+    return row
+  })
+  if (!changed && grid === next.episodes) return next
+  return { ...next, ratings, episodes, ...(keepDaily ? { imdbDaily: previous.imdbDaily } : {}) }
 }
 
 export function episodeCacheTimes(t: Title) {

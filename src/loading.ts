@@ -1,4 +1,4 @@
-import { currentTitle, fresh } from '../shared/freshness.ts'
+import { currentTitle, mergeObservations, validObservation } from '../shared/freshness.ts'
 import type { Card, Title } from '../shared/model.ts'
 
 function normalize(value: string) {
@@ -21,19 +21,12 @@ export function suggestionsFor(query: string, previous: Card[], local: Card[]) {
   })
 }
 
-// The refresh interval is not a score's expiry. A fallback or an older response
-// should not evict a valid observation. Individual sources still expire normally.
+// Late responses cannot evict a newer result for the same title.
 export function displayTitle(seed: Title, update: Title | undefined, now: number) {
-  if (!update || update.id !== seed.id) return currentTitle(seed, now)
-  if (
-    !seed.cached &&
-    fresh(seed.fetchedAt, now) &&
-    (update.cached ||
-      !fresh(update.fetchedAt, now) ||
-      Date.parse(seed.fetchedAt) > Date.parse(update.fetchedAt))
-  )
-    return currentTitle(seed, now)
-  return currentTitle(update, now)
+  const previous = currentTitle(seed, now)
+  if (!update || update.id !== seed.id || !validObservation(update.fetchedAt, now)) return previous
+  const next = currentTitle(update, now)
+  return mergeObservations(previous, next)
 }
 
 type Pair = readonly [string, string]

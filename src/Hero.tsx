@@ -1,6 +1,5 @@
 import { useLocale } from './Locale.tsx'
 import { ratingLinks } from '../shared/providerLinks.ts'
-import { cacheAge, maxDailyAgeMs, needsObservation } from '../shared/freshness.ts'
 import { Source } from './ui/Source.tsx'
 import { useState } from 'react'
 import {
@@ -50,7 +49,6 @@ export function Score({ value }: { value: number | null }) {
 }
 export function Hero({
   title,
-  now,
   selection,
   pending,
   vote,
@@ -62,7 +60,6 @@ export function Hero({
   share,
 }: {
   title: Title
-  now: number
   selection: Title[]
   pending: boolean
   vote?: number
@@ -117,17 +114,7 @@ export function Hero({
                 target="_blank"
                 rel="noreferrer"
                 className="metric"
-                title={[
-                  r.via,
-                  r.count ? r.count.toLocaleString(tag) + ' ' + tr('votes') : '',
-                  r.source === 'IMDb' && title.imdbDaily
-                    ? tr('Fichier quotidien') + ' · ' + title.imdbDaily.runDate
-                    : r.cacheAt !== undefined
-                      ? tr(needsObservation(r.source) ? 'Relevé de la source' : 'Cache de la source') +
-                        ' · ' +
-                        cacheAge(r.cacheAt, now || Date.parse(title.fetchedAt), tag)
-                      : '',
-                ]
+                title={[r.via, r.count ? r.count.toLocaleString(tag) + ' ' + tr('votes') : '']
                   .filter(Boolean)
                   .join(' · ')}
               >
@@ -170,25 +157,9 @@ export function Hero({
             })}
           </div>
           <div className="fresh">
-            {title.cached ? (
-              <small>{tr('En attente des sources')}</small>
-            ) : (
-              <div className="collectionTimes">
-                <time dateTime={title.fetchedAt} title={new Date(title.fetchedAt).toUTCString()}>
-                  {tr('Consulté à')} {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
-                </time>
-                {title.imdbDaily && !title.imdbDaily.personal && (
-                  <time dateTime={title.imdbDaily.runDate} title={tr('Mise à jour quotidienne')}>
-                    IMDb · {title.imdbDaily.runDate}
-                    {(now || title.imdbDaily.confirmedAt || Date.parse(title.fetchedAt)) -
-                      title.imdbDaily.publishedAt >=
-                      maxDailyAgeMs && ' · ' + tr('Mise à jour en attente')}
-                  </time>
-                )}
-              </div>
-            )}
-            <IconButton
-              label={tr('Actualiser les notes')}
+            <Button
+              aria-label={tr('Actualiser les notes')}
+              title={tr('Actualiser les notes')}
               variant="ghost"
               size="sm"
               disabled={!refresh}
@@ -196,7 +167,8 @@ export function Hero({
               onClick={refresh}
             >
               <RefreshCw />
-            </IconButton>
+              <span>{tr('Actualiser')}</span>
+            </Button>
           </div>
         </div>
       </aside>

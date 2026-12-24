@@ -82,7 +82,7 @@ test('Un seul jeton Twitch, un seul vote public IGDB, un lien RAWG sans clé', a
   }
 })
 
-test('Ni édition ambiguë, ni réponse périmée, ni moyenne sans vote', async (t) => {
+test('Les jeux gardent les moyennes datées avec des votes et une édition vérifiée', async (t) => {
   let igdb: unknown[] = []
   let rawg: unknown
   let age = '10'
@@ -107,7 +107,10 @@ test('Ni édition ambiguë, ni réponse périmée, ni moyenne sans vote', async 
   igdb = [match]
   rawg = game
   age = '3601'
-  assert.deepEqual(await get(), [])
+  assert.deepEqual(
+    (await get()).map((r) => r.source),
+    ['IGDB', 'IGDB presse', 'RAWG'],
+  )
 })
 
 test('IGDB remplace une seule fois un jeton révoqué et conserve la date de la réponse', async (t) => {

@@ -72,7 +72,7 @@ for (const id of titles) {
         (ep, i) => Object.keys(ep.scores).length !== Object.keys(data.episodes[i].scores).length,
       )
     ) {
-      console.error('  Réponse contenant des données expirées ou sans horodatage requis.')
+      console.error('  Réponse contenant des données incohérentes ou sans horodatage requis.')
       process.exitCode = 1
     }
     for (const r of title.ratings) {

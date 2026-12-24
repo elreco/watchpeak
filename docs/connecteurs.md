@@ -1,6 +1,6 @@
 # Configurer les notes de Watch Peak
 
-[Schéma](#parcours-des-notes) · [Délais](#fréquences-et-expiration) · [Accès manquants](#accès-à-configurer) · [Bilan reproductible](#contrôler-les-réponses)
+[Schéma](#parcours-des-notes) · [Actualisation](#actualisation-des-notes) · [Accès manquants](#accès-à-configurer) · [Bilan reproductible](#contrôler-les-réponses)
 
 **IMDb** · [Importer directement sur son ordinateur](#imdb-en-local) · [Accès pour un service public](#imdb)
 
@@ -11,7 +11,7 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | État sur [Watch Peak](https://www.watchpeak.app) | Sources | Prochaine action |
 | --- | --- | --- |
 | Configurées | TMDB, Trakt, TVmaze, Steam, IGDB, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
-| Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). La date est affichée sur la fiche. Le flux GraphQL reste facultatif. |
+| Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). Le flux GraphQL reste facultatif. |
 | Liens disponibles | AlloCiné | Index local sans clé. [Fichiers locaux ou flux direct](#allociné) pour les notes, désactivées par défaut. |
 | En attente d’identifiants | MyAnimeList | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
@@ -28,13 +28,14 @@ flowchart TD
     twitch["Twitch · jeton applicatif"] --> igdb
     igdb -->|joueurs et presse| valid
     imdb["IMDb · fichiers quotidiens"] -->|contrôle toutes les 5 min puis chaque minute après 22 h| idx[("SQLite privé sur Fly")]
-    idx --> valid["Titre, édition, saison, épisode et fraîcheur"]
+    idx --> valid["Titre, édition, saison, épisode et provenance"]
     media --> valid
     anime --> valid
     jeux --> valid
     partners["Optionnels · MyAnimeList, AlloCiné et IMDb GraphQL"] -.-> valid
-    valid --> score["Moyenne des notes du public sur 10"]
-    valid --> sep["Presse et recommandations Steam à part"]
+    valid --> keep[("Dernières notes externes validées sur Fly")]
+    keep --> score["Moyenne des notes du public sur 10"]
+    keep --> sep["Presse et recommandations Steam à part"]
     votes["Votes des membres"] --> db[("Supabase · agrégats par titre et épisode")]
     db -->|lecture mutualisée 2 min| score
     db --> rest["API et MCP · notes Watch Peak uniquement"]
@@ -55,20 +56,24 @@ Watch Peak interroge chaque plateforme pour ses propres notes. Les connecteurs, 
 | Films | [Recherche TMDB](https://developer.themoviedb.org/reference/search-movie), [identifiants TMDB](https://developer.themoviedb.org/reference/find-by-id) et Trakt. Watch Peak associe les films par identifiants exacts et réutilise la même requête pour la fiche et sa note. | Sans résultats, la recherche utilise [53 365 titres locaux](../server/movie-index.ts), par titre original ou par identifiant IMDb. Certaines fiches ont seulement un titre et une année. |
 | Séries | TVmaze fournit le découpage. Trakt et TMDB le complètent en vérifiant saisons et dates. | Si TVmaze est indisponible, les épisodes identifiés dans Trakt ou TMDB peuvent former la grille. |
 | Animés | AniList et [Kitsu](https://hummingbird-me.github.io/api-docs/) reconnaissent la même édition via son identifiant MyAnimeList. | Kitsu peut rechercher un titre si AniList est indisponible. Les huit correspondances TVmaze vérifiées ont priorité pour les épisodes. Ailleurs, jusqu’à six pages Kitsu couvrent le début et la fin. Les autres numéros connus restent sans détails si l’éditeur ne les fournit pas. |
-| Jeux | Steam publie directement son catalogue et ses avis. | Les jeux sélectionnés restent consultables sur une instance disposant des métadonnées locales. Les avis expirés disparaissent. |
+| Jeux | Steam publie directement son catalogue et ses avis. | Les jeux sélectionnés restent consultables sur une instance disposant des métadonnées locales. Lors d’une panne, les derniers avis reçus restent disponibles en cache. |
 | Votes et comparaisons | Les votes Watch Peak sont conservés dans Supabase. | Les index de titres, les fichiers de notes et les caches des plateformes restent côté serveur, hors Supabase. |
 
 Le [catalogue](../server/movies.tsv.gz) et les [correspondances AlloCiné](../server/allocine.tsv.gz) contiennent des données structurées [Wikidata sous CC0](https://www.wikidata.org/wiki/Wikidata:Licensing). L’application les lit localement. Le script de maintenance [allocine-links.ts](../scripts/allocine-links.ts) est le seul à interroger Wikidata. Il ne consulte aucune propriété de notation. Les fichiers sont inclus dans le dépôt et l’image Docker. Aucun appel de mise à jour n’est exécuté au démarrage ou lors d’une visite.
 
 Pour reconstruire les deux fichiers, lancer `npm run catalog:index` hors production puis `npm test`. On peut aussi passer un dossier d’exports avec `npm run catalog:index -- ./exports` contenant `P1265.tsv`, `P1267.tsv`, `film-names.tsv` et `film-years.tsv` au format des requêtes du script. Contrôler les volumes et les liens avant publication. Le script rejette les lots incomplets, les correspondances multiples et toute modification des vingt liens de référence.
 
-## Fréquences et expiration
+## Actualisation des notes
 
-- Les fiches et les comparaisons visibles vérifient les notes externes **chaque minute**. Le serveur partage leur collecte pendant 45 secondes. Les lectures communautaires et le catalogue restent mutualisés pendant deux minutes pour limiter les appels à Supabase. Le bouton d’actualisation peut donc retrouver la même collecte. Après cinq minutes sans collecte, les notes externes disparaissent. Le navigateur vérifie les échéances toutes les dix secondes et au retour sur la page.
-- Pour le **fichier quotidien IMDb**, la date affichée correspond à la journée des données. Dans le détail des sources, l’heure de publication est celle du fichier. Le serveur recherche une nouvelle livraison toutes les cinq minutes lorsqu’il tourne, puis chaque minute à partir de la 22ᵉ heure après publication. Une consultation de la fiche ne modifie aucune de ces deux dates. Les notes expirent normalement après 27 heures. Si la diffusion web est autorisée, une réponse conditionnelle HTTP 304 ou une confirmation de la même version par IMDb autorise cinq minutes de plus à chaque vérification, sans jamais dépasser 48 heures depuis la publication. La fiche signale le retard. Une panne ou une livraison partielle ne prolongent pas la validité.
-- Pour les **flux partenaires IMDb et AlloCiné**, le flux doit dater la dernière vérification de la valeur auprès de la plateforme d’origine. Un relevé sans date fiable ou âgé de **cinq minutes ou plus** est écarté. L’heure de réception chez Watch Peak ne remplace jamais cette date. Une ancienne note inchangée peut être valide si la plateforme vient de la confirmer.
-- Pour les autres API directes, une réponse dont les en-têtes HTTP `Age` ou `Date` indiquent au moins une heure est rejetée. Une valeur inconnue est indiquée comme telle dans **Score global**. Un cache HTTP récent ne garantit pas la date de calcul d’une moyenne. [TVmaze annonce jusqu’à une heure de propagation](https://www.tvmaze.com/api#caching).
-- Les notes d’une fiche, les épisodes et leurs votes peuvent expirer séparément. Les cartes PNG sont régénérées au plus tard au bout d’une minute ou dès l’échéance la plus proche. Un réseau social peut conserver sa copie. Les archives de notes et les relevés Wikidata ne sont jamais utilisés pour compléter les absences.
+Une note vérifiée ne disparaît pas avec le temps. Les délais ci-dessous indiquent quand interroger la source à nouveau. Ils ne limitent pas la durée d’affichage.
+
+- Les fiches et les comparaisons visibles demandent les notes externes **chaque minute**. Le serveur partage la collecte pendant 45 secondes. Une consultation ou un clic sur **Actualiser** peut donc retrouver la même réponse.
+- Le serveur conserve la dernière observation de chaque plateforme pour le même titre et le même épisode. Une panne, une réponse partielle ou un cache intermédiaire plus ancien ne remplace pas une valeur connue. Un épisode dont l’identité est ambiguë reste vide. Les relevés Wikidata et les notes de démonstration sont exclus.
+- **IMDb** publie un fichier quotidien. Watch Peak vérifie sa disponibilité toutes les cinq minutes, puis chaque minute après 22 heures de publication, tant que la machine tourne. Il remplace l’index uniquement après validation de la nouvelle livraison.
+- Les flux partenaires **IMDb et AlloCiné** doivent indiquer quand la plateforme d’origine a confirmé les valeurs. Les autres connecteurs utilisent les en-têtes HTTP `Age` et `Date` quand ils existent. Les horodatages permettent de comparer deux relevés. Les fiches, les partages et les vidéos ne les affichent pas.
+- Les moyennes **Watch Peak** sont mutualisées pendant deux minutes. Si Supabase est indisponible, le serveur réutilise la dernière moyenne publique en mémoire. Un résultat vide confirmé retire la moyenne. L’interface affiche alors un tiret et le bouton pour noter.
+- Le serveur recalcule les cartes PNG sur demande, avec une minute de cache. Les réseaux sociaux peuvent conserver leur propre copie. Une image ou une vidéo déjà exportée garde ses notes.
+
 
 ## IMDb en local
 
@@ -84,7 +89,7 @@ Watch Peak lit directement [les fichiers officiels](https://data.imdb.com/non-co
 
 **Cadence quotidienne.** Tant que le serveur tourne, il vérifie toutes les cinq minutes si IMDb a publié une nouvelle version. À partir de 22 heures après publication, il vérifie chaque minute. Une requête HEAD conditionnelle contrôle la version sans télécharger le fichier. En cas d’erreur réseau, le prochain essai a lieu après cinq minutes. Un fichier inchangé conserve ses dates. `npm run imdb:sync` permet aussi de construire la base séparément. Le serveur déjà ouvert prend en compte son remplacement à la vérification suivante.
 
-La décompression se fait en continu. L’index SQLite privé réside dans `~/.cache/watchpeak/imdb/ratings.sqlite`. Les deux fichiers doivent porter la même date. Une archive incomplète, une date antérieure ou une baisse de plus de 10 % du nombre de notes ou d’épisodes empêche le remplacement. Au bout de 27 heures après la publication du fichier de notes, les valeurs disparaissent et les trois routes locales répondent avec le statut 503 tant qu’une publication valide manque.
+La décompression se fait en continu. L’index SQLite privé réside dans `~/.cache/watchpeak/imdb/ratings.sqlite`. Les deux fichiers doivent porter la même date. Une archive incomplète, une date antérieure ou une baisse de plus de 10 % du nombre de notes ou d’épisodes empêche le remplacement. Le serveur continue à utiliser le dernier index validé pendant les interruptions.
 
 Le mode personnel ignore la configuration de la base de production, de la facturation et des comptes. Il conserve les favoris sur l’appareil. Les [conditions d’IMDb](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) réservent ces fichiers à un usage personnel non commercial. Ne pas exposer cette instance sur Internet. Aucun fichier IMDb n’est versionné ou intégré dans l’image Fly. Les cartes de partage, le serveur MCP et les routes publiques `/v1` ne lisent pas l’index personnel.
 
@@ -98,11 +103,11 @@ Sur Watch Peak, les notes [des épisodes de Breaking Bad](https://www.watchpeak.
 
 Pour une autre instance, les droits sur les données sont distincts de la licence du code. L’affichage hébergé est désactivé par défaut. Avec les droits couvrant la diffusion, les moyennes et les cartes de partage, régler `IMDB_DAILY_DISPLAY=licensed` côté serveur et lancer la version de production. Les routes de consultation brute restent locales. Les produits REST et MCP ne distribuent que les notes de la communauté.
 
-Le serveur ouvre un index SQLite en lecture seule. Au premier démarrage, il commence à servir les autres sources pendant la construction de l’index. Un processus séparé lit directement les deux fichiers IMDb et remplace l’index après validation. Si une réponse GraphQL récente est disponible pour le titre ou ses épisodes, elle a priorité sur le fichier pour toute la fiche. IMDb ne compte jamais deux fois.
+Le serveur ouvre un index SQLite en lecture seule. Au premier démarrage, il commence à servir les autres sources pendant la construction de l’index. Un processus séparé lit directement les deux fichiers IMDb et remplace l’index après validation. Si une réponse GraphQL validée est disponible pour le titre ou ses épisodes, elle a priorité sur le fichier pour toute la fiche. IMDb ne compte jamais deux fois.
 
-Sur [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?season=5&view=list#episodes), la vue **Liste** ouvre les notes sur IMDb en un clic par épisode. Dans la grille ou la courbe, sélectionner un épisode puis **Voir les notes**. En l’absence d’identifiant fiable, le lien indique la saison et ouvre le guide IMDb de la série quand il est disponible. La consultation ne nécessite aucun compte Watch Peak.
+Sur [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?season=5&view=list#episodes), la vue **Liste** ouvre les notes sur IMDb en un clic par épisode. Dans la grille ou la courbe, sélectionner un épisode puis sa ligne **IMDb**. En l’absence d’identifiant fiable, le lien indique la saison et ouvre le guide IMDb de la série quand il est disponible. La consultation ne nécessite aucun compte Watch Peak.
 
-Le fichier quotidien et Trakt peuvent fournir les identifiants. Le serveur vérifie la saison, le numéro, les doublons et les dates disponibles. Un lot périmé peut encore identifier un épisode, mais aucune de ses notes ne rejoint la grille. Les liens ne comptent jamais comme des votes ni comme une source dans la moyenne.
+Le fichier quotidien et Trakt peuvent fournir les identifiants. Le serveur vérifie la saison, le numéro, les doublons et les dates disponibles. Les liens ne comptent jamais comme des votes ni comme une source dans la moyenne.
 
 ### Flux GraphQL facultatif
 
@@ -129,7 +134,7 @@ Les fiches en français utilisent un [index local](../server/allocine.ts) de **6
 
 Les [conditions d’AlloCiné](https://www.allocine.fr/service/conditions.html) interdisent l’extraction de données du site pour réutilisation extérieure. Watch Peak ne parcourt pas ses pages. Une instance disposant d’une livraison autorisée peut utiliser l’un des deux modes suivants.
 
-- **Fichiers locaux**. Définir `ALLOCINE_RATINGS_DIR` sur un dossier privé hors de la racine publique, monté en lecture seule. Déposer les relevés autorisés dans des fichiers `movie-tt0816692.json` ou `series-tt0903747.json` au [format du flux](#format-des-flux-partenaires), par remplacement atomique. Le connecteur lit le seul fichier demandé, au maximum 16 Kio. Les relevés et le fichier doivent avoir moins de cinq minutes. Watch Peak ne génère pas ces relevés.
+- **Fichiers locaux**. Définir `ALLOCINE_RATINGS_DIR` sur un dossier privé hors de la racine publique, monté en lecture seule. Déposer les relevés autorisés dans des fichiers `movie-tt0816692.json` ou `series-tt0903747.json` au [format du flux](#format-des-flux-partenaires), par remplacement atomique. Le connecteur lit le seul fichier demandé, au maximum 16 Kio. Le relevé doit indiquer sa provenance et son horodatage. Watch Peak ne génère pas ces relevés.
 - **Flux direct**. Définir `ALLOCINE_FEED_URL` et, si nécessaire, `ALLOCINE_FEED_TOKEN` selon le [format documenté](#format-des-flux-partenaires). Si le dossier local est configuré, le serveur n’appelle jamais le flux, même quand un fichier manque.
 
 Les identifiants connus sont vérifiés avant affichage. Seule la moyenne des spectateurs ramenée sur 10 entre dans le score global. La presse reste séparée. Les notes ne sont pas recopiées sur les épisodes. L’ancienne variable `MAVI_API_KEY` est ignorée et peut être retirée des installations existantes.
@@ -171,7 +176,7 @@ Le [compteur RAWG](../server/rawg-budget.ts) réserve une tentative avant chaque
 
 La [grille RAWG](https://rawg.io/apidocs) affiche une restriction non commerciale sur l’offre gratuite, tandis que le texte en bas de page et l’[article 8.2.1 des conditions API](https://rawg.io/tos_api) prévoient un usage commercial sous plafonds. Vérifier les limites de requêtes (20 000 par période), d’utilisateurs et de pages vues ainsi que les conditions de partage des visuels pour chaque déploiement. La délivrance d’une clé ne confirme pas à elle seule une licence de redistribution.
 
-Si un lot d’épisodes est périmé, Watch Peak essaie jusqu’aux cinq saisons les plus récentes sur les routes dédiées de TMDB et Trakt. Chaque réponse subit le même contrôle d’âge. Les erreurs de quota ou d’authentification n’entraînent pas cette seconde série de requêtes. Les [caches de Trakt](https://developer.trakt.tv/docs/caching-and-fresh-data) peuvent varier selon les routes.
+Quand le cache d’un lot d’épisodes indique au moins une heure, Watch Peak essaie jusqu’aux cinq saisons les plus récentes sur les routes dédiées de TMDB et Trakt. Les données déjà disponibles restent utilisables si cette vérification échoue. Les erreurs de quota ou d’authentification n’entraînent pas cette seconde série de requêtes. Les [caches de Trakt](https://developer.trakt.tv/docs/caching-and-fresh-data) peuvent varier selon les routes.
 
 ## Autres sources
 
@@ -214,7 +219,7 @@ npm test
 npm run build
 ```
 
-Le contrôle standard indique les sources réellement observées et la couverture des épisodes. L’option `--require` échoue si une source demandée manque sur tout l’échantillon. Tester un seul titre pour rendre la vérification spécifique. Une source absente peut correspondre à un titre non couvert, à un relevé expiré ou à une erreur d’accès.
+Le contrôle standard indique les sources réellement observées et la couverture des épisodes. L’option `--require` échoue si une source demandée manque sur tout l’échantillon. Tester un seul titre pour rendre la vérification spécifique. Une source absente peut correspondre à un titre non couvert, à un relevé non vérifiable ou à une erreur d’accès.
 
 Pour Fly.io, utiliser [les secrets de l’application](https://fly.io/docs/apps/secrets/). Importer uniquement les nouvelles variables depuis le gestionnaire de secrets au format `NOM=valeur` sur l’entrée standard. Un import peut redémarrer les machines. Définir `FLY_APP` avec le nom de sa propre application et adapter l’URL de test. Ne jamais placer ces valeurs dans le dépôt, le navigateur, une capture ou un message.
 

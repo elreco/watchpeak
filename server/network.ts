@@ -1,4 +1,3 @@
-import { maxProviderAgeMs } from '../shared/freshness.ts'
 // Keep provenance separate from provider JSON and private request metadata.
 const timestamps = new WeakMap<object, number>()
 export const cacheTime = (payload: unknown) =>
@@ -27,14 +26,6 @@ export class ProviderError extends Error {
     this.status = status
   }
 }
-export class StaleResponse extends Error {
-  // An expired season can still identify episodes. Only explicitly read its metadata.
-  readonly readMetadata: () => Promise<unknown>
-  constructor(response: Response) {
-    super('Réponse de notes expirée')
-    this.readMetadata = () => response.json()
-  }
-}
 export async function json(
   url: string,
   options: RequestInit = {},
@@ -53,7 +44,6 @@ export async function json(
   })
   if (!res.ok) throw new ProviderError(url, res.status)
   // Never relabel missing freshness information as a new observation.
-  if (ratings && agedResponse(res.headers)) throw new StaleResponse(res)
   const stamp = ratings ? responseTime(res.headers) : undefined
   return dated(await res.json(), stamp)
 }
@@ -64,13 +54,15 @@ function responseTime(headers: Headers, now = Date.now()) {
   const date = Date.parse(headers.get('date') ?? '')
   const origin = Number.isFinite(date) && date <= now - 60000 ? date : undefined
   if (age === null) return origin
-  if (!/^\d+$/.test(age)) return -Infinity
-  return Math.min(origin ?? now, now - Number(age) * 1000)
+  const seconds = Number(age)
+  if (!/^\d+$/.test(age) || !Number.isSafeInteger(seconds) || seconds > now / 1000) return origin
+  return Math.min(origin ?? now, now - seconds * 1000)
 }
-export function agedResponse(headers: Headers) {
-  const now = Date.now()
-  const stamp = responseTime(headers, now)
-  return stamp !== undefined && now - stamp >= maxProviderAgeMs
+// A slow upstream cache is an opportunity to ask a second, more
+// specific endpoint. Never throw away the first successful response.
+export function shouldRecheck(payload: unknown) {
+  const stamp = cacheTime(payload)
+  return stamp !== undefined && Date.now() - stamp >= 3600000
 }
 export const liveJson = (url: string, options: RequestInit = {}, timeout?: number) =>
   json(url, options, timeout, true)

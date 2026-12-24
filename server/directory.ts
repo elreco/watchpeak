@@ -1,4 +1,4 @@
-import { refreshMs, currentTitle } from '../shared/freshness.ts'
+import { currentTitle } from '../shared/freshness.ts'
 import { detail, selection } from './catalog.ts'
 import { community } from './community.ts'
 import { optional, cached } from './network.ts'
@@ -8,7 +8,7 @@ import type { Editorial } from '../shared/pages.ts'
 import { snapshot } from './snapshots.ts'
 
 export const editorial = snapshot<Editorial>('editorial')
-const latest = new Map<string, { title: Title; expires: number }>()
+const latest = new Map<string, Title>()
 const base = new Map(selection().map((t) => [t.id, t]))
 export function summary(item: Title): Title {
   const rated = item.episodes.filter((e) => e.tvmazeUrl && e.scores.TVmaze > 0)
@@ -35,12 +35,12 @@ export function summary(item: Title): Title {
 export function remember(item: Title) {
   if (!picks.some((p) => p.id === item.id) || item.cached) return
   const compact = summary(item)
-  latest.set(item.id, { title: compact, expires: Date.parse(item.fetchedAt) + refreshMs })
+  latest.set(item.id, compact)
 }
 export function directory(): Title[] {
   return picks.map((p) => {
     const live = latest.get(p.id)
-    if (live && live.expires > Date.now()) return currentTitle(live.title, Date.now())
+    if (live) return currentTitle(live, Date.now())
     const item = base.get(p.id)
     if (item) return { ...item, episodes: [], cached: true }
     return {

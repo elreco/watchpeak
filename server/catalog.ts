@@ -5,6 +5,7 @@ import { cached, optional } from './network.ts'
 import { type Card, type Title, validId } from '../shared/model.ts'
 import { picks } from '../shared/picks.ts'
 import { snapshot } from './snapshots.ts'
+import { observations } from './observations.ts'
 import { displayRatings } from './imdb/runtime.ts'
 
 const titles = snapshot<Title[]>('selection')
@@ -13,13 +14,30 @@ export function selection(): Title[] {
 }
 export function lookup(id: string): Promise<Title> {
   if (!validId.test(id)) throw Error('Identifiant invalide')
-  return cached('detail:' + id, detailCacheMs, async () =>
-    id.startsWith('game-') ? game(id) : id.startsWith('anime-') ? anime(id) : film(id),
-  )
+  return cached('detail:' + id, detailCacheMs, async () => {
+    const title = await (id.startsWith('game-')
+      ? game(id)
+      : id.startsWith('anime-')
+        ? anime(id)
+        : film(id))
+    try {
+      return observations().update(title)
+    } catch {
+      return title
+    }
+  })
 }
 export async function detail(id: string) {
   const item = await optional(lookup(id))
   if (item) return displayRatings(currentTitle(item, Date.now()))
+  if (validId.test(id)) {
+    try {
+      const prior = observations().read(id)
+      if (prior) return displayRatings(prior)
+    } catch {
+      /* The external provider and local cache are both unavailable. */
+    }
+  }
   const old = selection().find((s) => s.id === id)
   return old ? displayRatings(old) : undefined
 }

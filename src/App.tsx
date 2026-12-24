@@ -2,13 +2,7 @@ import { localTitle } from '../shared/locale.ts'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import { LocaleContext, useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
-import {
-  currentTitle,
-  maxAgeMs,
-  cacheAge,
-  needsObservation,
-  episodeCacheTimes,
-} from '../shared/freshness.ts'
+import { currentTitle } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Home } from './Home.tsx'
@@ -133,12 +127,8 @@ function Page({ page }: { page: PageData }) {
     else location.replace(back)
   }, [account.user, account.pending, account.recovery, account.authIssue, path])
   const now = useClock()
-  const communityAge = now - (account.updatedAt || Date.parse(detail.data?.fetchedAt ?? ''))
   const title = detail.data
-    ? mergeCommunity(
-        localTitle(currentTitle(detail.data, now), locale),
-        communityAge >= maxAgeMs ? [] : account.community,
-      )
+    ? mergeCommunity(localTitle(currentTitle(detail.data, now), locale), account.community)
     : undefined
   const isSaved = saved.some((t) => t.id === id)
   // Keep the open dialog in sync with the same fresh scores as the chart.
@@ -153,23 +143,6 @@ function Page({ page }: { page: PageData }) {
   const fallback = detail.error || (title?.cached && !resolving)
   const vote = account.votes['0x0']
   const daily = title?.imdbDaily
-  const runDate =
-    daily &&
-    new Date(daily.runDate).toLocaleDateString(tag, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
-  const cacheLabel = (source: string, time?: number) =>
-    daily && source === 'IMDb'
-      ? tr('Fichier quotidien') + ' · ' + runDate
-      : time === undefined
-        ? tr('Âge non communiqué')
-        : tr(needsObservation(source) ? 'Relevé de la source' : 'Cache de la source') +
-          ' · ' +
-          cacheAge(time, now, tag)
-  const episodeTimes = screen === 'method' && title ? episodeCacheTimes(title) : []
   const others = selection.filter((p) => p.kind === title?.kind && p.id !== id)
   return (
     <>
@@ -233,7 +206,6 @@ function Page({ page }: { page: PageData }) {
           <Hero
             key={id}
             title={title}
-            now={now}
             selection={selection}
             pending={detail.refreshing && detail.manual && !fallback}
             refresh={detail.refreshing && (resolving || fallback) ? undefined : detail.retry}
@@ -249,18 +221,8 @@ function Page({ page }: { page: PageData }) {
               <div className="dailyFile">
                 <Source name="IMDb" />
                 <div>
-                  <strong>
-                    {tr('Fichier quotidien')} · <time dateTime={daily.runDate}>{runDate}</time>
-                  </strong>
-                  <small>
-                    {tr('Usage personnel')} · {tr('Publié le')}{' '}
-                    {new Date(daily.publishedAt).toLocaleDateString(tag, {
-                      day: 'numeric',
-                      month: 'short',
-                      timeZone: 'UTC',
-                    })}{' '}
-                    {new Date(daily.publishedAt).toISOString().slice(11, 16)} UTC
-                  </small>
+                  <strong>{tr('Fichier quotidien')}</strong>
+                  <small>{tr('Usage personnel')}</small>
                 </div>
                 <a
                   href={
@@ -286,17 +248,7 @@ function Page({ page }: { page: PageData }) {
             )}
             {fallback && (
               <div className="notice" role="status">
-                {title.cached ? (
-                  <span>
-                    {tr('Notes récentes indisponibles. Métadonnées du')}{' '}
-                    {new Date(title.fetchedAt).toLocaleDateString(tag, { timeZone: 'UTC' })}.
-                  </span>
-                ) : (
-                  <span>
-                    {tr('Actualisation impossible.')} {tr('Consulté à')}{' '}
-                    {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
-                  </span>
-                )}
+                <span>{tr('Actualisation impossible.')}</span>
                 <Button
                   size="sm"
                   busy={detail.pending ? tr('Actualisation…') : undefined}
@@ -458,7 +410,6 @@ function Page({ page }: { page: PageData }) {
                       ]
                         .filter(Boolean)
                         .join(' · ')}
-                      {r.source !== 'Watch Peak' && <small>{cacheLabel(r.source, r.cacheAt)}</small>}
                     </span>
                   </p>
                 ))}
@@ -478,38 +429,10 @@ function Page({ page }: { page: PageData }) {
                   )}
                 </p>
               )}
-              {!!episodeTimes.length && (
-                <>
-                  <h3>{tr('Notes par épisode')}</h3>
-                  <div className="sourceList">
-                    {episodeTimes.map(([source, time]) => (
-                      <p className="sourceInfo" key={source}>
-                        <Source name={source} />
-                        <small>{cacheLabel(source, time)}</small>
-                      </p>
-                    ))}
-                  </div>
-                </>
-              )}
-              {daily ? (
+              {daily && (
                 <p>
                   {tr(
                     'Les notes IMDb proviennent du fichier quotidien. Les autres sources conservent leurs propres délais de mise à jour.',
-                  )}{' '}
-                  {tr('Publié le')}{' '}
-                  <time dateTime={new Date(daily.publishedAt).toISOString()}>
-                    {new Date(daily.publishedAt).toLocaleString(tag, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                      timeZone: 'UTC',
-                    })}{' '}
-                    UTC
-                  </time>
-                </p>
-              ) : (
-                <p>
-                  {tr(
-                    'L’âge du cache concerne la réponse de la plateforme. Pour les épisodes, on indique la plus ancienne réponse utilisée. Les réponses datées d’une heure ou plus sont exclues.',
                   )}
                 </p>
               )}
@@ -518,17 +441,10 @@ function Page({ page }: { page: PageData }) {
                   'Pour les épisodes, la grille utilise les notes disponibles de chaque épisode. « Moy. » donne la moyenne de la saison. Les statistiques suivent tes filtres et ignorent les épisodes sans note. L’écart-type mesure la dispersion des notes autour de leur moyenne. Plus il est petit, plus les notes sont régulières. Un tiret indique une note manquante. Les cases vides ne correspondent à aucun épisode.',
                 )}
               </p>
-              {daily ? (
+              {daily && (
                 <p lang="en">
                   Information courtesy of <a href="https://www.imdb.com/">IMDb</a>{' '}
                   (https://www.imdb.com). Used with permission.
-                </p>
-              ) : (
-                <p>
-                  {tr(
-                    'Une fiche visible vérifie les notes externes chaque minute. Les fournisseurs ont leur propre délai de mise à jour. Les relevés historiques sont exclus.',
-                  )}{' '}
-                  {tr('TVmaze peut conserver une réponse jusqu’à une heure.')}
                 </p>
               )}
               <p>

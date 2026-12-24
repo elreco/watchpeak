@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { comparisonSlots, displayTitle, suggestionsFor } from '../src/loading.ts'
-import { maxAgeMs, refreshMs, withoutScores } from '../shared/freshness.ts'
+import { refreshMs, withoutScores } from '../shared/freshness.ts'
 import type { Title } from '../shared/model.ts'
 
 const time = Date.UTC(2026, 3, 5, 12)
@@ -24,7 +24,7 @@ test('Recherche en cours · seules les suggestions correspondant encore à la sa
   assert.deepEqual(suggestionsFor('', [title], [film]), [])
 })
 
-test('Actualisation · ni disparition anticipée ni prolongation des notes pendant une panne', () => {
+test('Actualisation · les dernières notes restent affichées pendant une panne', () => {
   const seed = withoutScores(title)
   const now = time + refreshMs + 1
   assert.equal(displayTitle(seed, title, now), title)
@@ -33,13 +33,12 @@ test('Actualisation · ni disparition anticipée ni prolongation des notes penda
     displayTitle(title, { ...title, fetchedAt: new Date(time - 1000).toISOString() }, now),
     title,
   )
-  const expired = displayTitle(seed, title, time + maxAgeMs)
-  assert.deepEqual(expired.ratings, [])
-  assert.deepEqual(expired.episodes[0].scores, {})
+  const later = time + 365 * 86400000
+  assert.equal(displayTitle(seed, title, later), title)
   const newer = { ...title, fetchedAt: new Date(now).toISOString() }
   assert.equal(displayTitle(title, newer, now), newer)
   assert.equal(displayTitle(title, { ...newer, id: 'series-tt1234567' }, now), title)
-  assert.deepEqual(displayTitle(newer, seed, time + maxAgeMs).ratings, [])
+  assert.equal(displayTitle(newer, seed, later), newer)
 })
 
 test('Comparateur · inversion, remplacement et retour conservent les requêtes des titres inchangés', () => {

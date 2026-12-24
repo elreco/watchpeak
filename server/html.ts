@@ -1,3 +1,4 @@
+import { refreshMs } from '../shared/freshness.ts'
 import { comparisonIds, duelPath } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
@@ -69,7 +70,9 @@ async function resolveContent(
     const lead = cached.find((t) => t.id === frontIDs[0])
     const [popular] = await Promise.all([
       within(optional(trending()), 650),
-      lead?.cached ? within(optional(standing(lead.id)), 650) : undefined,
+      lead && (lead.cached || Date.now() - Date.parse(lead.fetchedAt) >= refreshMs)
+        ? within(optional(standing(lead.id)), 650)
+        : undefined,
     ])
     return { ...base, editorial, selection: directory(), trending: popular }
   }

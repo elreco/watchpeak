@@ -8,7 +8,7 @@ import { Brand, RepositoryLink } from './ui/components.tsx'
 import { Legend } from './Charts.tsx'
 
 export function TitleOverview({ title }: { title: Title }) {
-  const { tr, local, locale, tag } = useLocale()
+  const { tr, local, locale } = useLocale()
 
   return (
     <section className="recap">
@@ -17,15 +17,6 @@ export function TitleOverview({ title }: { title: Title }) {
       </h2>
       <p>{overview(title, locale)}</p>
       <p className="provenance">
-        {!title.cached && (
-          <>
-            {tr('Relevé du')}{' '}
-            <time dateTime={title.fetchedAt}>
-              {new Date(title.fetchedAt).toLocaleDateString(tag, { timeZone: 'UTC' })}
-            </time>{' '}
-            ·{' '}
-          </>
-        )}
         <a href={local('/methode')}>{tr('Méthode de calcul')}</a> ·{' '}
         <a href={local(categoryPath(title.kind, true))}>
           {tr('Classement')} {tr(labels[title.kind])}
@@ -160,18 +151,12 @@ export function Method() {
       <h2>{tr('À quelle fréquence les notes changent-elles ?')}</h2>
       <p>
         {tr(
-          'IMDb publie un fichier quotidien. Après 27 h, nous affichons sa date et conservons les notes uniquement si le même fichier a été confirmé dans les cinq dernières minutes. Limite absolue de 48 h.',
+          'Une fiche ouverte vérifie les notes chaque minute. Si une plateforme ne répond pas, la dernière note vérifiée reste visible.',
         )}
       </p>
       <p>
         {tr(
-          'Une fiche visible vérifie les notes externes chaque minute. L’heure de collecte ne donne pas la date du dernier vote. Les plateformes ont leurs propres délais. Les archives et les notes de relais sans date fiable sont exclues.',
-        )}{' '}
-        {tr('TVmaze peut conserver une réponse jusqu’à une heure.')}
-      </p>
-      <p>
-        {tr(
-          'L’âge du cache concerne la réponse de la plateforme. Pour les épisodes, on indique la plus ancienne réponse utilisée. Les réponses datées d’une heure ou plus sont exclues.',
+          'Les notes IMDb proviennent du fichier quotidien. Les autres sources conservent leurs propres délais de mise à jour.',
         )}
       </p>
       <h2>{tr('Comment participe la communauté ?')}</h2>

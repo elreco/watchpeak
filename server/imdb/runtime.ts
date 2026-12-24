@@ -46,7 +46,7 @@ export async function watchDataset(mode: 'personal' | 'display') {
   }
 
   // Never block the public HTTP listener or rebuild inside a request.
-  // An unsuccessful refresh leaves the previous generation and its deadline intact.
+  // An unsuccessful refresh leaves the previous generation in place.
   async function check() {
     let failed = false
     try {
@@ -54,14 +54,6 @@ export async function watchDataset(mode: 'personal' | 'display') {
       if (state === 'ready') await run()
       // Also pick up atomic replacements from a separate local imdb:sync run.
       const next = openDataset(databasePath, mode)
-      if (state === 'current' && next.info.etag === current?.info.etag) next.confirm()
-      if (state === 'ready' && mode === 'display') {
-        try {
-          if ((await releaseStatus(next.info)) === 'current') next.confirm()
-        } catch {
-          /* The unconfirmed file keeps its normal expiry. */
-        }
-      }
       if (next.info.etag !== current?.info.etag)
         console.log(
           'IMDb ·',

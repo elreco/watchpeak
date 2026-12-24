@@ -123,13 +123,6 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
     votes: r.count ? format.format(r.count) + ' ' + tr('votes') : '',
     positive: !!r.positive,
   }))
-  const daily =
-    title.imdbDaily &&
-    !title.imdbDaily.personal &&
-    (!source || source === 'IMDb') &&
-    (sources.some((r) => r.name === 'IMDb') || rated.some((r) => r.scores.IMDb != null))
-      ? title.imdbDaily.runDate
-      : ''
   const grid = gridPage(stats ? rows : [], vertical, axes === 'seasons', page)
   const coverage = rated.length + '/' + data.length + ' ' + tr('notés')
   const suffix = grid.total > 1 ? tr('Extrait') + ' ' + grid.index + '/' + grid.total : ''
@@ -171,8 +164,6 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
       : sources.length + ' ' + tr(sources.length === 1 ? 'source' : 'sources'),
     sources,
     none: tr('Sans note'),
-    daily: daily ? 'IMDb · ' + daily : '',
-    attribution: daily ? 'IMDb · ' + tr('Mise à jour quotidienne') + ' · ' + daily : '',
     available: !title.imdbDaily?.personal && !!(top || (!stats && sources.length)),
   }
 }

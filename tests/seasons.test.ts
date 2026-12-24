@@ -6,7 +6,7 @@ import type { Episode } from '../shared/model.ts'
 process.env.TMDB_API_KEY = 'test'
 process.env.TRAKT_CLIENT_ID = 'test'
 const { enrichEpisodes } = await import('../server/episodes.ts')
-test('Un ancien lot Trakt ne fournit que des identifiants IMDb non ambigus, jamais une note', async (t) => {
+test('Un ancien lot Trakt conserve les notes valides et donne priorité à la saison plus récente', async (t) => {
   const episodes: Episode[] = Array.from({ length: 8 }, (_, i) => ({
     s: 5,
     e: i + 1,
@@ -55,11 +55,11 @@ test('Un ancien lot Trakt ne fournit que des identifiants IMDb non ambigus, jama
   )
   assert.deepEqual(
     episodes.map((ep) => ep.scores),
-    [{}, {}, {}, {}, {}, {}, { Trakt: 9 }, {}],
+    [{ Trakt: 10 }, { Trakt: 10 }, { Trakt: 10 }, { Trakt: 10 }, {}, {}, { Trakt: 9 }, { Trakt: 10 }],
   )
   assert.ok(episodes.every((ep) => ep.imdbVotes === undefined))
 })
-test('Un lot expiré est remplacé par cinq saisons récentes au plus, sans reprendre les caches expirés', async (t) => {
+test('Un lot ancien déclenche au plus cinq requêtes ciblées pour récupérer les notes les plus récentes', async (t) => {
   const episodes: Episode[] = Array.from({ length: 7 }, (_, i) => ({
     s: i + 1,
     e: 1,
@@ -74,7 +74,11 @@ test('Un lot expiré est remplacé par cinq saisons récentes au plus, sans repr
       return Response.json({ ids: { imdb: url.pathname.split('/')[2], slug: 'sample' } })
     calls.push(url.pathname)
     const season = Number(url.pathname.match(/\/seasons?\/(\d+)$/)?.[1])
-    if (!season) return Response.json({}, { status, headers: { age: '4000' } })
+    if (!season)
+      return Response.json(url.hostname.includes('trakt') ? [] : { id: 42 }, {
+        status,
+        headers: { age: '4000' },
+      })
     const headers = { age: season === 6 ? '3600' : '34' }
     return Response.json(
       url.hostname.includes('trakt')
@@ -88,7 +92,7 @@ test('Un lot expiré est remplacé par cinq saisons récentes au plus, sans repr
   await enrichEpisodes(episodes, 'tt9999921', 42)
   assert.equal(calls.length, 12)
   assert.deepEqual(episodes[1].scores, {})
-  assert.deepEqual(episodes[5].scores, {})
+  assert.deepEqual(episodes[5].scores, { Trakt: 7.8, TMDB: 8.1 })
   assert.deepEqual(episodes[6].scores, { Trakt: 7.8, TMDB: 8.1 })
   assert.ok(episodes[6].cacheAt!.Trakt <= Date.now() - 34000)
   assert.ok(episodes[6].cacheAt!.TMDB <= Date.now() - 34000)
@@ -98,7 +102,7 @@ test('Un lot expiré est remplacé par cinq saisons récentes au plus, sans repr
   assert.equal(calls.length, 2)
 })
 
-test('Trakt exige le même identifiant et un cache valide sur la fiche détaillée de secours', async (t) => {
+test('Trakt préfère le résultat le plus récent avec la bonne identité et garde le premier si le repli échoue', async (t) => {
   const { moreScores, unique } = await import('../server/ratings.ts')
   const id = 'tt9999923'
   let imdb = id,
@@ -114,8 +118,10 @@ test('Trakt exige le même identifiant et un cache valide sur la fiche détaill�
   const read = async () => unique(await moreScores(id, false))
   assert.equal((await read())[0].value, 8.1)
   imdb = 'tt0000001'
-  assert.deepEqual(await read(), [])
+  assert.equal((await read())[0].value, 10)
   imdb = id
   age = '3601'
-  assert.deepEqual(await read(), [])
+  assert.equal((await read())[0].value, 8.1)
+  age = '7200'
+  assert.equal((await read())[0].value, 10)
 })

@@ -1,4 +1,4 @@
-import { maxProviderAgeMs, refreshMs } from '../shared/freshness.ts'
+import { refreshMs } from '../shared/freshness.ts'
 import type { Trending, TrendingItem } from '../shared/pages.ts'
 import { cacheTime, cached, liveJson, optional } from './network.ts'
 import { traktHeaders } from './screen.ts'
@@ -51,7 +51,7 @@ async function readCategory(kind: 'series' | 'movie') {
   // must never advance the observation time of a cached response.
   const at = cacheTime(raw) ?? Date.now()
   const items = parseTrending(raw, kind)
-  if (items.length) previous.set(kind, { at, items })
+  if (items.length && at >= (previous.get(kind)?.at ?? 0)) previous.set(kind, { at, items })
   return previous.get(kind)
 }
 
@@ -60,7 +60,7 @@ export async function trending() {
   const results = await cached('trending:now', refreshMs, () =>
     Promise.all([readCategory('movie'), readCategory('series')]),
   )
-  const fresh = results.filter((r): r is Trending => !!r && Date.now() - r.at < maxProviderAgeMs)
+  const fresh = results.filter((r): r is Trending => !!r)
   const sorted = fresh.flatMap((r) => r.items).sort((a, b) => b.watchers - a.watchers)
   const seen = new Set<string>()
   const items = sorted.filter((t) => !seen.has(t.id) && seen.add(t.id))

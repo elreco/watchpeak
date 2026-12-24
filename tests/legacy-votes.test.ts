@@ -10,7 +10,7 @@ import { parseTrending, trending } from '../server/trending.ts'
 import { scope } from '../shared/share.ts'
 
 const id = (n: number) => '00000000-0000-4000-8000-00000000000' + n
-test('Tendances · preserve the provider timestamp and exclude an expired category', async (t) => {
+test('Tendances · conserver les deux catégories et leurs relevés sans date limite', async (t) => {
   const key = process.env.TRAKT_CLIENT_ID
   process.env.TRAKT_CLIENT_ID = 'fixture'
   t.after(() => {
@@ -27,9 +27,9 @@ test('Tendances · preserve the provider timestamp and exclude an expired catego
   const chart = await trending()
   assert.deepEqual(
     chart?.items.map((i) => i.id),
-    ['series-tt1234567'],
+    ['movie-tt1234567', 'series-tt1234567'],
   )
-  assert.ok(chart && Date.now() - chart.at >= 1017000)
+  assert.ok(chart && Date.now() - chart.at >= 3700000)
   assert.equal((await trending())?.at, chart?.at)
   assert.equal(fetcher.mock.calls.length, 2)
 })

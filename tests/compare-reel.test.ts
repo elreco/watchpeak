@@ -43,7 +43,7 @@ test('Les pourcentages ne sont pas assimilés aux moyennes, y compris dans la vi
   assert.equal(video.percent, '95 %')
   assert.equal(reelModel(title, '', 'fr').available, false)
 })
-test('La vidéo suit la saison, la source et la date. Les épisodes non notés ne deviennent pas des zéros.', () => {
+test('La vidéo suit la saison, la source et masque la date de collecte. Les épisodes non notés ne deviennent pas des zéros.', () => {
   const series = {
     ...title,
     imdbDaily: { runDate: '2026-01-02', publishedAt: Date.now(), personal: false },
@@ -57,9 +57,9 @@ test('La vidéo suit la saison, la source et la date. Les épisodes non notés n
   assert.equal(scene.score, 9)
   assert.equal(scene.rows.flat().length, 2)
   assert.equal(scene.rows[0][1].v, null)
-  assert.equal(scene.daily, 'IMDb · 2026-01-02')
+  assert.ok(!JSON.stringify(scene).includes('2026-01-02'))
   assert.equal(scene.best, 'S2 E1')
-  assert.equal(reelModel(series, '?source=TVmaze', 'fr').daily, '')
+  assert.ok(!('daily' in scene))
   series.imdbDaily.personal = true
   assert.equal(reelModel(series, '', 'fr').available, false)
 })

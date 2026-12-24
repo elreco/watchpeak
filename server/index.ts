@@ -17,7 +17,7 @@ import { pageNumber } from '../shared/shareData.ts'
 import { siteCard, renderCard } from './share.ts'
 import { scope } from '../shared/share.ts'
 import { comparisonIds, duelPath } from '../shared/compare.ts'
-import { currentTitle, scoreDeadline } from '../shared/freshness.ts'
+import { currentTitle } from '../shared/freshness.ts'
 import { hasTmdb, tmdb } from './screen.ts'
 import { cached, cacheTime, optional } from './network.ts'
 import { htmlPage, resolvePage, redirectPath } from './html.ts'
@@ -133,7 +133,6 @@ app.get(
         if (!value) throw Error('Fiche indisponible')
         const art = await shareArt(value)
         const title = currentTitle(value, Date.now())
-        entry.until = Math.min(entry.until, scoreDeadline(title))
         return renderCard(
           localTitle(mergeCommunity(title, votes ?? []), language(params.get('lang'))),
           params,

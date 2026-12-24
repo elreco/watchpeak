@@ -3,7 +3,7 @@ import { allocineFeed } from './partners.ts'
 import { reserveRawg } from './rawg-budget.ts'
 import type { Rating, Episode } from '../shared/model.ts'
 import { hasTmdb, tmdbTitle, traktId, traktHeaders } from './screen.ts'
-import { liveJson as json, optional, escapeQuery as enc, cacheTime, StaleResponse } from './network.ts'
+import { liveJson as json, optional, escapeQuery as enc, cacheTime, shouldRecheck } from './network.ts'
 
 export function rating(
   source: string,
@@ -97,14 +97,19 @@ export async function moreScores(id: string, series: boolean) {
         .then(async (slug) => {
           const base = 'https://api.trakt.tv/' + type + 's/' + slug
           const headers = traktHeaders()
-          try {
-            return await json(base + '/ratings', { headers })
-          } catch (error) {
-            if (!(error instanceof StaleResponse)) throw error
-            const full = await json(base + '?extended=full', { headers }, 2800)
-            if (full?.ids?.imdb !== id) throw Error('Titre Trakt différent')
-            return full
-          }
+          const direct = await json(base + '/ratings', { headers })
+          if (!shouldRecheck(direct)) return direct
+          const full = await optional(json(base + '?extended=full', { headers }, 2800))
+          if (
+            full?.ids?.imdb !== id ||
+            !Number.isFinite(full.rating) ||
+            full.rating <= 0 ||
+            full.rating > 10 ||
+            !(full.votes > 0) ||
+            (cacheTime(full) ?? Date.now()) <= cacheTime(direct)!
+          )
+            return direct
+          return full
         })
         .then((d) => [
           withDistribution(
