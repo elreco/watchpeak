@@ -20,9 +20,10 @@
   padding: 5px;
 }
 .heat {
-  --cell-h: clamp(34px, 3vw, 43px);
   display: grid;
-  grid-template-columns: 40px repeat(var(--n), minmax(0, 1fr)) 54px;
+  grid-template-columns: 40px repeat(var(--n), minmax(35px, 64px)) 54px;
+  min-width: min-content;
+  justify-content: center;
   align-items: center;
   text-align: center;
   gap: 6px;
@@ -56,8 +57,6 @@
 .tile,
 .blank {
   border-radius: var(--r-xs);
-  width: 100%;
-  height: var(--cell-h, 40px);
   font-size: var(--label);
   font-weight: 720;
   letter-spacing: -0.02em;
@@ -85,9 +84,8 @@
   transform: scale(0.97);
 }
 .transposed {
-  grid-template-columns: 34px repeat(var(--n), minmax(0, 1fr));
+  grid-template-columns: 34px repeat(var(--n), minmax(38px, 52px));
   gap: 5px;
-  --cell-h: 38px;
 }
 .transposed strong {
   position: sticky;
@@ -938,9 +936,7 @@
 
 @media (min-width: 921px) and (max-width: 1150px) {
   .heat:not(.transposed) {
-    --pitch: 31px;
-    --axes: 74px;
-    grid-template-columns: 30px repeat(var(--n), minmax(0, 1fr)) 40px;
+    grid-template-columns: 30px repeat(var(--n), minmax(27px, 64px)) 40px;
     gap: 4px;
   }
   .heat:not(.transposed) .tile {
@@ -1005,10 +1001,6 @@
 }
 .heat.transposed .season:last-child > strong {
   z-index: 3;
-}
-.heat.transposed {
-  max-width: max(360px, calc(185px * var(--n)));
-  margin-inline: auto;
 }
 @media (min-width: 1091px) and (max-width: 1180px),
   (min-width: 1321px) and (max-width: 1375px),

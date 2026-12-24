@@ -143,13 +143,12 @@ form {
 }
 .numbers {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(10, minmax(0, 52px));
   gap: 6px;
 }
 .numbers button {
   border-radius: var(--r-sm);
   background: var(--secondary);
-  height: 44px;
   font-weight: 680;
 }
 .numbers button:hover {
@@ -244,7 +243,8 @@ form {
     font-size: var(--micro);
   }
   .numbers {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 52px));
+    justify-content: center;
   }
 }
 @media (max-width: 530px) {

@@ -134,6 +134,18 @@ a {
   border-radius: var(--r-lg);
   min-width: 0;
 }
+/* The track or badge sets the width. The score always keeps the same height. */
+.ratingTile {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  font-variant-numeric: tabular-nums;
+}
 .actions,
 .buttonContent,
 .brand,

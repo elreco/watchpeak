@@ -71,6 +71,11 @@ export function Method() {
           'Sur Steam, 90 % d’avis positifs signifie que neuf avis sur dix recommandent le jeu. Ce pourcentage reste à part. Sur RAWG, une note de 4 sur 5 compte pour 8 sur 10 dans le score global.',
         )}
       </p>
+      <p>
+        {tr(
+          'IGDB distingue les joueurs et la presse. Seule la moyenne des joueurs entre dans le score global. Les deux notes sont converties de 100 à 10.',
+        )}
+      </p>
       <h2>{tr('Que montre la heatmap des épisodes ?')}</h2>
       <p>
         {tr(
@@ -126,6 +131,10 @@ export function Method() {
         {tr('Jeux vidéo ·')}{' '}
         <a href="https://store.steampowered.com/">
           <Source name="Steam" />
+        </a>
+        ,{' '}
+        <a href="https://www.igdb.com/">
+          <Source name="IGDB" />
         </a>
         ,{' '}
         <a href="https://rawg.io/">
@@ -186,9 +195,15 @@ export function Footer() {
         <Brand />
         <p>{tr('Notes, épisodes et classements de séries, films, jeux vidéo et animés.')}</p>
         <LanguagePicker />
-        <a className="gameCredit" href="https://rawg.io/">
-          {tr('Notes de jeux vidéo')} <Source name="RAWG" />
-        </a>
+        <div className="gameCredit">
+          {tr('Notes de jeux vidéo')}
+          <a href="https://www.igdb.com/">
+            <Source name="IGDB" />
+          </a>
+          <a href="https://rawg.io/">
+            <Source name="RAWG" />
+          </a>
+        </div>
       </div>
       <div>
         <b>{tr('Explorer')}</b>

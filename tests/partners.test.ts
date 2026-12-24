@@ -124,6 +124,17 @@ test('IMDb vérifie la source de chaque page, privilégie les épisodes récents
   assert.deepEqual(conflict.scores, {})
 })
 
+test('IMDb abandonne le flux refusé dès le premier 403 sans bloquer le repli quotidien', async (t) => {
+  configure(t, forGraph)
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++
+    return new Response(null, { status: 403 })
+  })
+  assert.equal(await imdbGraph(id, true), undefined)
+  assert.equal(calls, 1)
+})
+
 test('IMDb refuse les copies anciennes, les titres différents, les erreurs, les dates inconnues et les redirections', async (t) => {
   configure(t, forGraph)
   let observedAt: string | undefined

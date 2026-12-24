@@ -20,6 +20,13 @@ export function cached<T>(key: string, ms: number, load: () => Promise<T>): Prom
   return promise
 }
 // Provider payloads stay inside adapters. Never log URLs with query credentials.
+export class ProviderError extends Error {
+  readonly status: number
+  constructor(url: string, status: number) {
+    super(new URL(url).hostname + ' HTTP ' + status)
+    this.status = status
+  }
+}
 export class StaleResponse extends Error {
   // An expired season can still identify episodes. Only explicitly read its metadata.
   readonly readMetadata: () => Promise<unknown>
@@ -44,7 +51,7 @@ export async function json(
       ...options.headers,
     },
   })
-  if (!res.ok) throw Error(new URL(url).hostname + ' HTTP ' + res.status)
+  if (!res.ok) throw new ProviderError(url, res.status)
   // Never relabel missing freshness information as a new observation.
   if (ratings && agedResponse(res.headers)) throw new StaleResponse(res)
   const stamp = ratings ? responseTime(res.headers) : undefined

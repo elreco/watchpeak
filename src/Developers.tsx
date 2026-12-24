@@ -629,6 +629,7 @@ export function Developers({ origin }: { origin: string }) {
                       {scores.map((n, i) => (
                         <span
                           key={i}
+                          className="ratingTile"
                           title={'E' + (i + 1)}
                           style={{ background: scale(n).fill, color: scale(n).ink }}
                         >

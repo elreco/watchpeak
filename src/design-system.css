@@ -41,8 +41,6 @@
 }
 .sampleHeat b {
   width: 53px;
-  display: grid;
-  place-items: center;
 }
 .library .wrap {
   width: 100%;

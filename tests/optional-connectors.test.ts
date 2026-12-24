@@ -110,6 +110,45 @@ test('Ni édition ambiguë, ni réponse périmée, ni moyenne sans vote', async 
   assert.deepEqual(await get(), [])
 })
 
+test('IGDB remplace une seule fois un jeton révoqué et conserve la date de la réponse', async (t) => {
+  const tokens: (string | null)[] = []
+  let grants = 0
+  t.mock.method(globalThis, 'fetch', async (address: string, init: RequestInit) => {
+    const host = new URL(address).hostname
+    if (host === 'id.twitch.tv') {
+      grants++
+      return Response.json({ access_token: 'fresh-' + grants, expires_in: 3600 })
+    }
+    if (host !== 'api.igdb.com') return new Response(null, { status: 503 })
+    const auth = new Headers(init.headers).get('authorization')
+    tokens.push(auth)
+    if (tokens.length === 1) return new Response(null, { status: 401 })
+    return Response.json([match], { headers: { Age: '42' } })
+  })
+  const ratings = unique(await moreGameScores(match.uid))
+  assert.equal(tokens.length, 2)
+  assert.notEqual(tokens[0], tokens[1])
+  assert.equal(tokens[1], 'Bearer fresh-' + grants)
+  assert.equal(ratings.length, 2)
+  assert.ok(ratings.every((r) => r.cacheAt && r.cacheAt <= Date.now() - 42000))
+  assert.doesNotMatch(JSON.stringify(ratings), /fresh-|fixture/)
+})
+
+test('IGDB respecte quatre départs par seconde pour huit jeux et ne réessaie pas un refus', async (t) => {
+  const started: number[] = []
+  t.mock.method(globalThis, 'fetch', async (address: string) => {
+    if (new URL(address).hostname === 'id.twitch.tv') return grant()
+    started.push(performance.now())
+    return new Response(null, { status: 403 })
+  })
+  const results = await Promise.all(
+    Array.from({ length: 8 }, (_, i) => moreGameScores(String(5000 + i))),
+  )
+  assert.equal(started.length, 8)
+  for (let i = 4; i < started.length; i++) assert.ok(started[i] - started[i - 4] >= 1000)
+  assert.deepEqual(unique(results.flat()), [])
+})
+
 test('Seule la réponse MyAnimeList correspondant à la bonne édition et avec des votes est retenue', async (t) => {
   let id = 22,
     count = 3

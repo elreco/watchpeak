@@ -658,6 +658,7 @@ function VoteForm({
             {Array.from({ length: 10 }, (_, i) => (
               <button
                 key={i}
+                className="ratingTile"
                 disabled={busy != null}
                 aria-pressed={i + 1 === value}
                 onClick={() => setValue(i + 1)}

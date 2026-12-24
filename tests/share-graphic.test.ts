@@ -7,7 +7,7 @@ import { gridPage, shareModel, shareSelection, pageNumber } from '../shared/shar
 import { paintShare, type Canvas } from '../shared/shareGraphic.ts'
 import { home, type Title } from '../shared/model.ts'
 import { locales, translator } from '../shared/locale.ts'
-import { allSources, code } from '../shared/analytics.ts'
+import { allSources, bands, code } from '../shared/analytics.ts'
 
 const episode = (s: number, e: number) => ({ s, e, name: 'Sample', scores: { IMDb: 8.1, TVmaze: 8.3 } })
 const title: Title = {
@@ -41,6 +41,44 @@ test('Portrait et paysage · les 62 notes restent imprimées avec les deux orien
     }
   }
 })
+test('Les exports gardent des cases carrées de même taille, y compris les trous et les épisodes sans note', () => {
+  const fills = new Set<string>([...bands.map((b) => b[3]), '#171a29', '#35384c'])
+  const sample = {
+    ...title,
+    episodes: [...title.episodes, { ...episode(5, 17), scores: {} }, episode(5, 48)],
+  }
+  for (const portrait of [true, false]) {
+    for (const query of ['', '?axes=seasons', '?season=1', '?season=5&source=IMDb']) {
+      const { total } = shareModel(sample, query, 'fr', portrait).grid
+      for (let page = 1; page <= total; page++) {
+        const scene = shareModel(sample, query, 'fr', portrait, page)
+        const sides: number[] = []
+        const canvas: Canvas = {
+          has: () => false,
+          image() {},
+          wash() {},
+          path() {},
+          text() {},
+          enter: (_t, _dy, draw) => draw(),
+          rect(x, y, w, h, _r, fill) {
+            if (!fills.has(fill) || h <= 10) return // Legend swatches
+            assert.equal(w, h)
+            assert.ok(x >= 0 && x + w <= (portrait ? 1080 : 1200))
+            assert.ok(y >= 0 && y + h <= (portrait ? 1920 : 630))
+            sides.push(w)
+          },
+        }
+        paintShare(canvas, scene, portrait, { theme: 'violet', author: '', hook: '', duration: 7 })
+        assert.equal(new Set(sides).size, 1)
+        assert.equal(
+          sides.length,
+          scene.grid.panels.reduce((n, p) => n + p.columns.length * p.lines.length, 0),
+        )
+      }
+    }
+  }
+})
+
 test('Les épisodes sont accessibles exactement une fois sur les différentes pages sans changer la moyenne', () => {
   for (const [ns, ne] of [
     [1, 25],

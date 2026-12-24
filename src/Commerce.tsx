@@ -1041,9 +1041,11 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
   }
   function exportGrid() {
     const columns = Math.min(12, current.episodes)
+    const side = 82
+    const pitch = side + 9
     const canvas = document.createElement('canvas')
     canvas.width = 1200
-    canvas.height = 285 + Math.ceil(current.episodes / columns) * 100
+    canvas.height = 285 + Math.ceil(current.episodes / columns) * pitch
     const c = canvas.getContext('2d')!
     c.fillStyle = '#0d0e15'
     c.fillRect(0, 0, 1200, canvas.height)
@@ -1059,20 +1061,21 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
     c.fillStyle = 'white'
     c.fillText(current.label, 55, 145, 1080)
     c.textAlign = 'center'
+    const left = (canvas.width - (columns - 1) * pitch - side) / 2
     for (let i = 0; i < current.episodes; i++) {
-      const x = 55 + (i % columns) * 91,
-        y = 185 + Math.floor(i / columns) * 100
+      const x = left + (i % columns) * pitch,
+        y = 185 + Math.floor(i / columns) * pitch
       const score = current.scores[i + 1]?.mean
       const scale = band(score)
       c.fillStyle = scale?.[3] ?? '#282d38'
       c.beginPath()
-      c.roundRect(x, y, 82, 88, 10)
+      c.roundRect(x, y, side, side, 10)
       c.fill()
       c.fillStyle = scale && (scale[1] >= 5 || scale[1] === 1) ? '#071620' : '#fff'
       c.font = '17px sans-serif'
-      c.fillText('E' + (i + 1), x + 41, y + 30)
+      c.fillText('E' + (i + 1), x + side / 2, y + 28)
       c.font = 'bold 26px sans-serif'
-      c.fillText(scoreText(score), x + 41, y + 64)
+      c.fillText(scoreText(score), x + side / 2, y + 59)
     }
     c.textAlign = 'left'
     c.fillStyle = '#b6bdcc'
@@ -1130,6 +1133,7 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
             return (
               <button
                 key={i}
+                className="ratingTile"
                 style={{
                   background: b?.[3],
                   color: b && (b[1] >= 5 || b[1] === 1) ? 'var(--on-light)' : 'var(--on-dark)',
@@ -1159,6 +1163,7 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
               {Array.from({ length: 10 }, (_, i) => (
                 <button
                   key={i}
+                  className="ratingTile"
                   disabled={busy}
                   aria-pressed={mine === i + 1}
                   onClick={() => change(i + 1)}

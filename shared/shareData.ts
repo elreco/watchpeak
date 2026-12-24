@@ -49,9 +49,20 @@ export function gridPage(rows: Cell[][], vertical: boolean, flipped: boolean, pa
   const total = Math.max(1, Math.ceil(parts.length / perPage))
   const index = Math.max(1, Math.min(total, page))
   const slice = parts.slice((index - 1) * perPage, index * perPage)
-  if (side && slice.length === 1 && slice[0].ys.length >= 8 && perRow > 1) {
-    const [{ ys, xs }] = slice
-    slice.splice(0, 1, ...chunks(ys, Math.ceil(ys.length / perRow)).map((batch) => ({ ys: batch, xs })))
+  let columns = side ? Math.max(1, slice.length) : 1
+  // Keep the same episodes on each page. In the wide format the grid area is
+  // about 4:1, so taller tables read better as adjacent blocks of square cells.
+  if (slice.length && (side || slice.length === 1)) {
+    const xs = slice[0].xs
+    const ys = slice.flatMap((part) => part.ys)
+    const target = vertical
+      ? perRow
+      : Math.min(4, Math.floor(ys.length / 4), Math.round(Math.sqrt((4 * ys.length) / (xs.length + 1))))
+    if (ys.length >= 8 && target > slice.length) {
+      const parts = chunks(ys, Math.ceil(ys.length / target))
+      slice.splice(0, slice.length, ...parts.map((batch) => ({ ys: batch, xs })))
+      columns = parts.length
+    }
   }
   const cells = new Map(all.map((c) => [c.s + 'x' + c.e, c]))
   const panels = slice.map(({ ys, xs }) => ({
@@ -61,7 +72,7 @@ export function gridPage(rows: Cell[][], vertical: boolean, flipped: boolean, pa
       cells: xs.map((x) => cells.get(flipped ? x + 'x' + y : y + 'x' + x) ?? null),
     })),
   }))
-  return { index, total, across: side ? Math.max(1, panels.length) : 1, panels }
+  return { index, total, across: columns, panels }
 }
 // A local export choice overrides the chart without changing the open title page.
 export function shareSelection(title: Title, search: string, choice?: string) {

@@ -191,9 +191,6 @@
 .ghostHeat {
   grid-template-columns: repeat(16, 1fr);
 }
-.ghostHeat i {
-  height: 40px;
-}
 .ghostStats {
   gap: var(--s6);
 }
@@ -206,6 +203,10 @@
     aspect-ratio: auto;
   }
   .ghostHeat {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 52px));
+    justify-content: center;
+  }
+  .ghostHeat i:nth-child(n + 41) {
+    display: none;
   }
 }

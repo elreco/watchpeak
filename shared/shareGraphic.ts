@@ -118,11 +118,11 @@ function drawGrid(
   vert: boolean,
   best: string | null,
 ) {
-  const side = grid.across
+  const across = grid.across
   const gap = vert ? 7 : 5
   const gutter = vert ? 21 : 15
-  const panelWidth = (w - gutter * (side - 1)) / side
-  const stacked = side === 1 ? grid.panels.length : 1
+  const panelWidth = (w - gutter * (across - 1)) / across
+  const stacked = across === 1 ? grid.panels.length : 1
   const panelHeight = (h - (stacked - 1) * gutter) / stacked
   const maxCols = Math.max(1, ...grid.panels.map((p) => p.columns.length))
   const maxRows = Math.max(1, ...grid.panels.map((p) => p.lines.length))
@@ -133,58 +133,47 @@ function drawGrid(
         (vert ? 11 : 8),
   )
   const header = vert ? 36 : 24
-  const cellWidth = (panelWidth - rowHead + gap) / maxCols - gap
-  const cellHeight = Math.min(vert ? 125 : 78, (panelHeight - header + gap) / maxRows - gap)
-  const valueSize = Math.min(vert ? 51 : 29, cellHeight * 0.66, cellWidth * 0.49)
-  const axisSize = Math.min(vert ? 26 : 18, cellWidth * 0.39, cellHeight * 0.64)
+  // Use one pitch for the entire page, including empty cells and the last partial panel.
+  const cell = Math.min(
+    vert ? 125 : 78,
+    (panelWidth - rowHead + gap) / maxCols - gap,
+    (panelHeight - header + gap) / maxRows - gap,
+  )
+  const pitch = cell + gap
+  const blockWidth = rowHead + maxCols * pitch - gap
+  const blockHeight = header + maxRows * pitch - gap
+  const startX = x + (w - blockWidth * across - gutter * (across - 1)) / 2
+  const startY = y + (h - blockHeight * stacked - gutter * (stacked - 1)) / 2
+  const valueSize = Math.min(vert ? 51 : 29, cell * 0.49)
+  const axisSize = Math.min(vert ? 26 : 18, cell * 0.39)
+  const radius = Math.min(vert ? 13 : 8, cell * 0.21)
   grid.panels.forEach((p, k) => {
-    const left = x + (k % side) * (panelWidth + gutter)
-    const blockHeight = header + maxRows * (cellHeight + gap) - gap
-    const top =
-      y +
-      Math.floor(k / side) * (blockHeight + gutter) +
-      Math.max(0, (h - (blockHeight + gutter) * stacked + gutter) / 2)
-    const cx = (i: number) => left + rowHead + i * (cellWidth + gap)
+    const left = startX + (k % across) * (blockWidth + gutter)
+    const top = startY + Math.floor(k / across) * (blockHeight + gutter)
+    const cx = (i: number) => left + rowHead + i * pitch
     const delay = 0.46 + k * 0.12
     d.enter(delay, 12, () => {
       p.columns.forEach((label, i) =>
-        d.text(label, cx(i) + cellWidth / 2, top + header * 0.38, cellWidth, axisSize, muted, 'center'),
+        d.text(label, cx(i) + cell / 2, top + header * 0.38, cell, axisSize, muted, 'center'),
       )
     })
     p.lines.forEach(({ label, cells }, r) => {
-      const cy = top + header + r * (cellHeight + gap)
+      const cy = top + header + r * pitch
       const t = delay + (0.45 * r) / maxRows
-      d.enter(t, 12, () => d.text(label, left, cy + cellHeight / 2, rowHead - gap, axisSize, muted))
+      d.enter(t, 12, () => d.text(label, left, cy + cell / 2, rowHead - gap, axisSize, muted))
       cells.forEach((c, j) => {
         const left = cx(j)
-        const radius = Math.min(vert ? 13 : 8, cellHeight * 0.21, cellWidth * 0.23)
         d.enter(t + (0.32 * j) / maxCols, 18, () => {
           if (!c) {
-            d.rect(left, cy, cellWidth, cellHeight, radius, '#171a29')
+            d.rect(left, cy, cell, cell, radius, '#171a29')
             return
           }
           const tone = band(c.v)
           const fg = !tone || [2, 3, 4].includes(tone[1]) ? ink : '#071528'
           const edge = best === code(c) ? (vert ? 3 : 2) : 0
-          if (edge)
-            d.rect(
-              left - edge,
-              cy - edge,
-              cellWidth + 2 * edge,
-              cellHeight + 2 * edge,
-              radius + edge,
-              ink,
-            )
-          d.rect(left, cy, cellWidth, cellHeight, radius, tone?.[3] ?? '#35384c')
-          d.text(
-            scoreText(c.v),
-            left + cellWidth / 2,
-            cy + cellHeight / 2,
-            cellWidth - 5,
-            valueSize,
-            fg,
-            'center',
-          )
+          if (edge) d.rect(left - edge, cy - edge, cell + 2 * edge, cell + 2 * edge, radius + edge, ink)
+          d.rect(left, cy, cell, cell, radius, tone?.[3] ?? '#35384c')
+          d.text(scoreText(c.v), left + cell / 2, cy + cell / 2, cell - 5, valueSize, fg, 'center')
         })
       })
     })

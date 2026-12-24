@@ -131,11 +131,15 @@ export default function DesignSystem() {
             <Score value={8.6} />
             <div className="sampleHeat">
               {bands.map(([n]) => (
-                <b className="tile" key={n} style={{ color: scale(n).ink, background: scale(n).fill }}>
+                <b
+                  className="ratingTile tile"
+                  key={n}
+                  style={{ color: scale(n).ink, background: scale(n).fill }}
+                >
                   {n || 5.2}
                 </b>
               ))}
-              <b className="tile" data-empty="true" style={{ background: scale().fill }}>
+              <b className="ratingTile tile" data-empty="true" style={{ background: scale().fill }}>
                 —
               </b>
             </div>

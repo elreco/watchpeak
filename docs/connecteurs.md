@@ -10,10 +10,10 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 
 | État sur [Watch Peak](https://www.watchpeak.app) | Sources | Prochaine action |
 | --- | --- | --- |
-| Configurées | TMDB, Trakt, TVmaze, Steam, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
+| Configurées | TMDB, Trakt, TVmaze, Steam, IGDB, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
 | Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). La date est affichée sur la fiche. Le flux GraphQL reste facultatif. |
 | Liens disponibles | AlloCiné | Index local sans clé. [Fichiers locaux ou flux direct](#allociné) pour les notes, désactivées par défaut. |
-| Intégrations en attente d’identifiants | MyAnimeList, IGDB | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
+| En attente d’identifiants | MyAnimeList | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
 
 ## Parcours des notes
@@ -24,12 +24,15 @@ flowchart TD
     cache --> media["TMDB · Trakt · TVmaze"]
     cache --> anime["AniList · Kitsu"]
     cache --> jeux["Steam · RAWG"]
+    cache -->|Identifiant Steam| igdb["IGDB · édition unique"]
+    twitch["Twitch · jeton applicatif"] --> igdb
+    igdb -->|joueurs et presse| valid
     imdb["IMDb · fichiers quotidiens"] -->|contrôle toutes les 5 min puis chaque minute après 22 h| idx[("SQLite privé sur Fly")]
     idx --> valid["Titre, édition, saison, épisode et fraîcheur"]
     media --> valid
     anime --> valid
     jeux --> valid
-    partners["Optionnels · MyAnimeList, IGDB, AlloCiné et IMDb GraphQL"] -.-> valid
+    partners["Optionnels · MyAnimeList, AlloCiné et IMDb GraphQL"] -.-> valid
     valid --> score["Moyenne des notes du public sur 10"]
     valid --> sep["Presse et recommandations Steam à part"]
     votes["Votes des membres"] --> db[("Supabase · agrégats par titre et épisode")]
@@ -138,9 +141,6 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 | Priorité | Obtention | Secret serveur et vérification |
 | --- | --- | --- |
 | MyAnimeList | Ouvrir [API Config](https://myanimelist.net/apiconfig) et récupérer le Client ID d’une application autorisée. Enregistrer une application si nécessaire. Déclarer le site et l’usage prévu. | `MAL_CLIENT_ID` envoyé dans `X-MAL-CLIENT-ID`. Vérifier `mean` et `num_scoring_users` pour [l’animé 16498](https://www.watchpeak.app/titre/anime-16498). Les notes MyAnimeList proviennent exclusivement de son API officielle. |
-| IGDB | Vérifier le [partenariat commercial IGDB](https://api-docs.igdb.com/#account-creation) auprès de partner@igdb.com. Avec la double authentification Twitch, ouvrir la [console développeur](https://dev.twitch.tv/console/apps) et utiliser une application confidentielle. | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` pour renouveler automatiquement le jeton. L’alternative `IGDB_TOKEN` nécessite un renouvellement manuel. Vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/titre/game-1245620). |
-
-Pour Twitch, l’[enregistrement d’une application](https://dev.twitch.tv/docs/authentication/register-app/) nécessite une adresse vérifiée et la double authentification. Le serveur utilise le flux `client_credentials` et garde le jeton en mémoire. Les identifiants Steam ambigus sont écartés. Les notes des joueurs et de la presse IGDB sont distinctes et seule celle des joueurs entre dans le score global.
 
 ## Sources déjà configurées
 
@@ -150,10 +150,22 @@ Pour Twitch, l’[enregistrement d’une application](https://dev.twitch.tv/docs
 | [Trakt](https://developer.trakt.tv/docs/create-an-app) | `TRAKT_CLIENT_ID`. Films, séries et épisodes. L’histogramme nécessite dix effectifs. Les [conditions d’utilisation](https://developer.trakt.tv/docs/api-use-policy) encadrent la redistribution. |
 | [TVmaze](https://www.tvmaze.com/api#licensing) | Séries, épisodes, images et certains animés dont le découpage a été rapproché. Accès public avec attribution CC BY-SA. |
 | [Steam](https://partner.steamgames.com/doc/webapi/IUserReviewsService) | Pourcentage de recommandations positives sur les avis renvoyés, toutes langues. Affiché séparément des moyennes sur 10. |
+| [IGDB](https://api-docs.igdb.com/) | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` sur le serveur. [Configurer Twitch](#igdb-et-twitch) et vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/titre/game-1245620). |
 | [RAWG](https://rawg.io/apidocs) | `RAWG_KEY`. Pour huit jeux, l’identifiant Steam sélectionne une fiche précise. Le serveur vérifie son identifiant textuel et l’effectif avant de convertir la note sur 5. Lien actif vers RAWG. Aucun score d’un autre éditeur n’est importé depuis RAWG. |
 | [AniList](https://anilist.gitbook.io/anilist-apiv2-docs/docs/guide/terms-of-use) | GraphQL public, `idMal` puis `averageScore` sur 100. Vérifier les conditions applicables aux services de suivi et le seuil de revenus de 150 USD par mois. |
 | [Kitsu](https://hummingbird-me.github.io/api-docs/) | API publique, édition vérifiée par correspondance MyAnimeList puis `averageRating` sur 100. Les métadonnées des épisodes peuvent être disponibles sans leurs notes. |
 | Watch Peak | [Supabase et migrations](hosting.md#comptes-et-votes), `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`. La fonction `wp_scores` retourne les agrégats. Une liste vide signifie qu’aucun vote n’est disponible. |
+
+### IGDB et Twitch
+
+1. Activer la double authentification sur un compte Twitch avec une adresse vérifiée. Enregistrer une [application confidentielle](https://dev.twitch.tv/console/apps) et conserver son secret côté serveur. Les visiteurs n’ont pas besoin de compte Twitch.
+2. Configurer les deux variables ci-dessus. Le [connecteur](../server/igdb.ts) utilise le flux [client credentials](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#client-credentials-grant-flow) et partage le jeton en mémoire. Si IGDB refuse un jeton avec le statut 401, il en demande un nouveau et réessaie une fois. Avec `IGDB_TOKEN` à la place du secret, le renouvellement est manuel.
+3. Vérifier la correspondance par identifiant Steam dans `external_games`. Le serveur exige une seule fiche IGDB pour cet identifiant et une note avec au moins un vote. Il divise les valeurs sur 100 par dix. Seule la moyenne des joueurs (`rating`) compte dans le score global. La presse (`aggregated_rating`) est affichée séparément.
+4. Le serveur partage la collecte du jeu pendant 45 secondes. Il applique les [limites IGDB](https://api-docs.igdb.com/#rate-limits) par processus, quatre départs par seconde et huit requêtes simultanées au maximum. Mutualiser ce quota avant de multiplier les machines utilisant les mêmes identifiants. Le connecteur ne crée aucune table Supabase.
+
+Les crédits apparaissent dans le pied de page, sur les fiches et dans la méthode. Pour un produit monétisé, vérifier le [partenariat IGDB](https://api-docs.igdb.com/#partnership) auprès de partner@igdb.com. Les endpoints REST et MCP de Watch Peak ne redistribuent pas les notes IGDB.
+
+### RAWG
 
 Le [compteur RAWG](../server/rawg-budget.ts) réserve une tentative avant chaque requête, erreurs comprises, avec un plafond de 600 par journée UTC. Seuls le jour et le nombre d’appels sont conservés dans `~/.cache/watchpeak/rawg-budget.sqlite`. En cas de quota épuisé ou de stockage indisponible, le serveur omet RAWG. Ce compteur est local à une machine. Un remplacement du disque peut le réinitialiser. Plusieurs instances ou d’autres clients de la même clé doivent partager un budget. Le tableau de bord de l’éditeur fait foi.
 
@@ -184,6 +196,7 @@ Pour comparer les connecteurs d’une installation, lancer le bilan depuis le d�
 
 ```sh
 npm run connectors -- https://www.watchpeak.app --bilan
+npm run connectors -- https://www.watchpeak.app game-1245620 '--require=IGDB,IGDB presse,Steam'
 npm run connectors -- https://www.watchpeak.app game-1245620 --require=RAWG,Steam
 ```
 

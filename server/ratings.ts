@@ -1,3 +1,4 @@
+import { igdbGame } from './igdb.ts'
 import { allocineFeed } from './partners.ts'
 import { reserveRawg } from './rawg-budget.ts'
 import type { Rating, Episode } from '../shared/model.ts'
@@ -115,80 +116,23 @@ export async function moreScores(id: string, series: boolean) {
 
   return (await Promise.all(jobs.map(optional))).flat()
 }
-// Client credentials stay on the server. Share a token request across concurrent titles.
-let twitchToken: { value: string; expires: number } | undefined
-let renewing: Promise<string> | undefined
-async function gameToken() {
-  if (!env.IGDB_CLIENT_SECRET || !env.IGDB_CLIENT_ID) return env.IGDB_TOKEN
-  if (twitchToken && twitchToken.expires > Date.now()) return twitchToken.value
-  return (renewing ??= json(
-    'https://id.twitch.tv/oauth2/token',
-    {
-      method: 'POST',
-      redirect: 'error',
-      body: new URLSearchParams({
-        client_id: env.IGDB_CLIENT_ID,
-        client_secret: env.IGDB_CLIENT_SECRET,
-        grant_type: 'client_credentials',
-      }),
-    },
-    3200,
-  )
-    .then((r) => {
-      if (!r.access_token || !(r.expires_in > 0)) throw Error('IGDB indisponible')
-      twitchToken = {
-        value: String(r.access_token),
-        expires: Date.now() + Math.max(0, r.expires_in - 300) * 1000,
-      }
-      return twitchToken.value
-    })
-    .finally(() => {
-      renewing = undefined
-    }))
-}
 export async function moreGameScores(steam: string) {
   if (!/^[1-9]\d{0,9}$/.test(steam)) return []
   const jobs: Promise<(Rating | undefined)[]>[] = []
 
-  // Use platform IDs to avoid mixing editions or identically named games.
   if (env.IGDB_CLIENT_ID && (env.IGDB_CLIENT_SECRET || env.IGDB_TOKEN)) {
-    const client = env.IGDB_CLIENT_ID
     jobs.push(
-      gameToken()
-        .then((token) =>
-          json('https://api.igdb.com/v4/external_games', {
-            method: 'POST',
-            redirect: 'error',
-            headers: {
-              'Client-ID': client,
-              Authorization: 'Bearer ' + token,
-              'Content-Type': 'text/plain',
-            },
-            body:
-              'fields uid,external_game_source,game.url,game.rating,game.rating_count,game.aggregated_rating,game.aggregated_rating_count; where external_game_source = 1 & uid = "' +
-              steam +
-              '"; limit 2;',
-          }),
-        )
-        .then((d) => {
-          if (
-            !Array.isArray(d) ||
-            d.length !== 1 ||
-            d[0]?.uid !== steam ||
-            d[0].external_game_source !== 1
-          )
-            return []
-          const g = d[0].game
-          if (!/^https:\/\/(?:www\.)?igdb\.com\/games\/[a-z0-9-]+\/?$/.test(g?.url)) return []
-          const score = (name: string, value: number, votes: number) =>
-            Number.isSafeInteger(votes) && votes > 0
-              ? liveRating(d, name, 'IGDB', g.url, value, 100, votes)
-              : undefined
-          return [
-            score('IGDB', g.rating, g.rating_count),
-            score('IGDB presse', g.aggregated_rating, g.aggregated_rating_count),
-          ]
-        }),
+      igdbGame(steam).then((g) => {
+        if (!g) return []
+        const score = (name: string, value?: number, votes?: number) =>
+          votes && Number.isSafeInteger(votes) && votes > 0 && Number.isFinite(value)
+            ? liveRating(g, name, 'IGDB', g.url, value, 100, votes)
+            : undefined
+        return [
+          score('IGDB', g.rating, g.rating_count),
+          score('IGDB presse', g.aggregated_rating, g.aggregated_rating_count),
+        ]
+      }),
     )
   }
   const map: Record<string, string> = {

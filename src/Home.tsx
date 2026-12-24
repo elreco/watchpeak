@@ -296,7 +296,7 @@ function Tile({ item, ...library }: Library & { item: Title }) {
       <a href={local(titlePath(item))}>
         <Artwork src={item.poster} />
         {score !== null && (
-          <span className="tileScore" style={{ color: scale(score).label }}>
+          <span className="ratingTile tileScore" style={{ color: scale(score).label }}>
             {scoreText(score)}
             <span className="sr-only"> {tr('sur 10')}</span>
           </span>
@@ -337,7 +337,9 @@ function Peaks({ items, editorial }: { items: Title[]; editorial: Editorial }) {
                 href={local(titlePath(t) + '?season=' + season + '&source=TVmaze')}
               >
                 <Artwork src={image} />
-                <strong style={{ color: scale(score).label }}>{scoreText(score)}</strong>
+                <strong className="ratingTile" style={{ color: scale(score).label }}>
+                  {scoreText(score)}
+                </strong>
                 <span>
                   {shortTitle(t)} · S{season} E{episode}
                 </span>

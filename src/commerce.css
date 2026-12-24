@@ -98,9 +98,7 @@
 .pollGrid button {
   border-radius: var(--r-sm);
   background: var(--unrated);
-  display: grid;
   gap: 5px;
-  padding: 12px 0;
 }
 .pollGrid button[aria-pressed='true'] {
   outline: 2px solid var(--primary);
@@ -108,15 +106,10 @@
 }
 .commerce .numbers {
   max-width: 520px;
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
 }
 @media (max-width: 850px) {
   .commerce.wrap {
     padding-block: var(--s6);
-  }
-  .commerce .numbers {
-    grid-template-columns: repeat(5, 1fr);
   }
 }
 .pricingPage.wrap {

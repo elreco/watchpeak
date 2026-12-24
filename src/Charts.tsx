@@ -121,7 +121,7 @@ function Grid({
     const tone = scale(p?.v)
     return p ? (
       <button
-        className="tile"
+        className="ratingTile tile"
         key={i}
         style={{ background: tone.fill, color: tone.ink }}
         data-empty={p.v == null}
@@ -135,7 +135,7 @@ function Grid({
         {scoreText(p.v)}
       </button>
     ) : (
-      <span className="blank" key={i} />
+      <span className="ratingTile blank" key={i} />
     )
   }
   if (compact) {
@@ -171,10 +171,7 @@ function Grid({
     return (
       <>
         <div className="scroll">
-          <div
-            className="heat transposed"
-            style={{ '--n': groups.length, minWidth: groups.length * 43 + 38 } as CSSProperties}
-          >
+          <div className="heat transposed" style={{ '--n': groups.length } as CSSProperties}>
             <span />
             {groups.map(([s]) => (
               <span key={s}>S{s}</span>
@@ -208,15 +205,7 @@ function Grid({
   return (
     <>
       <div className="scroll">
-        <div
-          className="heat"
-          style={
-            {
-              '--n': width,
-              minWidth: 'calc(var(--n) * var(--pitch,41px) + var(--axes,104px))',
-            } as CSSProperties
-          }
-        >
+        <div className="heat" style={{ '--n': width } as CSSProperties}>
           <span />
           {columns.map((i) => (
             <span className="eNum" key={i}>

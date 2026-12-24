@@ -246,15 +246,11 @@
   gap: 5px;
   margin-top: 10px;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 52px));
 }
 .miniHeat span {
-  display: grid;
-  place-items: center;
-  min-height: 35px;
   border-radius: 6px;
   font-weight: 740;
-  font-variant-numeric: tabular-nums;
 }
 .devBlank {
   display: grid;
@@ -407,7 +403,7 @@
     padding: 12px;
   }
   .miniHeat {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 52px));
   }
   .devFoot {
     gap: 16px;

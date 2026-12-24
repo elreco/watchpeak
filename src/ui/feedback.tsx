@@ -162,7 +162,7 @@ export function TitleLoading({ series = true }: { series?: boolean }) {
         </div>
         <div className={series ? 'ghostHeat' : 'ghostStats'}>
           {Array.from({ length: series ? 80 : 3 }, (_, i) => (
-            <i className="skeleton" key={i} />
+            <i className={series ? 'skeleton ratingTile' : 'skeleton'} key={i} />
           ))}
         </div>
       </div>
