@@ -87,7 +87,11 @@ export function listSession(
   let order = 0
   const current = () => merged(remote, [...edits.values()])
   function emit(phase: ListState['phase']) {
-    if (active) publish({ items: current(), phase })
+    if (!active) return
+    const items = current()
+    // A confirmed empty list stays empty even while the last removal is sent.
+    const unread = phase === 'syncing' && known === null && !items.length
+    publish({ items, phase: unread ? 'loading' : phase })
   }
   function put(edit: Edit) {
     const token =

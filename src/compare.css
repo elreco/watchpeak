@@ -97,8 +97,7 @@
   gap: 20px;
   grid-template-columns: minmax(0, 1fr);
 }
-.comparePanels > *,
-.compareWait {
+.comparePanels > * {
   background: var(--surface);
   padding: clamp(16px, 2.5vw, 28px);
   border: 1px solid var(--stroke);
@@ -134,11 +133,7 @@
   border-top: 1px solid var(--stroke);
   padding-top: 12px;
 }
-.compareWait {
-  min-height: 140px;
-  display: grid;
-  place-items: center;
-}
+
 @media (max-width: 740px) {
   .comparePage {
     padding-top: 24px;
@@ -188,4 +183,24 @@
   .duelHead .actions {
     gap: 7px;
   }
+}
+
+.duelGhost > span {
+  height: 8px;
+}
+.duelGhost > span:nth-child(2) {
+  height: 15px;
+  margin-inline: 20%;
+}
+.compareSkeleton {
+  width: min(220px, 30vw);
+  display: grid;
+  gap: var(--s3);
+}
+.compareSkeleton span {
+  height: 32px;
+}
+.compareSkeleton span:last-child {
+  width: 52%;
+  height: 36px;
 }

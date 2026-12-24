@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useLocale } from './Locale.tsx'
 import { Button, Choice, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
-import { home, validId } from '../shared/model.ts'
+import { home, validId, scoreText } from '../shared/model.ts'
 import { picks } from '../shared/picks.ts'
 import { scale } from './ui/scale.ts'
 import {
@@ -218,7 +218,7 @@ export function Developers({ origin }: { origin: string }) {
           : !validId.test(id)
   const analysis = name === 'analyze_ratings' && scores ? sequenceStats(scores) : undefined
   const preview = !key ? analysis : undefined
-  const raw = JSON.stringify(result?.data ?? preview, null, 2)
+  const raw = error ? '' : JSON.stringify(result?.data ?? preview, null, 2)
   const clear = () => {
     active.current?.abort()
     working(false)
@@ -255,7 +255,9 @@ export function Developers({ origin }: { origin: string }) {
   }, [])
   async function run() {
     if (invalid || busy) return
-    clear()
+    // Each input change clears the result. A rerun of the same request can
+    // keep the previous response visible until the replacement arrives.
+    setError('')
     setView('data')
     if (item.paid && !/^wp_[0-9a-f]{64}$/.test(key)) {
       setError(key ? errText[403] : errText[401])
@@ -320,7 +322,7 @@ export function Developers({ origin }: { origin: string }) {
       />
     </div>
   )
-  const rows = result?.data
+  const rows = error ? undefined : result?.data
   const empty =
     rows &&
     typeof rows === 'object' &&
@@ -330,7 +332,7 @@ export function Developers({ origin }: { origin: string }) {
       Array.isArray(rows.episodes) &&
       !rows.episodes.length) ||
       ('observations' in rows && Array.isArray(rows.observations) && !rows.observations.length))
-  const info = result?.remaining
+  const info = error ? undefined : result?.remaining
   return (
     <main className="wrap devHub">
       <div className="devHero">
@@ -589,7 +591,9 @@ export function Developers({ origin }: { origin: string }) {
                   value={lang}
                   onChange={setLang}
                 />
-              ) : result ? (
+              ) : busy && result ? (
+                <Loader compact label={tr('Chargement…')} />
+              ) : result && !error ? (
                 <small className="okStatus" role="status">
                   {result.code} OK · {result.duration} ms
                 </small>
@@ -611,7 +615,7 @@ export function Developers({ origin }: { origin: string }) {
             </div>
             {view === 'code' ? (
               <Code value={code} />
-            ) : busy ? (
+            ) : busy && !raw ? (
               <div className="devBlank">
                 <Loader label={tr('Chargement…')} />
               </div>
@@ -631,9 +635,10 @@ export function Developers({ origin }: { origin: string }) {
                           key={i}
                           className="ratingTile"
                           title={'E' + (i + 1)}
-                          style={{ background: scale(n).fill, color: scale(n).ink }}
+                          data-empty={n == null}
+                          style={{ backgroundColor: scale(n).fill, color: scale(n).ink }}
                         >
-                          {n === null ? '–' : Number(n.toFixed(1))}
+                          {scoreText(n)}
                         </span>
                       ))}
                     </div>

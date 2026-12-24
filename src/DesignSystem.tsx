@@ -110,6 +110,19 @@ export default function DesignSystem() {
           </p>
         </section>
         <section className="panel">
+          <h2>Typographie</h2>
+          <div className="typeSamples">
+            <small>Peak Display · Titres et affiches · 800</small>
+            <div className="displayTitle">Breaking Bad</div>
+            <small>Peak Display · Sections · 720</small>
+            <h2>Épisodes les mieux notés</h2>
+            <small>Peak Display · Chiffres tabulaires · 750</small>
+            <div className="specimenScores">6.4 &nbsp; 7.8 &nbsp; 8.5 &nbsp; 9.0 &nbsp; 10</div>
+            <small>Figtree · Texte et commandes</small>
+            <p>Compare les notes de chaque épisode sur les différentes plateformes.</p>
+          </div>
+        </section>
+        <section className="panel">
           <h2>Palette</h2>
           <div className="swatches">
             {palette.map(([key, name]) => (
@@ -134,12 +147,13 @@ export default function DesignSystem() {
                 <b
                   className="ratingTile tile"
                   key={n}
-                  style={{ color: scale(n).ink, background: scale(n).fill }}
+                  style={{ color: scale(n).ink, backgroundColor: scale(n).fill }}
                 >
                   {n || 5.2}
                 </b>
               ))}
-              <b className="ratingTile tile" data-empty="true" style={{ background: scale().fill }}>
+              <b className="ratingTile blank" aria-label="Épisode inexistant" />
+              <b className="ratingTile tile" data-empty="true" style={{ backgroundColor: scale().fill }}>
                 —
               </b>
             </div>

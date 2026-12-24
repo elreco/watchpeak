@@ -83,7 +83,6 @@
 }
 .spotArt {
   z-index: -1;
-  animation: arrive 0.4s var(--ease);
 }
 .spotArt .artwork {
   border-radius: 0;
@@ -125,10 +124,7 @@
   text-shadow: 0 2px 12px #08081080;
 }
 .spot h2 {
-  font-weight: 790;
-  font-size: clamp(2.7rem, 4.7vw, 4.5rem);
-  letter-spacing: -0.055em;
-  line-height: 1.04;
+  font-size: clamp(2.5rem, 4.45vw, 4.25rem);
 }
 .spotMeta {
   color: #e5e5ee;
@@ -283,10 +279,6 @@
 .homeLeaders .blockTitle .loader img {
   width: 20px;
   height: 20px;
-}
-.homeLeaders > .loader {
-  margin: auto;
-  min-height: 320px;
 }
 .homeLeaders .textLink {
   border-top: 1px solid var(--stroke);

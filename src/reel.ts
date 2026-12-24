@@ -72,10 +72,13 @@ export function drawReel(
       c.fill(paths.get(d)!)
       c.restore()
     },
-    text(value, x, y, max, size, color = ink, align = 'left', bold = true) {
+    text(value, x, y, max, size, color = ink, align = 'left', bold = true, wide = false) {
       if (!value || max <= 0) return
-      const fs = fitSize(value, max, size)
-      c.font = (bold ? '800 ' : '400 ') + fs + 'px Figtree,system-ui,sans-serif'
+      const fs = fitSize(value, max, size, wide)
+      c.font = bold
+        ? (wide ? '800 ' : '750 ') + fs + 'px "Peak Display", Figtree, sans-serif'
+        : '400 ' + fs + 'px Figtree, sans-serif'
+      c.fontStretch = wide ? 'semi-expanded' : 'normal'
       c.textAlign = align
       c.textBaseline = 'alphabetic'
       c.fillStyle = color

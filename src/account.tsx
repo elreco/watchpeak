@@ -154,6 +154,7 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
     authIssue,
     config,
     origin,
+    authPending: !!config && !ready,
     pending: (!!config && !ready) || votesPending,
     db,
     user,
@@ -185,7 +186,7 @@ type Provider = 'apple' | 'google'
 export function Account({ account, close }: AccountProps) {
   const { tr, local, locale } = useLocale()
 
-  const { user, db, pending, recovery, config, origin, redirectTo } = account
+  const { user, db, authPending: pending, recovery, config, origin, redirectTo } = account
   const [providers, setProviders] = useState<Provider[]>([])
   useEffect(() => {
     if (!config || user || recovery) return

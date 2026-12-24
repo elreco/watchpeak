@@ -55,3 +55,13 @@ test('Logo · formes identiques et animation conditionnée aux préférences', (
 test('Les cartes sociales emploient les mêmes couleurs que la grille', () => {
   for (const [, n, , hex] of bands) assert.ok(css.includes('--scale-' + n + ': ' + hex + ';'))
 })
+
+test('La police des titres et des notes est préchargée depuis le même fichier local', () => {
+  const ui = readFileSync(new URL('../src/ui/ui.css', import.meta.url), 'utf8')
+  const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const font = readFileSync(new URL('../src/ui/peak-display.woff2', import.meta.url))
+  assert.equal(font.toString('ascii', 0, 4), 'wOF2')
+  assert.match(template, /rel="preload" href="\/src\/ui\/peak-display\.woff2" as="font"[^>]*crossorigin/)
+  assert.match(ui, /src: url\(['"]\.\/peak-display\.woff2['"]\)/)
+  assert.ok(css.includes("--font-display: 'Peak Display'"))
+})

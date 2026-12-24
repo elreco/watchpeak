@@ -38,6 +38,9 @@
   gap: var(--s3);
   justify-content: space-between;
 }
+.commerceRow .seasonLoading {
+  min-width: 125px;
+}
 .commercePanel {
   padding: clamp(18px, 2.4vw, 30px);
   border: 1px solid var(--stroke);
@@ -97,8 +100,14 @@
 }
 .pollGrid button {
   border-radius: var(--r-sm);
-  background: var(--unrated);
+  background-color: var(--unrated);
   gap: 5px;
+}
+.pollGrid button small {
+  color: inherit;
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .pollGrid button[aria-pressed='true'] {
   outline: 2px solid var(--primary);

@@ -1,5 +1,13 @@
 import { useLocale } from '../Locale.tsx'
-import { useId, useLayoutEffect, useRef, type ReactNode, type ComponentProps } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type ComponentProps,
+} from 'react'
 import { X, type LucideIcon } from 'lucide-react'
 
 export function RepositoryLink() {
@@ -31,9 +39,21 @@ export function Brand({ home }: { home?: boolean } = {}) {
   )
 }
 
+// Reserve the final footprint immediately. Fast operations never flash a spinner,
+// and completion never waits for a minimum animation duration.
+export function useDelayedFeedback(delay = 180) {
+  const [visible, show] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => show(true), delay)
+    return () => window.clearTimeout(timer)
+  }, [delay])
+  return visible
+}
+
 export function Loader({ label, compact = false }: { label: string; compact?: boolean }) {
+  const visible = useDelayedFeedback()
   return (
-    <span className="loader" role="status">
+    <span className="loader" role="status" data-visible={visible}>
       <img height="24" width="28" src="/brand/animated.svg" alt="" />
       <span className={compact ? 'sr-only' : ''}>{label}</span>
     </span>

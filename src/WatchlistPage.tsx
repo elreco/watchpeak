@@ -97,7 +97,7 @@ export function WatchlistPage({
   if (sort === 'Année de sortie') visible.sort((a, b) => b.year.localeCompare(a.year))
   const issue = phase === 'offline' || phase === 'failed'
   const guest = phase === 'guest' || (!signIn && phase === 'failed')
-  const waiting = phase === 'loading' || (phase === 'syncing' && !items.length)
+  const waiting = phase === 'loading'
   return (
     <main className="wrap page listPage">
       <div className="listHeading">

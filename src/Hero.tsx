@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { aggregate, inAverage, home, scoreText, singular, type Title } from '../shared/model.ts'
 import { visit } from './Catalog.tsx'
-import { Button, IconButton, Loader } from './ui/components.tsx'
+import { Button, IconButton } from './ui/components.tsx'
 import { Artwork } from './ui/feedback.tsx'
 
 const featured = [home, 'series-tt11280740', 'movie-tt0816692', 'game-1245620', 'series-tt0944947']
@@ -70,7 +70,7 @@ export function Hero({
   bookmark: () => void
   rate: () => void
   method: () => void
-  refresh: () => void
+  refresh?: () => void
   share: () => void
 }) {
   const { tr, local, tag, locale } = useLocale()
@@ -163,34 +163,30 @@ export function Hero({
             })}
           </div>
           <div className="fresh">
-            {pending ? (
-              <Loader compact label={tr('Actualisation…')} />
+            {title.cached ? (
+              <small>{tr('En attente des sources')}</small>
             ) : (
-              <>
-                {title.cached ? (
-                  <small>{tr('En attente des sources')}</small>
-                ) : (
-                  <div className="collectionTimes">
-                    <time dateTime={title.fetchedAt} title={new Date(title.fetchedAt).toUTCString()}>
-                      {tr('Consulté à')} {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
-                    </time>
-                    {title.imdbDaily && !title.imdbDaily.personal && (
-                      <time dateTime={title.imdbDaily.runDate} title={tr('Mise à jour quotidienne')}>
-                        IMDb · {title.imdbDaily.runDate}
-                      </time>
-                    )}
-                  </div>
+              <div className="collectionTimes">
+                <time dateTime={title.fetchedAt} title={new Date(title.fetchedAt).toUTCString()}>
+                  {tr('Consulté à')} {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
+                </time>
+                {title.imdbDaily && !title.imdbDaily.personal && (
+                  <time dateTime={title.imdbDaily.runDate} title={tr('Mise à jour quotidienne')}>
+                    IMDb · {title.imdbDaily.runDate}
+                  </time>
                 )}
-                <IconButton
-                  label={tr('Actualiser les notes')}
-                  variant="ghost"
-                  size="sm"
-                  onClick={refresh}
-                >
-                  <RefreshCw />
-                </IconButton>
-              </>
+              </div>
             )}
+            <IconButton
+              label={tr('Actualiser les notes')}
+              variant="ghost"
+              size="sm"
+              disabled={!refresh}
+              busy={pending ? tr('Actualisation…') : undefined}
+              onClick={refresh}
+            >
+              <RefreshCw />
+            </IconButton>
           </div>
         </div>
       </aside>

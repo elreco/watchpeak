@@ -11,7 +11,7 @@ import {
   ChartNoAxesColumn,
   Film,
 } from 'lucide-react'
-import { Loader } from './components.tsx'
+import { Loader, useDelayedFeedback } from './components.tsx'
 
 const symbols = {
   saved: Bookmark,
@@ -75,9 +75,9 @@ export function Artwork({ src, priority = false }: { src?: string; priority?: bo
       </span>
     )
   return (
-    <span className={'artwork' + (done ? '' : ' skeleton')} aria-hidden="true">
+    <span className={'artwork' + (result?.ok ? '' : ' skeleton')} aria-hidden="true">
+      {/* Keep the same img while a higher-resolution source decodes. */}
       <img
-        key={src}
         ref={(node) => {
           if (node?.complete && !done) setResult({ src, ok: node.naturalWidth > 0 })
         }}
@@ -100,6 +100,31 @@ function Bars() {
     </span>
   )
 }
+export function PanelLoading({ label }: { label: string }) {
+  const visible = useDelayedFeedback()
+  return (
+    <div className="panelLoading loadingFrame" data-visible={visible}>
+      <Loader label={label} />
+      <Bars />
+    </div>
+  )
+}
+export function RankingRows({ count, compact = false }: { count: number; compact?: boolean }) {
+  const visible = useDelayedFeedback()
+  const Row = compact ? 'li' : 'div'
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <Row key={i} className="rankGhost loadingFrame" aria-hidden="true" data-visible={visible}>
+          <i className="skeleton" />
+          <span className="artwork skeleton" />
+          <Bars />
+          <i className="skeleton" />
+        </Row>
+      ))}
+    </>
+  )
+}
 export function CollectionLoading({
   rows = false,
   search = false,
@@ -110,9 +135,10 @@ export function CollectionLoading({
   games?: boolean
 }) {
   const { tr } = useLocale()
+  const visible = useDelayedFeedback()
 
   return (
-    <div className="collectionLoading">
+    <div className="collectionLoading loadingFrame" data-visible={visible}>
       <Loader
         label={
           search
@@ -139,9 +165,10 @@ export function CollectionLoading({
 }
 export function TitleLoading({ series = true }: { series?: boolean }) {
   const { tr } = useLocale()
+  const visible = useDelayedFeedback()
 
   return (
-    <div className="wrap titlePage titleLoading">
+    <div className="wrap titlePage titleLoading loadingFrame" data-visible={visible}>
       <div className="skeleton ghostPoster rail" />
       <div className="panel ghostHero">
         <div>

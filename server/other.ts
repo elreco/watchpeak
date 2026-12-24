@@ -134,7 +134,9 @@ export async function anime(id: string): Promise<Title> {
   const a = d?.Media?.idMal === Number(key) ? d.Media : undefined
   const k = mappedAnime(kitsu, key)
   const m = officialMal?.id === Number(key) ? officialMal : undefined
-  if (!a && !m && !k) throw Error('Animé indisponible')
+  const alternateTitle =
+    (typeof m?.title === 'string' && m.title.trim()) || k?.attributes?.canonicalTitle
+  if (!a && !alternateTitle) throw Error('Animé indisponible')
   const count =
     a?.status === 'FINISHED'
       ? a.episodes
@@ -168,7 +170,12 @@ export async function anime(id: string): Promise<Title> {
   }
   const ratings = unique([
     liveRating(d, 'AniList', 'AniList', 'https://anilist.co/anime/' + a?.id, a?.averageScore, 100),
-    m && Number.isSafeInteger(m.num_scoring_users) && m.num_scoring_users > 0
+    m &&
+    Number.isFinite(m.mean) &&
+    m.mean >= 1 &&
+    m.mean <= 10 &&
+    Number.isSafeInteger(m.num_scoring_users) &&
+    m.num_scoring_users > 0
       ? liveRating(
           m,
           'MyAnimeList',
@@ -193,8 +200,11 @@ export async function anime(id: string): Promise<Title> {
     : {
         kind: 'anime',
         id,
-        name: m?.title ?? k.attributes.canonicalTitle,
-        year: String(m?.start_date?.slice(0, 4) ?? k?.attributes.startDate?.slice(0, 4) ?? ''),
+        name: alternateTitle,
+        year: String(
+          (typeof m?.start_date === 'string' ? m.start_date : k?.attributes.startDate)?.slice(0, 4) ??
+            '',
+        ),
         poster: m?.main_picture?.large ?? k?.attributes.posterImage?.medium,
       }
   return {

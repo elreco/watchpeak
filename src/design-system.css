@@ -1,3 +1,16 @@
+.typeSamples {
+  display: grid;
+  gap: var(--s2);
+}
+.typeSamples small:not(:first-child) {
+  margin-top: var(--s3);
+}
+.specimenScores {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--score-weight);
+  font-size: var(--heading);
+}
 .library,
 .library section {
   display: grid;

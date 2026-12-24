@@ -4,7 +4,6 @@ import { LocaleContext, useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import {
   currentTitle,
-  detailRefreshMs,
   maxAgeMs,
   cacheAge,
   needsObservation,
@@ -20,15 +19,15 @@ import { Method, Footer, TitleOverview } from './Reference.tsx'
 import type { PageData } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
 import { SiteHeader } from './SiteHeader.tsx'
-import { type Title, type Episode, keyOf, mergeCommunity, validId, isPress } from '../shared/model.ts'
+import { type Episode, keyOf, mergeCommunity, validId, isPress } from '../shared/model.ts'
 import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
 import { Catalog, Finder, Shelf } from './Catalog.tsx'
 import { Button, Loader, Modal } from './ui/components.tsx'
-import { EmptyState, TitleLoading } from './ui/feedback.tsx'
+import { EmptyState, PanelLoading, TitleLoading } from './ui/feedback.tsx'
 import { Hero } from './Hero.tsx'
-import { useResource } from './useResource.ts'
+import { useTitle } from './useResource.ts'
 
 const Share = lazy(() => import('./Share.tsx').then((m) => ({ default: m.Share })))
 const DesignSystem = lazy(() => import('./DesignSystem.tsx'))
@@ -53,7 +52,7 @@ function NavigationStatus() {
     }
     function begin() {
       reset()
-      start = window.setTimeout(() => setPending(true), 180)
+      start = window.setTimeout(() => setPending(true), 220)
       stop = window.setTimeout(reset, 20000)
     }
     function follow(e: MouseEvent) {
@@ -83,9 +82,7 @@ function NavigationStatus() {
     }
   }, [])
   return pending ? (
-    <div className="navProgress">
-      <Loader label={tr('Chargement…')} />
-    </div>
+    <div className="navProgress" role="progressbar" aria-label={tr('Chargement…')} />
   ) : null
 }
 export function App({ page }: { page: PageData }) {
@@ -107,12 +104,7 @@ function Page({ page }: { page: PageData }) {
     if (path === '/auth/callback') location.replace(returnPath)
   }
   const id = path.startsWith('/titre/') ? path.slice(7) : ''
-  const detail = useResource<Title>(
-    validId.test(id) ? '/ui/title/' + id : '',
-    0,
-    detailRefreshMs,
-    page.title,
-  )
+  const detail = useTitle(validId.test(id) ? id : '', page.title)
   const account = useAccount(page, id, detail.revision, screen === 'user' || screen === 'add')
   const { items: saved, toggle: bookmark, phase } = account.list
   const saveFailed = phase === 'failed'
@@ -157,7 +149,8 @@ function Page({ page }: { page: PageData }) {
     setScreen('rate')
   }
   const search = () => setScreen('search')
-  const fallback = detail.error || title?.cached
+  const resolving = title?.cached && detail.refreshing && !detail.revision
+  const fallback = detail.error || (title?.cached && !resolving)
   const vote = account.votes['0x0']
   const daily = title?.imdbDaily
   const runDate =
@@ -183,6 +176,7 @@ function Page({ page }: { page: PageData }) {
       <SiteHeader
         path={path}
         kind={title?.kind}
+        resolving={account.authPending}
         initial={account.user ? profileInitial(account.user) : undefined}
         search={search}
         account={() => setScreen('user')}
@@ -213,7 +207,12 @@ function Page({ page }: { page: PageData }) {
           signIn={account.config ? () => setScreen('user') : undefined}
         />
       ) : ['/offres', '/espace', '/vote'].includes(path) ? (
-        <Commerce key={path} path={path} account={account} signIn={() => setScreen('user')} />
+        <Commerce
+          key={path + (account.user?.id ?? '')}
+          path={path}
+          account={account}
+          signIn={() => setScreen('user')}
+        />
       ) : path === '/comparer' ? (
         <Compare selection={selection} query={page.query} />
       ) : path === '/methode' ? (
@@ -235,8 +234,8 @@ function Page({ page }: { page: PageData }) {
             title={title}
             now={now}
             selection={selection}
-            pending={detail.pending}
-            refresh={detail.retry}
+            pending={detail.refreshing && detail.manual && !fallback}
+            refresh={detail.refreshing && (resolving || fallback) ? undefined : detail.retry}
             vote={vote}
             saved={isSaved}
             bookmark={() => bookmark(title)}
@@ -286,8 +285,17 @@ function Page({ page }: { page: PageData }) {
             )}
             {fallback && (
               <div className="notice" role="status">
-                {tr('Notes récentes indisponibles. Métadonnées du')}{' '}
-                {new Date(title.fetchedAt).toLocaleDateString(tag, { timeZone: 'UTC' })}.
+                {title.cached ? (
+                  <span>
+                    {tr('Notes récentes indisponibles. Métadonnées du')}{' '}
+                    {new Date(title.fetchedAt).toLocaleDateString(tag, { timeZone: 'UTC' })}.
+                  </span>
+                ) : (
+                  <span>
+                    {tr('Actualisation impossible.')} {tr('Consulté à')}{' '}
+                    {new Date(title.fetchedAt).toISOString().slice(11, 16)} UTC
+                  </span>
+                )}
                 <Button
                   size="sm"
                   busy={detail.pending ? tr('Actualisation…') : undefined}
@@ -301,10 +309,13 @@ function Page({ page }: { page: PageData }) {
             {account.error && (
               <p role="alert">{tr('Les votes communautaires sont temporairement indisponibles.')}</p>
             )}
-            {title.episodes.length > 0 ? (
+            {resolving ? (
+              <div className="panel">
+                <PanelLoading label={tr('Chargement des notes…')} />
+              </div>
+            ) : title.episodes.length > 0 ? (
               <Charts key={title.id} title={title} open={rate} queryString={page.query} />
             ) : (
-              !detail.pending &&
               ['anime', 'series'].includes(title.kind) && (
                 <div className="panel">
                   <EmptyState
@@ -312,9 +323,13 @@ function Page({ page }: { page: PageData }) {
                     kind="film"
                     title={tr('Épisodes indisponibles')}
                     actions={
-                      <Button onClick={detail.retry} size="sm">
+                      <Button
+                        onClick={detail.retry}
+                        disabled={detail.refreshing && detail.manual}
+                        size="sm"
+                      >
                         <RefreshCw />
-                        Actualiser
+                        {tr('Actualiser')}
                       </Button>
                     }
                   >
@@ -323,7 +338,7 @@ function Page({ page }: { page: PageData }) {
                 </div>
               )
             )}
-            <Comparisons title={title} rate={() => rate(null)} />
+            {!resolving && <Comparisons title={title} rate={() => rate(null)} />}
             <TitleOverview title={title} />
             {others.length > 0 && (
               <section className="also">
@@ -335,14 +350,14 @@ function Page({ page }: { page: PageData }) {
         </main>
       ) : path === '/design-system' ? (
         <main className="wrap page">
-          <Suspense fallback={<Loader label={tr('Ouverture de la bibliothèque…')} />}>
+          <Suspense fallback={<PanelLoading label={tr('Ouverture de la bibliothèque…')} />}>
             <DesignSystem />
           </Suspense>
         </main>
       ) : path === '/api' ? (
         <Developers origin={page.origin} />
       ) : id ? (
-        detail.pending ? (
+        detail.loading ? (
           <main>
             <TitleLoading series={!/^(movie|game)-/.test(id)} />
           </main>
@@ -410,7 +425,13 @@ function Page({ page }: { page: PageData }) {
               <Rate title={title} episode={episode} account={account} close={close} />
             ))}
           {screen === 'share' && title && !daily?.personal && (
-            <Suspense fallback={<Loader label={tr('Chargement…')} />}>
+            <Suspense
+              fallback={
+                <div className="shareOpening">
+                  <Loader label={tr('Chargement…')} />
+                </div>
+              }
+            >
               <Share title={title} />
             </Suspense>
           )}

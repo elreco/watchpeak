@@ -32,6 +32,7 @@ export function SharePreview({
 }) {
   const { tr } = useLocale()
   const ref = useRef<HTMLCanvasElement>(null)
+  const [painted, setPainted] = useState<boolean>()
   const [playing, play] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const elapsed = useRef(0)
   const video = format === 'video'
@@ -48,7 +49,14 @@ export function SharePreview({
     let raf = 0,
       timer = 0,
       dead = false
-    const paint = (time: number) => drawReel(ctx, model, time, art, vertical)
+    let first = true
+    const paint = (time: number) => {
+      drawReel(ctx, model, time, art, vertical)
+      if (first) {
+        first = false
+        setPainted(vertical)
+      }
+    }
     async function run() {
       await document.fonts.ready
       if (dead) return
@@ -96,9 +104,10 @@ export function SharePreview({
   return (
     <div className="exportPreview">
       <div className="previewScreen">
-        {!art && <Loader label={tr('Création de la carte…')} />}
+        {painted !== vertical && <Loader label={tr('Création de la carte…')} />}
         <canvas
           ref={ref}
+          style={{ visibility: painted === vertical ? 'visible' : 'hidden' }}
           width={vertical ? 1080 : 1200}
           height={vertical ? 1920 : 630}
           role="img"

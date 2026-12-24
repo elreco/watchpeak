@@ -1,10 +1,30 @@
 import { useEffect, useState } from 'react'
+import { detailRefreshMs } from '../shared/freshness.ts'
+import type { Title } from '../shared/model.ts'
+import { displayTitle } from './loading.ts'
 
 type Result<T> = { url: string; observedAt?: number; data?: T; pending: boolean; error: boolean }
-export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T) {
-  const [attempt, retry] = useState(0)
+type Options<T> = {
+  delay?: number
+  interval?: number
+  initial?: T
+  revalidate?: boolean
+  merge?: (previous: T, incoming: T, now: number) => T
+}
+export function useTitle(id: string, initial?: Title) {
+  return useResource<Title>(id ? '/ui/title/' + id : '', {
+    interval: detailRefreshMs,
+    initial,
+    revalidate: initial?.cached,
+    merge: displayTitle,
+  })
+}
+
+export function useResource<T>(url: string, options: Options<T> = {}) {
+  const { delay = 0, interval = 0, initial, revalidate = false, merge } = options
+  const [{ attempt, manual }, retry] = useState({ attempt: 0, manual: false })
   const [result, setResult] = useState<Result<T> | undefined>(() =>
-    initial ? { data: initial, url, pending: false, error: false } : undefined,
+    initial !== undefined ? { data: initial, url, pending: revalidate, error: false } : undefined,
   )
   useEffect(() => {
     if (!url) {
@@ -15,7 +35,7 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
     const refresh = () => {
       if (interval && !document.hidden && Date.now() - last >= interval) {
         last = Date.now()
-        retry((n) => n + 1)
+        retry(({ attempt }) => ({ attempt: attempt + 1, manual: false }))
       }
     }
     const timerId = interval ? setInterval(refresh, interval) : undefined
@@ -28,33 +48,41 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
       window.removeEventListener('pageshow', refresh)
       window.removeEventListener('online', refresh)
     }
-    if (initial && attempt === 0) return stopRefresh
+    if (initial !== undefined && !revalidate && attempt === 0) return stopRefresh
     const cancel = new AbortController()
-    setResult((last) => ({
-      url,
-      pending: true,
-      error: false,
-      data: last?.url === url ? last.data : undefined,
-      observedAt: last?.url === url ? last.observedAt : undefined,
-    }))
+    // Keep the content and its original observation time during a refresh.
+    // A different URL must never inherit the old title or search results.
+    setResult((last) =>
+      last?.url === url && last.data !== undefined
+        ? { ...last, pending: true }
+        : { url, pending: true, error: false },
+    )
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(url, {
           signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(25000)]),
         })
         if (!response.ok) throw Error()
-        const data = await response.json()
-        if (!cancel.signal.aborted)
-          setResult({
-            url,
-            data,
-            observedAt: Number(response.headers.get('X-Observed-At')) || undefined,
-            pending: false,
-            error: false,
-          })
+        const data: T = await response.json()
+        if (cancel.signal.aborted) return
+        const now = Date.now()
+        const observedAt = Number(response.headers.get('X-Observed-At')) || undefined
+        setResult((last) => ({
+          url,
+          data:
+            merge && last?.url === url && last.data !== undefined ? merge(last.data, data, now) : data,
+          observedAt,
+          pending: false,
+          error: false,
+        }))
       } catch {
         if (!cancel.signal.aborted)
-          setResult((last) => ({ url, data: last?.data, pending: false, error: true }))
+          setResult((last) => ({
+            ...(last?.url === url ? last : undefined),
+            url,
+            pending: false,
+            error: true,
+          }))
       }
     }, delay)
     return () => {
@@ -62,14 +90,18 @@ export function useResource<T>(url: string, delay = 0, interval = 0, initial?: T
       clearTimeout(timer)
       cancel.abort()
     }
-  }, [url, attempt, delay, interval, initial])
+  }, [url, attempt, delay, interval, initial, revalidate, merge])
   const current = result?.url === url ? result : undefined
+  const pending = current?.pending ?? !!url
   return {
     revision: attempt,
+    manual,
     data: current?.data,
     observedAt: current?.observedAt,
-    pending: current?.pending ?? !!url,
+    pending,
+    loading: pending && current?.data === undefined,
+    refreshing: pending && current?.data !== undefined,
     error: !!current?.error,
-    retry: () => retry((n) => n + 1),
+    retry: () => retry(({ attempt }) => ({ attempt: attempt + 1, manual: true })),
   }
 }

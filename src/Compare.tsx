@@ -16,10 +16,11 @@ import { titlePath } from '../shared/pages.ts'
 import { Finder } from './Catalog.tsx'
 import { Source } from './ui/Source.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
-import { Button, Field, Loader, Modal } from './ui/components.tsx'
+import { comparisonSlots } from './loading.ts'
+import { Button, Field, Modal } from './ui/components.tsx'
 import { useClock } from './useClock.ts'
-import { useResource } from './useResource.ts'
-import { currentTitle, refreshMs, detailRefreshMs, maxAgeMs } from '../shared/freshness.ts'
+import { useResource, useTitle } from './useResource.ts'
+import { currentTitle, refreshMs, maxAgeMs } from '../shared/freshness.ts'
 import { analyze, points, code } from '../shared/analytics.ts'
 import './compare.css'
 
@@ -32,11 +33,11 @@ function Bar({ rating }: { rating?: Rating }) {
   )
 }
 
-export function DuelChart({ a, b }: { a: Title; b: Title }) {
+export function DuelChart({ a, b, pending }: { a?: Title; b?: Title; pending?: boolean }) {
   const { tr, local } = useLocale()
-  const rows = sourceRows(a, b)
+  const rows = a && b ? sourceRows(a, b) : []
   return (
-    <div className="duelChart">
+    <div className="duelChart" aria-busy={!!pending}>
       <h3>{tr('Les notes par plateforme')}</h3>
       {rows.map((r) => (
         <div className="duelRow" key={r.key}>
@@ -45,7 +46,20 @@ export function DuelChart({ a, b }: { a: Title; b: Title }) {
           <Bar rating={r.right} />
         </div>
       ))}
-      {!rows.length && <p>{tr('Aucune note pour ce titre')}</p>}
+      {pending && (
+        <span role="status" className="sr-only">
+          {tr('Chargement…')}
+        </span>
+      )}
+      {pending &&
+        Array.from({ length: 4 - rows.length }, (_, i) => (
+          <div className="duelRow duelGhost" aria-hidden="true" key={i}>
+            <span className="skeleton" />
+            <span className="skeleton" />
+            <span className="skeleton" />
+          </div>
+        ))}
+      {!rows.length && !pending && <p>{tr('Aucune note pour ce titre')}</p>}
       <small>
         {tr('Notes sur 10 et pourcentages d’avis positifs. Un tiret indique une valeur indisponible.')}{' '}
         <a href={local('/methode')}>{tr('Voir la méthode')}</a>
@@ -53,17 +67,20 @@ export function DuelChart({ a, b }: { a: Title; b: Title }) {
     </div>
   )
 }
-function useSide(id: string, now: number) {
+function useSide(id: string, now: number, selection: Title[]) {
   const { locale } = useLocale()
-  const result = useResource<Title>('/ui/title/' + id, 0, detailRefreshMs)
-  const votes = useResource<Community[]>(result.data ? '/ui/votes/' + id : '', 0, refreshMs)
-  const data = result.data
-  const fresh = data && currentTitle(localTitle(data, locale), now)
+  const result = useTitle(id)
+  const votes = useResource<Community[]>(result.data ? '/ui/votes/' + id : '', { interval: refreshMs })
+  const seed = selection.find((t) => t.id === id)
+  // The catalogue preview can be newer but lacks episodes. Prefer the
+  // complete detail response as soon as it arrives.
+  const data = result.data ?? seed
+  const fresh = data && localTitle(currentTitle(data, now), locale)
   const title =
     fresh &&
     mergeCommunity(
       fresh,
-      !votes.error && votes.observedAt && now - votes.observedAt < maxAgeMs ? (votes.data ?? []) : [],
+      votes.observedAt && now - votes.observedAt < maxAgeMs ? (votes.data ?? []) : [],
     )
   return { ...result, title }
 }
@@ -126,26 +143,31 @@ function EpisodeDuel({ a, b }: { a: Title; b: Title }) {
   )
 }
 export function Compare({ selection, query }: { selection: Title[]; query: string }) {
-  const { tr, local, locale } = useLocale()
+  const { tr, local } = useLocale()
   const now = useClock()
-  const [[a, b], choose] = useState<readonly [string, string]>(() =>
-    comparisonIds(new URLSearchParams(query)),
+  const [{ slots, reversed }, choose] = useState(() =>
+    comparisonSlots(comparisonIds(new URLSearchParams(query))),
   )
+  const [x, y] = slots
+  const [a, b] = reversed ? [y, x] : [x, y]
   const [side, pick] = useState<0 | 1 | null>(null)
   const [copy, setCopy] = useState<'ready' | 'ok' | 'manual'>('ready')
-  const left = useSide(a, now),
-    right = useSide(b, now)
+  // The requests follow the titles, independently of their position on screen.
+  const first = useSide(x, now, selection)
+  const second = useSide(y, now, selection)
+  const [left, right] = reversed ? [second, first] : [first, second]
   const path = local(duelPath(a, b))
   const change = (x: string, y: string) => {
     if (x === y) return
-    choose([x, y])
+    choose((prev) => comparisonSlots([x, y], prev.slots))
     setCopy('ready')
     pick(null)
     history.pushState(null, '', local(duelPath(x, y)))
   }
   useEffect(() => {
     const back = () => {
-      choose(comparisonIds(new URLSearchParams(location.search)))
+      const pair = comparisonIds(new URLSearchParams(location.search))
+      choose((prev) => comparisonSlots(pair, prev.slots))
       pick(null)
       setCopy('ready')
     }
@@ -196,15 +218,14 @@ export function Compare({ selection, query }: { selection: Title[]; query: strin
         />
       )}
       <div className="comparePair">
-        {sides.map(({ title, pending, error, retry }, i) => {
-          const fallback = selection.find((t) => t.id === (i ? b : a))
-          const item = title ?? (fallback && localTitle(fallback, locale))
+        {sides.map(({ title: item, loading, error, retry }, i) => {
+          const title = item?.cached && loading ? undefined : item
           const score = title ? aggregate(title.ratings) : null
           const positive = title?.ratings.find((r) => r.positive)
           return (
-            <section className="compareTile" key={i}>
+            <section className="compareTile" key={i ? b : a}>
               <div className="duelBackdrop">
-                <Artwork src={item?.background || item?.poster} />
+                {item && <Artwork src={item.background || item.poster} />}
                 <div>
                   {item && (
                     <small>
@@ -226,8 +247,13 @@ export function Compare({ selection, query }: { selection: Title[]; query: strin
                       </small>
                     </div>
                   )}
-                  {!title && pending && <Loader label={tr('Chargement…')} />}
-                  {error && !pending && (
+                  {!title && loading && (
+                    <div className="compareSkeleton" aria-hidden="true">
+                      {!item && <span className="skeleton" />}
+                      <span className="skeleton" />
+                    </div>
+                  )}
+                  {error && !loading && (
                     <Button size="sm" onClick={retry}>
                       <RefreshCw />
                       {tr('Réessayer')}
@@ -243,18 +269,15 @@ export function Compare({ selection, query }: { selection: Title[]; query: strin
           )
         })}
       </div>
-      {left.title && right.title ? (
-        <div className="comparePanels">
-          <DuelChart a={left.title} b={right.title} />
-          <EpisodeDuel a={left.title} b={right.title} />
-        </div>
-      ) : left.error || right.error ? (
+      {(left.error && (!left.title || left.title.cached)) ||
+      (right.error && (!right.title || right.title.cached)) ? (
         <EmptyState kind="offline" title={tr('Fiche indisponible')}>
           {tr('Choisis un autre titre pour comparer.')}
         </EmptyState>
       ) : (
-        <div className="compareWait">
-          <Loader label={tr('Chargement…')} />
+        <div className="comparePanels">
+          <DuelChart a={left.title} b={right.title} pending={left.loading || right.loading} />
+          {left.title && right.title && <EpisodeDuel a={left.title} b={right.title} />}
         </div>
       )}
       {side !== null && (

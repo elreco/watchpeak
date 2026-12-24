@@ -151,7 +151,8 @@ test('IGDB respecte quatre départs par seconde pour huit jeux et ne réessaie p
 
 test('Seule la réponse MyAnimeList correspondant à la bonne édition et avec des votes est retenue', async (t) => {
   let id = 22,
-    count = 3
+    count = 3,
+    mean: unknown = 8.31
   t.mock.method(globalThis, 'fetch', async (address: string, init: RequestInit) => {
     const url = new URL(address)
     const client = new Headers(init.headers).get('X-MAL-Client-ID')
@@ -165,7 +166,7 @@ test('Seule la réponse MyAnimeList correspondant à la bonne édition et avec d
     assert.equal(url.pathname, '/v2/anime/22')
     assert.equal(client, 'demo')
     assert.equal(init.redirect, 'error')
-    return Response.json({ id, mean: 8.31, num_scoring_users: count })
+    return Response.json({ id, mean, num_scoring_users: count })
   })
   const scores = async () => (await anime('anime-22')).ratings.map((r) => [r.source, r.raw, r.count])
   assert.deepEqual(await scores(), [['MyAnimeList', '8.31/10', 3]])
@@ -174,4 +175,20 @@ test('Seule la réponse MyAnimeList correspondant à la bonne édition et avec d
   id = 22
   count = 0
   assert.deepEqual(await scores(), [])
+  count = 1
+  for (mean of [false, true, '8', 0, 10.1, null]) assert.deepEqual(await scores(), [])
+})
+
+test('MyAnimeList peut fournir seul la fiche, sans inventer un titre manquant', async (t) => {
+  let title = 'Série test'
+  t.mock.method(globalThis, 'fetch', async (address: string) => {
+    if (new URL(address).hostname !== 'api.myanimelist.net') return new Response(null, { status: 503 })
+    return Response.json({ id: 22, title, media_type: 'movie', mean: 9.1, num_scoring_users: 110 })
+  })
+  const film = await anime('anime-22')
+  assert.equal(film.name, title)
+  assert.equal(film.ratings[0].source, 'MyAnimeList')
+  assert.equal(film.ratings[0].value, 9.1)
+  title = ' '
+  await assert.rejects(anime('anime-22'), /Animé indisponible/)
 })

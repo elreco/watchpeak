@@ -48,6 +48,13 @@
   --control-sm: 36px;
   --control: 42px;
   --control-lg: 48px;
+  --font-body: Figtree, system-ui, sans-serif;
+  --font-display: 'Peak Display', var(--font-body);
+  --title-width: 115%;
+  --heading-width: 106%;
+  --title-weight: 800;
+  --heading-weight: 720;
+  --score-weight: 750;
   --body: 1rem;
   --label: 0.9375rem;
   --small: 0.875rem;

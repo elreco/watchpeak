@@ -1,3 +1,12 @@
+.loader,
+.loadingFrame {
+  transition: opacity 120ms ease-out;
+}
+.loader[data-visible='false'],
+.loadingFrame[data-visible='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
 .loader {
   display: inline-flex;
   font-size: var(--small);
@@ -78,7 +87,7 @@
   inset: 0;
   transform: translateX(-100%);
   background: linear-gradient(100deg, transparent 10%, #ffffff0d 50%, transparent 90%);
-  animation: glint 1.65s ease-in-out 0.18s infinite;
+  animation: glint 2.2s ease-in-out 0.35s infinite;
 }
 @keyframes glint {
   to {
@@ -209,4 +218,41 @@
   .ghostHeat i:nth-child(n + 41) {
     display: none;
   }
+}
+
+.rankGhost {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 36px auto 1fr 40px;
+  gap: 12px;
+  padding: 12px;
+}
+.rankGhost > i {
+  height: 16px;
+  width: 75%;
+}
+.rankGhost .bars {
+  width: 70%;
+  max-width: 260px;
+  margin-top: 0;
+}
+.homeLeaders .rankGhost {
+  grid-template-columns: 16px auto 1fr 32px;
+  padding: 7px 0;
+}
+
+dialog:has(.shareOpening) {
+  width: min(820px, 96vw);
+  max-height: 95dvh;
+}
+.shareOpening {
+  display: grid;
+  place-items: center;
+  min-height: min(630px, 78dvh);
+}
+
+.panelLoading {
+  padding-block: 12px 24px;
+  max-width: 580px;
+  min-height: 120px;
 }

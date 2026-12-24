@@ -73,7 +73,6 @@ footer a:not(.brand) {
   height: 100%;
   object-fit: cover;
   object-position: center 25%;
-  animation: arrive 0.4s var(--ease);
 }
 @keyframes arrive {
   from {
@@ -484,9 +483,7 @@ footer a:not(.brand) {
   width: 70%;
 }
 .hero h1 {
-  font-size: clamp(2.6rem, 4vw, 3.8rem);
-  letter-spacing: -0.05em;
-  line-height: 1.03;
+  font-size: clamp(2.35rem, 3.8vw, 3.625rem);
   margin: 14px 0 8px;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -699,21 +696,24 @@ footer a:not(.brand) {
 .navProgress {
   position: fixed;
   z-index: 90;
-  top: calc(var(--nav-offset) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 10px 16px;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow);
-  background: var(--raised);
-  display: flex;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+  transform-origin: left center;
   pointer-events: none;
-  white-space: nowrap;
-  animation: arrive 0.16s ease-out;
+  animation: navAdvance 12s cubic-bezier(0.08, 0.76, 0.16, 1) both;
 }
-.navProgress .loader {
-  color: var(--text);
+@keyframes navAdvance {
+  from {
+    transform: scaleX(0.04);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(0.96);
+  }
 }
 .source[data-source] {
   display: inline-flex;

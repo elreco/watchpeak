@@ -36,7 +36,7 @@ import {
 } from '../shared/pages.ts'
 import { useLivePicks } from './Catalog.tsx'
 import { Button, IconButton, Choice, Loader } from './ui/components.tsx'
-import { Artwork, EmptyState } from './ui/feedback.tsx'
+import { Artwork, EmptyState, RankingRows } from './ui/feedback.tsx'
 import { scale } from './ui/scale.ts'
 
 type Library = { saved: Card[]; save: (item: Card) => void }
@@ -140,26 +140,24 @@ function Spotlight({
 }
 
 function Leaders({
-  items,
   kind,
   pick,
   live,
 }: {
-  items: Title[]
   kind: Kind
   pick: (k: Kind) => void
   live: ReturnType<typeof useLivePicks>
 }) {
   const { tr, local } = useLocale()
 
-  const five = ordered(items, kind).slice(0, 5)
+  const five = ordered(live.rankItems, kind).slice(0, 5)
   return (
     <section className="homeLeaders">
       <div className="blockTitle">
         <h2>
           <Trophy /> Top 5
         </h2>
-        {!live.complete && five.length > 0 ? (
+        {!live.complete && five.length < 5 ? (
           <Loader compact label={tr('Actualisation des scores')} />
         ) : null}
         <Choice
@@ -169,8 +167,8 @@ function Leaders({
           onChange={(label) => pick(kinds.find((k) => labels[k] === label)!)}
         />
       </div>
-      {five.length ? (
-        <ol>
+      {five.length || !live.complete ? (
+        <ol aria-busy={!live.complete}>
           {five.map((t, i) => {
             const steam = kind === 'game' ? t.ratings.find((r) => r.source === 'Steam') : undefined
             const score = steam?.value ?? aggregate(t.ratings)
@@ -194,8 +192,9 @@ function Leaders({
               </li>
             )
           })}
+          {!live.complete && <RankingRows compact count={5 - five.length} />}
         </ol>
-      ) : live.complete ? (
+      ) : (
         <EmptyState
           kind="rank"
           compact
@@ -208,8 +207,6 @@ function Leaders({
         >
           {tr('Les sources n’ont renvoyé aucune note.')}
         </EmptyState>
-      ) : (
-        <Loader label={tr('Calcul du classement…')} />
       )}
       <a className="textLink" href={local(categoryPath(kind, true))}>
         {tr('Tout le classement')} <ArrowRight />
@@ -312,11 +309,22 @@ function Tile({ item, ...library }: Library & { item: Title }) {
     </article>
   )
 }
-function Peaks({ items, editorial }: { items: Title[]; editorial: Editorial }) {
+function Peaks({
+  items,
+  editorial,
+  pending,
+}: {
+  items: Title[]
+  editorial: Editorial
+  pending: boolean
+}) {
   const { tr, local } = useLocale()
 
   const list = items.filter((t) => editorial.items[t.id] && t.peak).slice(0, 6)
-  if (!list.length) return null
+  const expected = pending
+    ? Math.min(6, items.filter((t) => t.kind === 'series' && editorial.items[t.id]).length)
+    : 0
+  if (!list.length && !expected) return null
   return (
     <section className="homeBlock">
       <div className="blockTitle">
@@ -325,7 +333,7 @@ function Peaks({ items, editorial }: { items: Title[]; editorial: Editorial }) {
           {tr('Séries')} <ArrowRight />
         </a>
       </div>
-      <div className="peaks">
+      <div className="peaks" aria-busy={pending && list.length < expected}>
         {list.map((t) => {
           const peak = t.peak
           if (!peak) return null
@@ -354,6 +362,9 @@ function Peaks({ items, editorial }: { items: Title[]; editorial: Editorial }) {
             </article>
           )
         })}
+        {Array.from({ length: expected - list.length }, (_, i) => (
+          <article key={i} className="skeleton" aria-hidden="true" />
+        ))}
       </div>
       <small className="credit">
         {tr('Un épisode en tête par série, ex æquo possibles. TVmaze ·')}{' '}
@@ -364,6 +375,7 @@ function Peaks({ items, editorial }: { items: Title[]; editorial: Editorial }) {
 }
 
 function Versus({
+  pending,
   items,
   leftId,
   rightId,
@@ -371,6 +383,7 @@ function Versus({
   setRight,
 }: {
   items: Title[]
+  pending: boolean
   leftId: string
   rightId: string
   setLeft: (id: string) => void
@@ -384,7 +397,7 @@ function Versus({
     return (
       <div className="duelSide">
         <a href={local(titlePath(item))}>
-          <Artwork src={item.background ?? item.poster} />
+          <Artwork key={item.id} src={item.background ?? item.poster} />
           <b>
             {item.name} <ArrowRight />
           </b>
@@ -413,7 +426,7 @@ function Versus({
           {side(left, right, setLeft, true)}
           {side(right, left, setRight, false)}
         </div>
-        <DuelChart a={left} b={right} />
+        <DuelChart a={left} b={right} pending={pending && !!(left.cached || right.cached)} />
       </div>
     </section>
   )
@@ -448,10 +461,17 @@ export function Home({
         {tr('Watch Peak — Notes et classements de séries, films, jeux vidéo et animés')}
       </h1>
       <Spotlight index={index} show={show} items={find(frontIDs)} {...library} />
-      <Leaders items={items} kind={kind} pick={pick} live={live} />
+      <Leaders kind={kind} pick={pick} live={live} />
       <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
-      <Peaks items={items} editorial={editorial} />
-      <Versus leftId={left} rightId={right} setLeft={setLeft} setRight={setRight} items={items} />
+      <Peaks pending={!live.complete} items={items} editorial={editorial} />
+      <Versus
+        pending={live.waitingFor(left) || live.waitingFor(right)}
+        leftId={left}
+        rightId={right}
+        setLeft={setLeft}
+        setRight={setRight}
+        items={items}
+      />
       <PlusPreview />
       <Rail title={tr('Côté jeux vidéo')} all="game" wide>
         {tiles(items.filter((t) => t.kind === 'game'))}

@@ -98,12 +98,12 @@ function useTooltip(data: Point[]) {
 function Grid({
   data,
   open,
-  flipped,
+  orientation,
   compact,
 }: {
   data: Point[]
   open: Open
-  flipped: boolean
+  orientation: string | null
   compact: boolean
 }) {
   const { tr } = useLocale()
@@ -123,9 +123,9 @@ function Grid({
       <button
         className="ratingTile tile"
         key={i}
-        style={{ background: tone.fill, color: tone.ink }}
+        style={{ backgroundColor: tone.fill, color: tone.ink }}
         data-empty={p.v == null}
-        aria-label={code(p) + ' · ' + p.name + ' · ' + scoreText(p.v)}
+        aria-label={code(p) + ' · ' + p.name + ' · ' + (p.v == null ? tr('Sans note') : scoreText(p.v))}
         {...bind(p)}
         onClick={() => {
           hide()
@@ -150,7 +150,7 @@ function Grid({
                   {tr('Moy.')} {scoreText(mean(row!.flatMap((p) => (p.v == null ? [] : [p.v]))))}
                 </small>
               </div>
-              <div className="singleHeat">
+              <div className="singleHeat" style={{ '--episodes': row!.length } as CSSProperties}>
                 {row!.map((p) => (
                   <div key={p.e}>
                     <small>E{p.e}</small>
@@ -166,46 +166,15 @@ function Grid({
       </>
     )
   }
-  if (flipped) {
-    const indexed = groups.map(([, row]) => new Map(row!.map((p) => [p.e, p])))
-    return (
-      <>
-        <div className="scroll">
-          <div className="heat transposed" style={{ '--n': groups.length } as CSSProperties}>
-            <span />
-            {groups.map(([s]) => (
-              <span key={s}>S{s}</span>
-            ))}
-            {columns.map((e) => (
-              <div className="season" key={e}>
-                <strong>E{e}</strong>
-                {indexed.map((m, j) => tile(m.get(e), j))}
-              </div>
-            ))}
-            <div className="season">
-              <strong>{tr('Moy.')}</strong>
-              {groups.map(([s, row]) => {
-                const v = mean(row!.flatMap((p) => (p.v == null ? [] : [p.v])))
-                return (
-                  <b key={s} style={{ color: scale(v).label }}>
-                    {scoreText(v)}
-                  </b>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-        {tooltip}
-        <div className="legendRow">
-          <Legend />
-        </div>
-      </>
-    )
-  }
   return (
     <>
       <div className="scroll">
-        <div className="heat" style={{ '--n': width } as CSSProperties}>
+        <div
+          className={
+            'heat' + (orientation === 'seasons' ? ' transposed' : orientation ? '' : ' autoAxes')
+          }
+          style={{ '--n': width, '--seasons': groups.length } as CSSProperties}
+        >
           <span />
           {columns.map((i) => (
             <span className="eNum" key={i}>
@@ -384,7 +353,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   const bySeason = Object.groupBy(all, (a) => 'Saison ' + a.s)
   const coverage = episodeCoverage(data)
   const stats = analyze(data)
-  const compact = !axes && ((small && stats.seasons.length === 1) || data.some((p) => p.e > 24))
+  const compact = !axes && (stats.seasons.length === 1 || data.some((p) => p.e > 24))
   const top = [...stats.rated]
     .sort((a, b) => (rank === 'Les mieux notés' ? b.v - a.v : a.v - b.v))
     .slice(0, 3)
@@ -493,13 +462,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
                 ? tr('Saisons en colonnes, épisodes en lignes')
                 : tr('Épisodes en colonnes, saisons en lignes')}
           </span>
-          <Grid
-            data={data}
-            key={String(flipped) + String(compact)}
-            flipped={flipped}
-            compact={compact}
-            open={open}
-          />
+          <Grid data={data} orientation={axes} compact={compact} open={open} />
         </>
       ) : view === 'Courbe' ? (
         <Curve data={data} open={open} />

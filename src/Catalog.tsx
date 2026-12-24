@@ -1,7 +1,8 @@
 import { language, localURL, localTitle } from '../shared/locale.ts'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
-import { currentTitle, refreshMs } from '../shared/freshness.ts'
+import { displayTitle, suggestionsFor } from './loading.ts'
+import { refreshMs } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, BookmarkCheck, ChevronRight, RefreshCw, Search, X } from 'lucide-react'
@@ -19,7 +20,7 @@ import { categoryPath, categoryTitle, pageKind, kinds, topics, titlePath } from 
 import { picks } from '../shared/picks.ts'
 import { scale } from './ui/scale.ts'
 import { Choice, Button, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
-import { Artwork, CollectionLoading, EmptyState } from './ui/feedback.tsx'
+import { Artwork, CollectionLoading, EmptyState, RankingRows } from './ui/feedback.tsx'
 import { useResource } from './useResource.ts'
 export function navigate(path: string) {
   window.dispatchEvent(new Event('wp:navigate'))
@@ -71,9 +72,14 @@ export function Finder({
     error,
     pending: loading,
     retry,
-  } = useResource<Card[]>(remote ? '/ui/search?q=' + encodeURIComponent(q) : '', 250)
+  } = useResource<Card[]>(remote ? '/ui/search?q=' + encodeURIComponent(q) : '', { delay: 250 })
   const suggestions = [...selection, ...picks.filter((p) => !selection.some((t) => t.id === p.id))]
-  const all = remote ? (data ?? []) : suggestions
+  const [last, remember] = useState<Card[]>([])
+  useEffect(() => {
+    if (data) remember(data)
+    else if (!q) remember([])
+  }, [data, q])
+  const all = !q ? suggestions : (data ?? suggestionsFor(q, last, suggestions))
   const results = all
     .filter((c) => c.id !== exclude && (!filter || c.kind === filter))
     .slice(0, remote ? 30 : 6)
@@ -115,8 +121,8 @@ export function Finder({
         value={filter}
         onChange={setFilter}
       />
-      <div className="results">
-        {loading || (!q && pending) ? (
+      <div className="results" aria-busy={loading}>
+        {(loading || (!q && pending)) && !results.length ? (
           <CollectionLoading rows search />
         ) : error ? (
           <EmptyState
@@ -132,16 +138,15 @@ export function Finder({
           >
             {tr('Ta recherche est conservée. Relance-la quand la connexion revient.')}
           </EmptyState>
-        ) : q.length === 1 ? (
-          <EmptyState kind="search" compact title={tr('Encore un caractère')}>
-            {tr('La recherche démarre à partir de deux caractères.')}
-          </EmptyState>
-        ) : results.length ? (
+        ) : results.length || q.length === 1 ? (
           <>
-            <small role="status">
-              {remote
-                ? results.length + ' ' + tr(results.length > 1 ? 'résultats' : 'résultat')
-                : tr('Suggestions')}
+            <small className="searchMeta" role="status">
+              {q.length === 1
+                ? tr('La recherche démarre à partir de deux caractères.')
+                : remote && !loading
+                  ? results.length + ' ' + tr(results.length > 1 ? 'résultats' : 'résultat')
+                  : tr('Suggestions')}
+              {loading && <Loader compact label={tr('Recherche en cours…')} />}
             </small>
             {results.map((c) => {
               const contents = (
@@ -221,13 +226,19 @@ export function useLivePicks(
   const { locale } = useLocale()
   const [attempt, restart] = useState(0)
   const [byId, setById] = useState<Map<string, Title>>(new Map())
+  const [ranking, publishRanking] = useState(byId)
+  const [started] = useState(() => Date.now())
   const [finished, finish] = useState('')
+  const [settled, setSettled] = useState(new Set<string>())
   const targets = picks.filter((p) => p.kind === kind)
   const cache = useRef(new Map<string, Title>())
-  const priority = priorityIds.join(',')
+  const priority = [...new Set(priorityIds)].join(',')
   const now = useClock()
-  const cycle = now && !document.hidden ? Math.floor(now / refreshMs) : 0
-  const allItems = initial.map((t) => localTitle(currentTitle(byId.get(t.id) ?? t, now), locale))
+  const cycle = now && !document.hidden ? 1 + Math.floor((now - started) / refreshMs) : 0
+  const allItems = initial.map((t) => localTitle(displayTitle(t, byId.get(t.id), now), locale))
+  const rankItems = initial
+    .filter((t) => t.kind === kind)
+    .map((t) => localTitle(displayTitle(t, ranking.get(t.id), now), locale))
   const subset = initial
     .filter((t) => !t.cached)
     .map((t) => t.id)
@@ -242,14 +253,14 @@ export function useLivePicks(
         .map((t) => t.id),
     )
     for (const [id, t] of cache.current)
-      if (Date.now() - Date.parse(t.fetchedAt) >= refreshMs) cache.current.delete(id)
+      if (Date.now() - Date.parse(t.fetchedAt) < refreshMs && !t.cached) fresh.add(id)
     const missing = picks
-      .filter(
-        (p) =>
-          (p.kind === kind || pinned.includes(p.id)) && !fresh.has(p.id) && !cache.current.has(p.id),
-      )
+      .filter((p) => (p.kind === kind || pinned.includes(p.id)) && !fresh.has(p.id))
       .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)))
-    finish('')
+    // Keep an existing ranking stationary while the batch is in flight.
+    // For a cold page publish one useful first screen, then the final order.
+    let published = initial.filter((t) => t.kind === kind && fresh.has(t.id)).length
+    const firstLoad = !cache.current.size
     async function loadItem(item: Card) {
       try {
         const r = await fetch('/ui/standing/' + item.id, {
@@ -257,9 +268,14 @@ export function useLivePicks(
         })
         if (r.ok) {
           const title: Title = await r.json()
-          if (cancel.signal.aborted) return
-          cache.current.set(item.id, title)
-          setById(new Map(cache.current))
+          if (cancel.signal.aborted || title.id !== item.id) return
+          const prior = cache.current.get(item.id)
+          const next = prior ? displayTitle(prior, title, Date.now()) : title
+          cache.current.set(item.id, next)
+          const snapshot = new Map(cache.current)
+          setById(snapshot)
+          if (firstLoad && item.kind === kind && !next.cached && ++published === 5)
+            publishRanking(snapshot)
         }
       } catch {
         /* Preserve the other titles when one connector is unavailable. */
@@ -274,7 +290,10 @@ export function useLivePicks(
         }
       }),
     ).then(() => {
-      if (!cancel.signal.aborted) finish(kind)
+      if (cancel.signal.aborted) return
+      publishRanking(new Map(cache.current))
+      setSettled((previous) => new Set([...previous, ...pinned]))
+      finish(kind)
     })
     return () => cancel.abort()
   }, [enabled, kind, attempt, priority, subset, cycle])
@@ -282,12 +301,13 @@ export function useLivePicks(
   const loaded = items.filter((t) => !t.cached).length
   return {
     items,
+    rankItems,
+    waitingFor: (id: string) => !settled.has(id) && !!allItems.find((t) => t.id === id)?.cached,
     loaded,
     allItems,
     total: targets.length,
-    complete: finished === kind,
+    complete: finished === kind || (loaded === targets.length && rankItems.every((t) => !t.cached)),
     retry: () => {
-      for (const p of targets) if (cache.current.get(p.id)?.cached) cache.current.delete(p.id)
       finish('')
       restart((n) => n + 1)
     },
@@ -299,7 +319,7 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
   const kind = pageKind(route) ?? 'series'
   const rank = route.startsWith('/classements/')
   const fetched = useLivePicks(kind, true, selection)
-  const list = fetched.items
+  const list = rank ? fetched.rankItems : fetched.items
   const waiting = !fetched.complete
   const partial = fetched.complete && (fetched.loaded < fetched.total || list.some((t) => t.cached))
   const [sort, setSort] = useState(kind === 'game' ? 'Steam' : 'Score global')
@@ -388,10 +408,8 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
             </div>
           )}
           {rank ? (
-            !sorted.length && waiting ? (
-              <Shelf items={list} />
-            ) : sorted.length ? (
-              <div className="ranking panel">
+            sorted.length || waiting ? (
+              <div className="ranking panel" aria-busy={waiting}>
                 {sorted.map((t, i) => (
                   <a key={t.id} href={local(titlePath(t))}>
                     <em>{i + 1}</em>
@@ -417,40 +435,24 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
                     <ChevronRight />
                   </a>
                 ))}
+                {waiting && <RankingRows count={fetched.total - sorted.length} />}
               </div>
             ) : (
-              !waiting && (
-                <EmptyState
-                  kind="rank"
-                  title={tr('Pas encore de classement')}
-                  actions={
-                    <Button onClick={() => navigate(categoryPath(kind))}>
-                      Explorer
-                      <ArrowRight />
-                    </Button>
-                  }
-                >
-                  {tr('Les titres apparaîtront dès qu’une moyenne sera disponible.')}
-                </EmptyState>
-              )
+              <EmptyState
+                kind="rank"
+                title={tr('Pas encore de classement')}
+                actions={
+                  <Button onClick={() => navigate(categoryPath(kind))}>
+                    Explorer
+                    <ArrowRight />
+                  </Button>
+                }
+              >
+                {tr('Les titres apparaîtront dès qu’une moyenne sera disponible.')}
+              </EmptyState>
             )
           ) : (
             <Shelf items={list} />
-          )}
-          {waiting && !rank && (
-            <div className="moreTitles">
-              <Loader
-                label={
-                  tr('Chargement des animés ·') +
-                  ' ' +
-                  fetched.loaded +
-                  ' ' +
-                  tr('sur') +
-                  ' ' +
-                  fetched.total
-                }
-              />
-            </div>
           )}
         </>
       )}

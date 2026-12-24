@@ -27,11 +27,12 @@ type HeaderProps = {
   path: string
   kind?: Kind
   initial?: string
+  resolving: boolean
   search: () => void
   account: () => void
 }
 
-export function SiteHeader({ path, kind, initial, search, account }: HeaderProps) {
+export function SiteHeader({ path, kind, initial, resolving, search, account }: HeaderProps) {
   const { local, tr } = useLocale()
   const start = useRef<HTMLDivElement>(null)
   const compact = useRef<HTMLDivElement>(null)
@@ -145,28 +146,33 @@ export function SiteHeader({ path, kind, initial, search, account }: HeaderProps
           <a className="navLink navPlans" aria-current={current('/offres')} href={local('/offres')}>
             {tr('Tarifs')}
           </a>
-          <button
-            type="button"
-            className={initial ? 'navAccount navAvatar' : 'navAccount'}
-            aria-label={tr(initial ? 'Mon compte' : 'Connexion')}
-            aria-haspopup="dialog"
-            onClick={account}
-            {...(initial && hint('Mon compte'))}
-          >
-            {initial ? (
-              <>
-                {initial}
-                <span className="navTip" aria-hidden="true">
-                  {tr('Mon compte')}
-                </span>
-              </>
-            ) : (
-              <>
-                <UserRound aria-hidden="true" />
-                <span>{tr('Connexion')}</span>
-              </>
-            )}
-          </button>
+          <div className="navIdentity" data-label={tr('Connexion')}>
+            <button
+              type="button"
+              data-resolving={resolving}
+              disabled={resolving}
+              aria-busy={resolving}
+              className={initial ? 'navAccount navAvatar' : 'navAccount'}
+              aria-label={tr(initial ? 'Mon compte' : 'Connexion')}
+              aria-haspopup="dialog"
+              onClick={account}
+              {...(initial && hint('Mon compte'))}
+            >
+              {initial ? (
+                <>
+                  {initial}
+                  <span className="navTip" aria-hidden="true">
+                    {tr('Mon compte')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <UserRound aria-hidden="true" />
+                  <span>{tr('Connexion')}</span>
+                </>
+              )}
+            </button>
+          </div>
           <div className="navCompact" ref={compact}>
             <button
               type="button"

@@ -99,9 +99,15 @@
   min-height: 90%;
   align-content: center;
 }
-.moreTitles {
-  margin-top: var(--s5);
-  text-align: center;
+.results > .searchMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+}
+.searchMeta .loader img {
+  width: 20px;
+  height: 18px;
 }
 form {
   display: grid;

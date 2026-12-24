@@ -33,6 +33,7 @@ export type Canvas = {
     color?: string,
     align?: Align,
     bold?: boolean,
+    wide?: boolean,
   ) => void
   enter: (at: number, dy: number, draw: () => void) => void
 }
@@ -53,12 +54,12 @@ export function textUnits(value: string) {
     0,
   )
 }
-export function fitSize(value: string, max: number, size: number) {
-  return Math.min(size, max / Math.max(1, textUnits(value)))
+export function fitSize(value: string, max: number, size: number, wide = false) {
+  return Math.min(size, max / Math.max(1, textUnits(value) * (wide ? 1.18 : 1)))
 }
 function headline(name: string, max: number, size: number) {
   const words = name.trim().split(/\s+/)
-  if (fitSize(name, max, size) > size * 0.76 || words.length < 2) return [name]
+  if (fitSize(name, max, size, true) > size * 0.76 || words.length < 2) return [name]
   let parts = [name],
     min = Infinity
   for (let i = 1; i < words.length; i++) {
@@ -146,7 +147,7 @@ function drawGrid(
   const startY = y + (h - blockHeight * stacked - gutter * (stacked - 1)) / 2
   const valueSize = Math.min(vert ? 51 : 29, cell * 0.49)
   const axisSize = Math.min(vert ? 26 : 18, cell * 0.39)
-  const radius = Math.min(vert ? 13 : 8, cell * 0.21)
+  const radius = Math.min(vert ? 13 : 8, cell * 0.15)
   grid.panels.forEach((p, k) => {
     const left = startX + (k % across) * (blockWidth + gutter)
     const top = startY + Math.floor(k / across) * (blockHeight + gutter)
@@ -172,6 +173,15 @@ function drawGrid(
           const fg = !tone || [2, 3, 4].includes(tone[1]) ? ink : '#071528'
           const edge = best === code(c) ? (vert ? 3 : 2) : 0
           if (edge) d.rect(left - edge, cy - edge, cell + 2 * edge, cell + 2 * edge, radius + edge, ink)
+          else
+            d.rect(
+              left - 0.8,
+              cy - 0.8,
+              cell + 1.6,
+              cell + 1.6,
+              radius + 0.8,
+              tone ? '#ffffff30' : '#697089',
+            )
           d.rect(left, cy, cell, cell, radius, tone?.[3] ?? '#35384c')
           d.text(scoreText(c.v), left + cell / 2, cy + cell / 2, cell - 5, valueSize, fg, 'center')
         })
@@ -316,14 +326,24 @@ export function paintShare(
   const logoScale = v ? 1.86 : 1.04
   d.enter(0, 12, () => {
     d.path(mark, bx, by - logoScale * 18, logoScale, accent)
-    d.text('Watch Peak', bx + logoScale * 49, by, logoScale * 173, logoScale * 25, ink)
+    d.text(
+      'Watch Peak',
+      bx + logoScale * 49,
+      by,
+      logoScale * 173,
+      logoScale * 25,
+      ink,
+      'left',
+      true,
+      true,
+    )
   })
   const nameWidth = (v ? right : stats ? 661 : 793) - tx
   const titleFont = v ? (stats ? 82 : 92) : stats ? 53 : 64
   const parts = headline(m.title, nameWidth, titleFont)
   const font = Math.min(
     !v && stats && parts.length === 2 ? 42 : titleFont,
-    ...parts.map((p) => fitSize(p, nameWidth, titleFont)),
+    ...parts.map((p) => fitSize(p, nameWidth, titleFont, true)),
   )
   const ty = v ? (stats ? 408 : 572) : stats ? 113 : 137
   d.enter(0.11, 21, () => {
@@ -333,7 +353,17 @@ export function paintShare(
       else d.text(hook.trim(), tx + 220, by, nameWidth - 220, 20, mint)
     }
     parts.forEach((line, i) =>
-      d.text(line, tx, ty + (i - (parts.length - 1) / 2) * font * 1.02, nameWidth, font),
+      d.text(
+        line,
+        tx,
+        ty + (i - (parts.length - 1) / 2) * font * 1.05,
+        nameWidth,
+        font,
+        ink,
+        'left',
+        true,
+        true,
+      ),
     )
     d.text(
       m.caption,

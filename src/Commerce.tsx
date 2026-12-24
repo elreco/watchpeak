@@ -17,7 +17,7 @@ import type { useAccount } from './account.tsx'
 import { CopyText } from './Developers.tsx'
 import { useLocale } from './Locale.tsx'
 import { Button, Field, Loader, Segmented, Choice, RepositoryLink, Modal } from './ui/components.tsx'
-import { EmptyState } from './ui/feedback.tsx'
+import { EmptyState, PanelLoading } from './ui/feedback.tsx'
 import { placement, plans, pollId, type Plan } from '../shared/plans.ts'
 import { picks } from '../shared/picks.ts'
 import { mean, scoreText, type Title } from '../shared/model.ts'
@@ -91,13 +91,19 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
   }, [])
   useEffect(() => {
     if (path === '/vote') return
-    void fetch('/api/billing/status', { signal: AbortSignal.timeout(6000) })
+    const controller = new AbortController()
+    void fetch('/api/billing/status', {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
+    })
       .then((r) => r.json())
       .then((data) =>
         setStatus({ portal: data.portal === true, checkout: data.checkout === true, loaded: true }),
       )
-      .catch(() => setStatus({ portal: false, checkout: false, loaded: true }))
-  }, [])
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus({ portal: false, checkout: false, loaded: true })
+      })
+    return () => controller.abort()
+  }, [path])
   useEffect(() => {
     setConflict(undefined)
     setMember(undefined)
@@ -130,7 +136,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
       active = false
       clearTimeout(timer)
     }
-  }, [db, user, path])
+  }, [db, user?.id, path])
   async function open(key: string, replace?: string) {
     if (!user || !db) return signIn()
     if (busy) return
@@ -189,7 +195,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
       {tr('Se connecter')}
     </Button>
   )
-  const waiting = <Loader label={tr('Chargement du compte…')} />
+  const waiting = <PanelLoading label={tr('Chargement du compte…')} />
   if (path === '/vote')
     return (
       <main className="wrap page commerce">
@@ -399,13 +405,11 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                     {tr('Mon espace')}
                   </a>
                 )
-              ) : !status.loaded ? (
-                <Button busy={tr('Chargement…')}>{tr('Choisir')}</Button>
-              ) : status.checkout ? (
+              ) : !status.loaded || status.checkout ? (
                 <Button
                   variant={tier === focus ? 'primary' : 'secondary'}
-                  disabled={pending || !!busy || (!!user && !member)}
-                  busy={busy === plan.key ? tr('Chargement…') : undefined}
+                  disabled={!status.loaded || pending || !!busy || (!!user && !member)}
+                  busy={!status.loaded || busy === plan.key ? tr('Chargement…') : undefined}
                   onClick={() => select(plan)}
                 >
                   {tr('Choisir')} {names[tier]} <ArrowRight />
@@ -624,7 +628,9 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
     const controller = new AbortController()
     setSeasons(undefined)
     setSeason('')
-    void fetch('/ui/title/' + media, { signal: controller.signal })
+    void fetch('/ui/title/' + media, {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
+    })
       .then((r) => r.json())
       .then((title: Title) => {
         if (controller.signal.aborted) return
@@ -667,7 +673,7 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
             'Les résultats sont visibles avec le lien. Ces votes restent séparés de la note publique.',
           )}
         </p>
-        {!items && !error && <Loader label={tr('Chargement…')} />}
+        {!items && !error && <PanelLoading label={tr('Chargement…')} />}
         {items?.map((p) => (
           <a key={p.id} className="pollLink" href={local('/vote?id=' + p.id)}>
             <b>{p.label}</b>
@@ -697,13 +703,17 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
                 value={media}
                 options={series.map((x) => x.id)}
                 onChange={(v) => {
+                  if (media === v) return
+                  setSeasons(undefined)
                   setSeason('')
                   setMedia(v)
                 }}
                 renderOption={titleName}
               />
               {!seasons ? (
-                <Loader label={tr('Chargement…')} />
+                <Button className="seasonLoading" busy={tr('Chargement…')}>
+                  {tr('Saison')}
+                </Button>
               ) : season ? (
                 <Choice
                   label={tr('Saison')}
@@ -871,7 +881,7 @@ function Personal({ account, member }: { account: Props['account']; member: Memb
       {error ? (
         <p role="alert">{tr(errorText)}</p>
       ) : !rows ? (
-        <Loader label={tr('Chargement…')} />
+        <PanelLoading label={tr('Chargement…')} />
       ) : !rows.length ? (
         <a href={local('/')}>{tr('Explorer')} ↗</a>
       ) : member.plan !== 'free' ? (
@@ -1016,7 +1026,7 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
         {tr('Vérifie le lien de la campagne.')}
       </EmptyState>
     )
-  if (!poll) return <Loader label={tr('Chargement…')} />
+  if (!poll) return <PanelLoading label={tr('Chargement…')} />
   const current = poll
   const mine = poll.scores[ep]?.mine
   async function change(value: number | null) {
@@ -1039,7 +1049,8 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
       setError(true)
     }
   }
-  function exportGrid() {
+  async function exportGrid() {
+    await document.fonts.ready
     const columns = Math.min(12, current.episodes)
     const side = 82
     const pitch = side + 9
@@ -1050,14 +1061,14 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
     c.fillStyle = '#0d0e15'
     c.fillRect(0, 0, 1200, canvas.height)
     c.fillStyle = '#b3a2ff'
-    c.font = 'bold 30px sans-serif'
+    c.font = '750 30px "Peak Display", Figtree, sans-serif'
     c.fillText(
       'Watch Peak   /   ' + titleName(current.title_id) + '   ·   S' + current.season,
       55,
       66,
       1080,
     )
-    c.font = 'bold 48px sans-serif'
+    c.font = '800 48px "Peak Display", Figtree, sans-serif'
     c.fillStyle = 'white'
     c.fillText(current.label, 55, 145, 1080)
     c.textAlign = 'center'
@@ -1069,17 +1080,21 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
       const scale = band(score)
       c.fillStyle = scale?.[3] ?? '#282d38'
       c.beginPath()
-      c.roundRect(x, y, side, side, 10)
+      c.roundRect(x, y, side, side, 12)
       c.fill()
+      c.strokeStyle = scale ? '#ffffff33' : '#919ab580'
+      c.lineWidth = 2
+      c.setLineDash(scale ? [] : [5, 5])
+      c.stroke()
       c.fillStyle = scale && (scale[1] >= 5 || scale[1] === 1) ? '#071620' : '#fff'
-      c.font = '17px sans-serif'
+      c.font = '17px Figtree, sans-serif'
       c.fillText('E' + (i + 1), x + side / 2, y + 28)
-      c.font = 'bold 26px sans-serif'
+      c.font = '750 26px "Peak Display", Figtree, sans-serif'
       c.fillText(scoreText(score), x + side / 2, y + 59)
     }
     c.textAlign = 'left'
     c.fillStyle = '#b6bdcc'
-    c.font = '24px sans-serif'
+    c.font = '24px Figtree, sans-serif'
     c.fillText(
       current.voters + ' ' + tr('participants') + '   ·   ' + location.host,
       55,
@@ -1134,9 +1149,10 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
               <button
                 key={i}
                 className="ratingTile"
+                data-empty={!b}
                 style={{
-                  background: b?.[3],
-                  color: b && (b[1] >= 5 || b[1] === 1) ? 'var(--on-light)' : 'var(--on-dark)',
+                  backgroundColor: b?.[3],
+                  color: !b ? undefined : b[1] >= 5 || b[1] === 1 ? 'var(--on-light)' : 'var(--on-dark)',
                 }}
                 aria-pressed={ep === i + 1}
                 onClick={() => setEp(i + 1)}

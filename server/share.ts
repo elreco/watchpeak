@@ -20,8 +20,8 @@ for (const [name, file] of [
   if (existsSync(resource))
     icons[name] = 'data:image/png;base64,' + readFileSync(resource).toString('base64')
 }
-const fonts = ['Regular', 'ExtraBold'].map((weight) =>
-  fileURLToPath(new URL('./Figtree-' + weight + '.ttf', import.meta.url)),
+const fonts = ['Figtree-Regular', 'Figtree-ExtraBold', 'PeakDisplay', 'PeakWide'].map((name) =>
+  fileURLToPath(new URL('./' + name + '.ttf', import.meta.url)),
 )
 const xml = (s: string) =>
   s
@@ -38,6 +38,7 @@ function label(
   color = white,
   bold = true,
   anchor = 'start',
+  wide = false,
 ) {
   return (
     '<text x="' +
@@ -46,10 +47,12 @@ function label(
     y +
     '" text-anchor="' +
     anchor +
-    '" font-family="Figtree" font-size="' +
+    '" font-family="' +
+    (wide ? 'Peak Wide' : bold ? 'Peak Display' : 'Figtree') +
+    '" font-size="' +
     size +
     '" font-weight="' +
-    (bold ? 800 : 400) +
+    (wide ? 800 : bold ? 750 : 400) +
     '" fill="' +
     color +
     '">' +
@@ -112,8 +115,8 @@ export function shareSVG(title: Title, params: URLSearchParams, art: Art = {}) {
       )
       body.push(rect(x, y, w, h, 0, 'url(#' + id + ')'))
     },
-    text(value, x, y, max, size, color = white, align = 'left', bold = true) {
-      const fs = fitSize(value, max, size)
+    text(value, x, y, max, size, color = white, align = 'left', bold = true, wide = false) {
+      const fs = fitSize(value, max, size, wide)
       if (fs > 0 && value)
         body.push(
           label(
@@ -124,6 +127,7 @@ export function shareSVG(title: Title, params: URLSearchParams, art: Art = {}) {
             color,
             bold,
             align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start',
+            wide,
           ),
         )
     },
@@ -165,9 +169,13 @@ export function siteCard(locale: Locale = 'fr') {
   ]
   art.push(
     '<g transform="translate(78 82) scale(2.2)" fill="#b3a2ff"><path d="M1 30 13 9l4.8 8.4L10.6 30Z"/><path d="M14 30 27.5 6 41 30h-9.6l-3.9-7.3-3.9 7.3Z"/></g>',
-    label(187, 143, 'Watch Peak', 59),
+    label(187, 143, 'Watch Peak', 59, white, true, 'start', true),
   )
-  art.push(label(80, 276, first, 74), label(80, 372, second, Math.min(76, 1390 / second.length)))
+  const size = Math.min(fitSize(first, 960, 68, true), fitSize(second, 818, 68, true))
+  art.push(
+    label(80, 252, first, size, white, true, 'start', true),
+    label(80, 333, second, size, white, true, 'start', true),
+  )
   const heights = [1, 1, 1, 2, 2, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1, 1, 2, 3, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5]
   heights.forEach((v, i) => {
     for (let j = 0; j < v; j++)
