@@ -1,4 +1,5 @@
-import type { TrendingItem } from '../shared/pages.ts'
+import { maxProviderAgeMs, refreshMs } from '../shared/freshness.ts'
+import type { Trending, TrendingItem } from '../shared/pages.ts'
 import { cacheTime, cached, liveJson, optional } from './network.ts'
 import { traktHeaders } from './screen.ts'
 
@@ -34,29 +35,34 @@ export function parseTrending(payload: unknown, kind: 'movie' | 'series'): Trend
   }
   return out
 }
-export function trending() {
-  if (!process.env.TRAKT_CLIENT_ID) return Promise.resolve(undefined)
-  return cached('trending:now', 120000, async () => {
-    const results = await Promise.all(
-      (['movie', 'series'] as const).map((kind) =>
-        optional(
-          (async () => {
-            const type = kind === 'movie' ? 'movies' : 'shows'
-            const raw = await liveJson(
-              'https://api.trakt.tv/' + type + '/trending?limit=12&extended=images',
-              { headers: traktHeaders(), redirect: 'error' },
-              3400,
-            )
-            const at = cacheTime(raw) ?? Date.now()
-            return { at, items: Date.now() - at < 300000 ? parseTrending(raw, kind) : [] }
-          })(),
-        ),
-      ),
-    )
-    const fresh = results.filter((r) => r?.items.length)
-    const sorted = fresh.flatMap((r) => r!.items).sort((a, b) => b.watchers - a.watchers)
-    const seen = new Set<string>()
-    const items = sorted.filter((t) => !seen.has(t.id) && seen.add(t.id))
-    return items.length ? { items, at: Math.min(...fresh.map((r) => r!.at)) } : undefined
-  })
+
+const previous = new Map<'series' | 'movie', Trending>()
+
+async function readCategory(kind: 'series' | 'movie') {
+  const type = kind === 'movie' ? 'movies' : 'shows'
+  const raw = await optional(
+    liveJson(
+      'https://api.trakt.tv/' + type + '/trending?limit=12&extended=images',
+      { headers: traktHeaders(), redirect: 'error' },
+      3400,
+    ),
+  )
+  // Trakt serves a shared chart for up to an hour. Polling its endpoint
+  // must never advance the observation time of a cached response.
+  const at = cacheTime(raw) ?? Date.now()
+  const items = parseTrending(raw, kind)
+  if (items.length) previous.set(kind, { at, items })
+  return previous.get(kind)
+}
+
+export async function trending() {
+  if (!process.env.TRAKT_CLIENT_ID) return
+  const results = await cached('trending:now', refreshMs, () =>
+    Promise.all([readCategory('movie'), readCategory('series')]),
+  )
+  const fresh = results.filter((r): r is Trending => !!r && Date.now() - r.at < maxProviderAgeMs)
+  const sorted = fresh.flatMap((r) => r.items).sort((a, b) => b.watchers - a.watchers)
+  const seen = new Set<string>()
+  const items = sorted.filter((t) => !seen.has(t.id) && seen.add(t.id))
+  return items.length ? { items, at: Math.min(...fresh.map((r) => r.at)) } : undefined
 }

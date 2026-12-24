@@ -6,10 +6,33 @@ import { prepare, catalog } from '../scripts/legacy-votes.ts'
 import { restore } from '../scripts/restore-votes.ts'
 import { episodeSourceUrl } from '../shared/providerLinks.ts'
 import { scoreSources, home } from '../shared/model.ts'
-import { parseTrending } from '../server/trending.ts'
+import { parseTrending, trending } from '../server/trending.ts'
 import { scope } from '../shared/share.ts'
 
 const id = (n: number) => '00000000-0000-4000-8000-00000000000' + n
+test('Tendances · preserve the provider timestamp and exclude an expired category', async (t) => {
+  const key = process.env.TRAKT_CLIENT_ID
+  process.env.TRAKT_CLIENT_ID = 'fixture'
+  t.after(() => {
+    if (key === undefined) delete process.env.TRAKT_CLIENT_ID
+    else process.env.TRAKT_CLIENT_ID = key
+  })
+  const fetcher = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const isShow = url.includes('/shows/')
+    return Response.json(
+      [{ watchers: 46, [isShow ? 'show' : 'movie']: { title: 'Example', ids: { imdb: 'tt1234567' } } }],
+      { headers: { age: isShow ? '1017' : '3700' } },
+    )
+  })
+  const chart = await trending()
+  assert.deepEqual(
+    chart?.items.map((i) => i.id),
+    ['series-tt1234567'],
+  )
+  assert.ok(chart && Date.now() - chart.at >= 1017000)
+  assert.equal((await trending())?.at, chart?.at)
+  assert.equal(fetcher.mock.calls.length, 2)
+})
 const src = {
   user_id: id(1),
   media_type: 'tv',

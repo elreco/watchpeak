@@ -1,6 +1,7 @@
 import { PlusPreview } from './PlusPreview.tsx'
 import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
+import { maxProviderAgeMs, refreshMs } from '../shared/freshness.ts'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -318,11 +319,11 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       if (!controller.signal.aborted)
         setFeed((old) => {
           const data = next ?? old
-          return data && data.at > Date.now() - 300000 ? data : undefined
+          return data && data.at > Date.now() - maxProviderAgeMs ? data : undefined
         })
     }
-    if (!initial || Date.now() - initial.at > 120000) void update()
-    const id = setInterval(update, 120000)
+    if (!initial || Date.now() - initial.at > refreshMs) void update()
+    const id = setInterval(update, refreshMs)
     document.addEventListener('visibilitychange', update)
     return () => {
       clearInterval(id)
@@ -367,7 +368,8 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
             <b>{item.name}</b>
             <small>
               <Eye aria-hidden="true" />
-              {item.watchers.toLocaleString(tag)} {tr('en train de regarder')}
+              {item.watchers.toLocaleString(tag)}{' '}
+              {tr(item.watchers === 1 ? 'spectateur' : 'spectateurs')}
             </small>
           </a>
           <Mark small item={item} {...library} />

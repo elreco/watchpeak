@@ -180,8 +180,9 @@ export function Hero({
                 {title.imdbDaily && !title.imdbDaily.personal && (
                   <time dateTime={title.imdbDaily.runDate} title={tr('Mise à jour quotidienne')}>
                     IMDb · {title.imdbDaily.runDate}
-                    {now - title.imdbDaily.publishedAt >= maxDailyAgeMs &&
-                      ' · ' + tr('Mise à jour en attente')}
+                    {(now || title.imdbDaily.confirmedAt || Date.parse(title.fetchedAt)) -
+                      title.imdbDaily.publishedAt >=
+                      maxDailyAgeMs && ' · ' + tr('Mise à jour en attente')}
                   </time>
                 )}
               </div>
