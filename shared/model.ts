@@ -46,9 +46,10 @@ export interface Title extends Card {
   cached?: boolean
   // A verified season may belong to a larger IMDb series.
   imdbSeriesId?: string
+  traktSlug?: string
   allocineId?: number
   // The personal reader has local lookup links, and never generates share cards.
-  imdbDaily?: { runDate: string; publishedAt: number; personal: boolean }
+  imdbDaily?: { runDate: string; publishedAt: number; personal: boolean; confirmedAt?: number }
   peak?: {
     cacheAt?: number
     url: string
@@ -80,10 +81,17 @@ export const scoreText = (n?: number | null) => {
 export const num = (n: number) => n.toLocaleString('fr-FR')
 export type Community = { season: number; episode: number; score: number; votes: number }
 export type UserVotes = Record<string, number>
+// UI placeholders never enter the numeric model, stats, averages or API.
+export function scoreSources(scores: Episode['scores']) {
+  const rows: [string, number | undefined][] = Object.entries(scores)
+  if (!Object.hasOwn(scores, 'Watch Peak')) rows.push(['Watch Peak', undefined])
+  return rows
+}
 export function mergeCommunity(title: Title, community: Community[]): Title {
   const votes = new Map(community.map((v) => [v.season + 'x' + v.episode, v]))
   const overall = votes.get('0x0')
-  const ratings = [...title.ratings]
+  // Catalogue previews may already have the community average.
+  const ratings = title.ratings.filter((r) => r.source !== 'Watch Peak')
   if (overall)
     ratings.push({
       source: 'Watch Peak',
@@ -98,7 +106,11 @@ export function mergeCommunity(title: Title, community: Community[]): Title {
     ratings,
     episodes: title.episodes.map((e) => {
       const vote = votes.get(keyOf(e))
-      return vote ? { ...e, scores: { ...e.scores, 'Watch Peak': vote.score } } : e
+      if (vote) return { ...e, scores: { ...e.scores, 'Watch Peak': vote.score } }
+      if (!Object.hasOwn(e.scores, 'Watch Peak')) return e
+      const scores = { ...e.scores }
+      delete scores['Watch Peak']
+      return { ...e, scores }
     }),
   }
 }

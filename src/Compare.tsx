@@ -36,6 +36,8 @@ function Bar({ rating }: { rating?: Rating }) {
 export function DuelChart({ a, b, pending }: { a?: Title; b?: Title; pending?: boolean }) {
   const { tr, local } = useLocale()
   const rows = a && b ? sourceRows(a, b) : []
+  if (a && b && !rows.some((r) => r.name === 'Watch Peak'))
+    rows.push({ name: 'Watch Peak', key: 'Watch Peak/10', left: undefined, right: undefined })
   return (
     <div className="duelChart" aria-busy={!!pending}>
       <h3>{tr('Les notes par plateforme')}</h3>
@@ -59,7 +61,7 @@ export function DuelChart({ a, b, pending }: { a?: Title; b?: Title; pending?: b
             <span className="skeleton" />
           </div>
         ))}
-      {!rows.length && !pending && <p>{tr('Aucune note pour ce titre')}</p>}
+      {!rows.some((r) => r.left || r.right) && !pending && <p>{tr('Aucune note pour ce titre')}</p>}
       <small>
         {tr('Notes sur 10 et pourcentages d’avis positifs. Un tiret indique une valeur indisponible.')}{' '}
         <a href={local('/methode')}>{tr('Voir la méthode')}</a>
@@ -76,12 +78,13 @@ function useSide(id: string, now: number, selection: Title[]) {
   // complete detail response as soon as it arrives.
   const data = result.data ?? seed
   const fresh = data && localTitle(currentTitle(data, now), locale)
-  const title =
-    fresh &&
-    mergeCommunity(
-      fresh,
-      votes.observedAt && now - votes.observedAt < maxAgeMs ? (votes.data ?? []) : [],
-    )
+  const title = !result.data
+    ? fresh
+    : fresh &&
+      mergeCommunity(
+        fresh,
+        votes.observedAt && now - votes.observedAt < maxAgeMs ? (votes.data ?? []) : [],
+      )
   return { ...result, title }
 }
 function EpisodeDuel({ a, b }: { a: Title; b: Title }) {

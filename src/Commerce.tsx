@@ -751,7 +751,8 @@ function RatingReport({ scores }: { scores: number[] }) {
   const { tr, tag } = useLocale()
   const { avg, median, deviation } = measures(scores)
   const counts = Array<number>(10).fill(0)
-  for (const score of scores) counts[score - 1]++
+  // Bucket by nearest whole grade. Statistics and CSV retain every tenth.
+  for (const score of scores) counts[Math.max(1, Math.round(score)) - 1]++
   const largest = Math.max(1, ...counts)
   const number = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 })
   return (

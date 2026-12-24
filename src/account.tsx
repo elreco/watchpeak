@@ -3,7 +3,8 @@ import { useLocale } from './Locale.tsx'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import type { PageData } from '../shared/pages.ts'
 import { loadApple, prepareApple } from './apple.ts'
-import { EpisodeIMDb, Source } from './ui/Source.tsx'
+import { Source } from './ui/Source.tsx'
+import { episodeSourceUrl } from '../shared/providerLinks.ts'
 import { useEffect, useState } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import {
@@ -11,12 +12,24 @@ import {
   type Episode,
   type UserVotes,
   keyOf,
+  scoreSources,
   scoreText,
   type Title,
 } from '../shared/model.ts'
 import { useWatchlist } from './useWatchlist.ts'
 import { ListShortcut } from './WatchlistPage.tsx'
-import { Mail, LockKeyhole, Star, Trash2, LogOut, Pencil } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Download,
+  Mail,
+  LockKeyhole,
+  Star,
+  Trash2,
+  LogOut,
+  Pencil,
+  Minus,
+  Plus,
+} from 'lucide-react'
 
 import { Button, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
@@ -29,6 +42,7 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
   const [votesPending, setVotesPending] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const [votes, setVotes] = useState<UserVotes>({})
+  const [privateVotes, setPrivateVotes] = useState(new Set<string>())
   const [snapshot, setSnapshot] = useState({
     rows: page.community ?? [],
     at: page.communityAt ?? 0,
@@ -102,12 +116,13 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
   const userId = user?.id
   useEffect(() => {
     setVotes({})
+    setPrivateVotes(new Set())
     setVoteError(false)
     setVotesPending(!!db && !!userId && !!id)
     if (!db || !id || !userId) return
     const cancel = new AbortController()
     db.from('wp_votes')
-      .select('season,episode,score')
+      .select('season,episode,score,is_private')
       .eq('title_id', id)
       .eq('user_id', userId)
       .abortSignal(AbortSignal.any([cancel.signal, AbortSignal.timeout(8000)]))
@@ -115,21 +130,27 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
         if (cancel.signal.aborted) return
         setVotesPending(false)
         if (error) setVoteError(true)
-        if (data)
+        if (data) {
           setVotes(Object.fromEntries(data.map((row) => [row.season + 'x' + row.episode, row.score])))
+          setPrivateVotes(
+            new Set(data.filter((row) => row.is_private).map((row) => row.season + 'x' + row.episode)),
+          )
+        }
       })
     return () => cancel.abort()
   }, [id, userId, db])
   async function vote(ep: Episode | null, score: number) {
     if (!db || !user) throw Error('Connexion requise')
     const row = { title_id: id, season: ep?.s ?? 0, episode: ep?.e ?? 0, user_id: user.id }
+    const key = ep ? keyOf(ep) : '0x0'
     const { error } = score
-      ? await db.from('wp_votes').upsert({ ...row, score })
+      ? await db
+          .from('wp_votes')
+          .upsert({ ...row, score, ...(privateVotes.has(key) ? { is_private: true } : {}) })
       : await db.from('wp_votes').delete().match(row)
     if (error) throw error
     setVotes((prev) => {
       const next = { ...prev }
-      const key = ep ? keyOf(ep) : '0x0'
       if (score) next[key] = score
       else delete next[key]
       return next
@@ -159,6 +180,7 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
     db,
     user,
     votes,
+    privateVotes,
     community: snapshot.rows,
     updatedAt: snapshot.at,
     error: voteError || communityError,
@@ -183,6 +205,77 @@ export function profileInitial(user: User) {
 type AccountProps = { account: ReturnType<typeof useAccount>; close: () => void }
 
 type Provider = 'apple' | 'google'
+function ArchiveDownload({ db, owner }: { db: SupabaseClient; owner: string }) {
+  const { tr } = useLocale()
+  const [present, setPresent] = useState(false)
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+  useEffect(() => {
+    const c = new AbortController()
+    void db
+      .from('wp_vote_archive')
+      .select('rating')
+      .eq('user_id', owner)
+      .limit(1)
+      .abortSignal(c.signal)
+      .then(({ data }) => {
+        if (!c.signal.aborted) setPresent(!!data?.length)
+      })
+    return () => c.abort()
+  }, [db, owner])
+  if (!present) return null
+  async function download() {
+    setState('busy')
+    try {
+      const fields =
+        'media_type,tmdb_tv_id,season_number,episode_number,movie_id,rating,updated_at,reason' as const
+      const lines: string[] = [fields]
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await db
+          .from('wp_vote_archive')
+          .select(fields)
+          .eq('user_id', owner)
+          .order('media_type')
+          .order('tmdb_tv_id')
+          .order('season_number')
+          .order('episode_number')
+          .order('movie_id')
+          .range(offset, offset + 499)
+        if (error) throw error
+        for (const row of data)
+          lines.push(
+            [
+              row.media_type,
+              row.tmdb_tv_id,
+              row.season_number,
+              row.episode_number,
+              row.movie_id,
+              row.rating,
+              row.updated_at,
+              row.reason,
+            ].join(','),
+          )
+        if (data.length < 500) break
+      }
+      const a = document.createElement('a')
+      a.download = 'watchpeak-archive.csv'
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }))
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      setState('idle')
+    } catch {
+      setState('failed')
+    }
+  }
+  return (
+    <>
+      <Button variant="ghost" busy={state === 'busy' ? tr('Chargement…') : undefined} onClick={download}>
+        <Download />
+        {tr('Notes archivées')} · CSV
+      </Button>
+      {state === 'failed' && <p role="alert">{tr('Export impossible. Réessaie.')}</p>}
+    </>
+  )
+}
 export function Account({ account, close }: AccountProps) {
   const { tr, local, locale } = useLocale()
 
@@ -423,6 +516,7 @@ export function Account({ account, close }: AccountProps) {
           </form>
         )}
         <ListShortcut list={account.list} />
+        <ArchiveDownload key={user.id} owner={user.id} db={db} />
         <a className="button" href={local('/espace')}>
           {tr('Mon espace')}
         </a>
@@ -612,6 +706,8 @@ function VoteForm({
   const key = episode ? keyOf(episode) : '0x0'
   const current = account.votes[key]
   const [value, setValue] = useState(current || 0)
+  const step = (amount: number) =>
+    setValue((v) => Math.max(1, Math.min(100, Math.round(v * 10) + amount)) / 10)
   const [busy, setBusy] = useState<number>()
   const [error, setError] = useState(false)
   async function submit(v: number) {
@@ -636,25 +732,70 @@ function VoteForm({
           <h2>{episode.name}</h2>
           <div className="episodeDetail">
             <Artwork src={episode.image} />
-            <div>
-              {Object.keys(episode.scores).length ? (
-                Object.entries(episode.scores).map(([source, n]) => (
-                  <p key={source}>
+            <div className="episodeScores">
+              {scoreSources(episode.scores).map(([source, n]) => {
+                const href = episodeSourceUrl(title, episode, source)
+                const row = (
+                  <>
                     <Source name={source} />
-                    <b>{scoreText(n)}/10</b>
-                  </p>
-                ))
-              ) : (
+                    <b>
+                      {scoreText(n)}
+                      {n != null && <small>/10</small>}
+                    </b>
+                    {href && <ArrowUpRight aria-hidden="true" size={14} />}
+                  </>
+                )
+                return href ? (
+                  <a
+                    key={source}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={tr('Voir les notes sur') + ' ' + source}
+                  >
+                    {row}
+                  </a>
+                ) : (
+                  <div key={source}>{row}</div>
+                )
+              })}
+              {!Object.keys(episode.scores).length && (
                 <p>{tr('Aucune note pour cet épisode. Donne la première.')}</p>
               )}
-              <EpisodeIMDb titleId={title.id} episode={episode} />
             </div>
           </div>
         </>
       )}
       {account.user ? (
         <>
-          <h2>{tr('Ta note sur 10')}</h2>
+          <div className="voteHeading">
+            <h2>{tr('Ta note sur 10')}</h2>
+            <div className="voteStepper">
+              <IconButton
+                label={tr('Retirer un dixième')}
+                size="sm"
+                disabled={busy != null || value <= 0.1}
+                onClick={() => step(-1)}
+              >
+                <Minus />
+              </IconButton>
+              <output aria-label={tr('Ta note sur 10')}>{value ? scoreText(value) : '—'}</output>
+              <IconButton
+                label={tr('Ajouter un dixième')}
+                size="sm"
+                disabled={busy != null || value >= 10}
+                onClick={() => step(1)}
+              >
+                <Plus />
+              </IconButton>
+            </div>
+          </div>
+          {account.privateVotes.has(key) && (
+            <small className="privateVote">
+              <LockKeyhole size={14} />
+              {tr('Note privée, exclue de la moyenne publique.')}
+            </small>
+          )}
           <div className="numbers" role="group" aria-label={tr('Ta note sur 10')}>
             {Array.from({ length: 10 }, (_, i) => (
               <button

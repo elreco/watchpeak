@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import type { Title } from '../../shared/model.ts'
-import { databasePath, releaseReady } from './dataset.ts'
+import { databasePath, releaseStatus } from './dataset.ts'
 import { openDataset } from './reader.ts'
 
 const job = fileURLToPath(new URL('../../scripts/imdb-sync.ts', import.meta.url))
@@ -50,9 +50,18 @@ export async function watchDataset(mode: 'personal' | 'display') {
   async function check() {
     let failed = false
     try {
-      if (!current || (await releaseReady(current.info))) await run()
+      const state = current ? await releaseStatus(current.info) : 'ready'
+      if (state === 'ready') await run()
       // Also pick up atomic replacements from a separate local imdb:sync run.
       const next = openDataset(databasePath, mode)
+      if (state === 'current' && next.info.etag === current?.info.etag) next.confirm()
+      if (state === 'ready' && mode === 'display') {
+        try {
+          if ((await releaseStatus(next.info)) === 'current') next.confirm()
+        } catch {
+          /* The unconfirmed file keeps its normal expiry. */
+        }
+      }
       if (next.info.etag !== current?.info.etag)
         console.log(
           'IMDb ·',

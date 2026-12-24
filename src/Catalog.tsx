@@ -328,6 +328,7 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
       ...(kind === 'game' ? ['Steam'] : []),
       'Score global',
       ...list.flatMap((t) => t.ratings.map((r) => r.source)).sort(),
+      'Watch Peak',
     ]),
   ]
   const current = sources.includes(sort) ? sort : sources[0]

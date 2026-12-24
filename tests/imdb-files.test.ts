@@ -9,7 +9,13 @@ import { once } from 'node:events'
 import { syncDataset } from '../server/imdb/dataset.ts'
 import { mountDataset } from '../server/imdb/local.ts'
 import { openDataset } from '../server/imdb/reader.ts'
-import { currentTitle, maxDailyAgeMs, maxAgeMs, scoreDeadline } from '../shared/freshness.ts'
+import {
+  currentTitle,
+  dailyDeadline,
+  maxDailyAgeMs,
+  maxAgeMs,
+  scoreDeadline,
+} from '../shared/freshness.ts'
 import { type Title } from '../shared/model.ts'
 import { shareSVG } from '../server/share.ts'
 import { scope } from '../shared/share.ts'
@@ -196,6 +202,25 @@ test('API personnelle IMDb · ordre des identifiants, inconnus, limites et péri
     (await fetch(base + 'health', { headers: { 'x-forwarded-host': 'example.com' } })).status,
     403,
   )
+})
+
+test('Un fichier en retard reste daté, nécessite une confirmation récente et expire à 48 heures', () => {
+  const hour = 3600000,
+    publishedAt = Date.now() - 29 * hour,
+    confirmedAt = Date.now()
+  const file = { publishedAt, confirmedAt, personal: false, runDate: '2026-01-01' }
+  assert.equal(dailyDeadline(file), confirmedAt + maxAgeMs)
+  assert.equal(dailyDeadline({ ...file, personal: true }), publishedAt + maxDailyAgeMs)
+  assert.equal(dailyDeadline({ ...file, confirmedAt: publishedAt + 50 * hour }), publishedAt + 48 * hour)
+  const title = {
+    ...sample(),
+    imdbDaily: file,
+    ratings: [
+      { source: 'IMDb', via: 'IMDb Datasets', value: 8, cacheAt: publishedAt, url: '', raw: '8/10' },
+    ],
+  }
+  assert.equal(currentTitle(title, confirmedAt + maxAgeMs - 1).ratings.length, 1)
+  assert.equal(currentTitle(title, confirmedAt + maxAgeMs).ratings.length, 0)
 })
 
 test('Les sondes IMDb sont conditionnelles, légères et attendent une publication cohérente', async (t) => {

@@ -85,7 +85,16 @@
 .tile,
 .blank {
   border-radius: var(--r-xs);
-  font-size: var(--label);
+  font-size: 1.15rem;
+}
+.heat .tile {
+  container-type: inline-size;
+  padding: 0;
+}
+.heat .tile > span {
+  font-size: clamp(0.82rem, 45cqi, 1.65rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
 }
 .blank {
   background: #ffffff03;
@@ -265,52 +274,12 @@
   overflow: auto;
   padding-right: 6px;
 }
-.episodeRow {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.epList .episodeRow + .episodeRow {
+.epList .ep + .ep {
   border-top: 1px solid var(--stroke);
 }
 .epList .ep {
   padding: 10px;
   min-width: 0;
-}
-.episodeIMDb {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: none;
-  font-size: var(--caption);
-  font-weight: 600;
-  color: var(--muted);
-  min-height: 40px;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
-  text-decoration: none;
-}
-.episodeIMDb .lucide {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-.episodeDetail .episodeIMDb {
-  width: 100%;
-  margin-top: 6px;
-  padding-inline: 4px;
-  gap: 4px;
-  border-color: var(--stroke);
-}
-.episodeIMDb:hover {
-  color: var(--text);
-  background: var(--raised);
-  border-color: var(--edge);
-}
-.epList .episodeIMDb:focus-visible {
-  outline-offset: -3px;
 }
 .ep,
 .ranking a,
@@ -463,9 +432,6 @@
   .legend i {
     width: 10px;
     height: 10px;
-  }
-  .tile {
-    font-size: var(--small);
   }
   .chart .switch button {
     padding-inline: 10px;
@@ -942,9 +908,6 @@
   .heat:not(.transposed) {
     grid-template-columns: 30px repeat(var(--n), minmax(27px, 64px)) 40px;
     gap: 4px;
-  }
-  .heat:not(.transposed) .tile {
-    font-size: var(--caption);
   }
   .heat:not(.transposed) .avg {
     padding-left: 0;

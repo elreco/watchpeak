@@ -145,7 +145,7 @@ function drawGrid(
   const blockHeight = header + maxRows * pitch - gap
   const startX = x + (w - blockWidth * across - gutter * (across - 1)) / 2
   const startY = y + (h - blockHeight * stacked - gutter * (stacked - 1)) / 2
-  const valueSize = Math.min(vert ? 51 : 29, cell * 0.49)
+  const valueSize = Math.min(vert ? 56 : 33, cell * 0.54)
   const axisSize = Math.min(vert ? 26 : 18, cell * 0.39)
   const radius = Math.min(vert ? 13 : 8, cell * 0.15)
   grid.panels.forEach((p, k) => {

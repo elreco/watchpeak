@@ -222,7 +222,11 @@ test('Le partage d’un titre sans grille respecte la source, les pourcentages e
   const svg = shareSVG(film, new URLSearchParams(rt.query))
   assert.match(svg, /93 %/)
   assert.doesNotMatch(svg, /IMDb|AlloCiné|9\.3<\/text>|>\/10</)
-  assert.deepEqual(shareSelection({ ...film, ratings: [] }, '').options, [allSources])
+  const empty = shareSelection({ ...film, ratings: [] }, '', 'Watch Peak')
+  assert.deepEqual(empty.options, [allSources, 'Watch Peak'])
+  assert.equal(empty.selected, 'Watch Peak')
+  assert.equal(empty.hints.get('Watch Peak'), '—')
+  assert.equal(shareModel(film, empty.query, 'fr').available, false)
 })
 test('Illustrations de partage · seulement les hôtes du catalogue et les images raster bornées', async (t) => {
   for (const path of [

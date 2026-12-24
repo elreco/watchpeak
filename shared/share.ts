@@ -18,6 +18,7 @@ export function scope(query: URLSearchParams, title?: Title) {
   const validSource =
     /^[\p{L}0-9 .-]{1,32}$/u.test(source) &&
     (!title ||
+      source === 'Watch Peak' ||
       title.episodes.some((p) => (!validSeason || p.s === season) && Object.hasOwn(p.scores, source)) ||
       (!validSeason &&
         title.ratings.some((r) => r.source === source) &&

@@ -9,6 +9,7 @@ import { config, community } from './community.ts'
 import { directory, remember, editorial, standing } from './directory.ts'
 import { cacheTime, optional } from './network.ts'
 import { pageHead, serialized } from './seo.ts'
+import { trending } from './trending.ts'
 
 // Stop delaying HTML when a provider is slow. The shared request may finish and populate the cache.
 async function within<T>(request: Promise<T>, limit: number): Promise<T | undefined> {
@@ -66,8 +67,11 @@ async function resolveContent(
   if (path === '/') {
     const cached = directory()
     const lead = cached.find((t) => t.id === frontIDs[0])
-    if (lead?.cached) await within(optional(standing(lead.id)), 650)
-    return { ...base, editorial, selection: directory() }
+    const [popular] = await Promise.all([
+      within(optional(trending()), 650),
+      lead?.cached ? within(optional(standing(lead.id)), 650) : undefined,
+    ])
+    return { ...base, editorial, selection: directory(), trending: popular }
   }
   const kind = pageKind(path)
   if (kind) {

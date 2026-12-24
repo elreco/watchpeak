@@ -8,12 +8,18 @@ export const maxAgeMs = 300000
 export const maxProviderAgeMs = 3600000
 // Allow the next daily release a 3-hour publication window. Never reset this on import.
 export const maxDailyAgeMs = 27 * 3600000
+// Only an unchanged official file, revalidated within five minutes, may bridge
+// one late publication. The original observation and hard cutoff never move.
+export function dailyDeadline(daily: NonNullable<Title['imdbDaily']>) {
+  const normal = daily.publishedAt + maxDailyAgeMs
+  if (daily.personal || !daily.confirmedAt || !Number.isFinite(daily.confirmedAt)) return normal
+  return Math.max(normal, Math.min(daily.publishedAt + 48 * 3600000, daily.confirmedAt + maxAgeMs))
+}
 export function needsObservation(source: string) {
   return source === 'IMDb' || source === 'AlloCiné' || source === 'AlloCiné presse'
 }
 function expiresAt(source: string, time?: number, daily?: Title['imdbDaily']) {
-  if (source === 'IMDb' && daily)
-    return time === daily.publishedAt ? daily.publishedAt + maxDailyAgeMs : 0
+  if (source === 'IMDb' && daily) return time === daily.publishedAt ? dailyDeadline(daily) : 0
   if (needsObservation(source)) return Number.isFinite(time) ? time! + maxAgeMs : 0
   return time === undefined ? Infinity : time + maxProviderAgeMs
 }
@@ -53,8 +59,7 @@ export function currentTitle(t: Title, now: number) {
     return { ...ep, scores, cacheAt, imdbVotes: scores.IMDb ? ep.imdbVotes : undefined }
   })
   if (!changed && ratings.length === t.ratings.length && peak === t.peak) return t
-  const imdbDaily =
-    t.imdbDaily && now < t.imdbDaily.publishedAt + maxDailyAgeMs ? t.imdbDaily : undefined
+  const imdbDaily = t.imdbDaily && now < dailyDeadline(t.imdbDaily) ? t.imdbDaily : undefined
   return { ...t, ratings, peak, episodes, imdbDaily }
 }
 

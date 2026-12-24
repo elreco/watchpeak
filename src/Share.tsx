@@ -137,7 +137,41 @@ export function Share({ title }: { title: Title }) {
     }
   }
   const missingArt = art && ((!art.banner && title.background) || (!art.poster && title.poster))
-  const unavailable = video && !model.available
+  const unavailable = (video || source === 'Watch Peak') && !model.available
+  const picker = options.length > 1 && (
+    <div className="field shareSource">
+      <div className="shareSourceLabel">
+        <span>{tr('Source des notes')}</span>
+        <small role="status">
+          {hints.get(selected)}
+          {hints.has(allSources) && ' ' + tr('ép.')}
+        </small>
+      </div>
+      <Choice
+        label={tr('Source des notes')}
+        value={selected}
+        options={options}
+        disabled={busy}
+        onChange={setChoice}
+        hint={(name) => hints.get(name) ?? ''}
+        renderOption={(name) =>
+          name === allSources ? (
+            <span className="shareAll">
+              <Layers aria-hidden="true" />
+              {tr(name)}
+            </span>
+          ) : (
+            <Source name={name} />
+          )
+        }
+      />
+      {fallback && (
+        <small role="status">
+          {tr('Le filtre demandé est indisponible. Les statistiques utilisent les filtres affichés.')}
+        </small>
+      )}
+    </div>
+  )
   return (
     <section className="shareStudio" data-format={format} data-zoom={expanded}>
       <h2>
@@ -168,7 +202,16 @@ export function Share({ title }: { title: Title }) {
         </small>
       </div>
       {unavailable ? (
-        <p role="status">{tr('La vidéo sera disponible dès qu’une note sera publiée.')}</p>
+        <>
+          {picker}
+          <p role="status">
+            {tr(
+              video
+                ? 'La vidéo sera disponible dès qu’une note sera publiée.'
+                : 'Aucune note pour ce titre',
+            )}
+          </p>
+        </>
       ) : (
         <div className="exportWorkspace">
           <SharePreview
@@ -185,42 +228,7 @@ export function Share({ title }: { title: Title }) {
             fail={fail}
           />
           <div className="exportControls">
-            {options.length > 1 && (
-              <div className="field shareSource">
-                <div className="shareSourceLabel">
-                  <span>{tr('Source des notes')}</span>
-                  <small role="status">
-                    {hints.get(selected)}
-                    {hints.has(allSources) && ' ' + tr('ép.')}
-                  </small>
-                </div>
-                <Choice
-                  label={tr('Source des notes')}
-                  value={selected}
-                  options={options}
-                  disabled={busy}
-                  onChange={setChoice}
-                  hint={(name) => hints.get(name) ?? ''}
-                  renderOption={(name) =>
-                    name === allSources ? (
-                      <span className="shareAll">
-                        <Layers aria-hidden="true" />
-                        {tr(name)}
-                      </span>
-                    ) : (
-                      <Source name={name} />
-                    )
-                  }
-                />
-                {fallback && (
-                  <small role="status">
-                    {tr(
-                      'Le filtre demandé est indisponible. Les statistiques utilisent les filtres affichés.',
-                    )}
-                  </small>
-                )}
-              </div>
-            )}
+            {picker}
             <div className="personalFields">
               <Field
                 label={tr('Accroche')}

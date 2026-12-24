@@ -160,7 +160,7 @@ export function Method() {
       <h2>{tr('À quelle fréquence les notes changent-elles ?')}</h2>
       <p>
         {tr(
-          'Quand la mention « Mise à jour quotidienne » apparaît, la date indique le jour des données IMDb. Les notes sont retirées 27 heures après la publication du fichier si aucune nouvelle version ne le remplace.',
+          'IMDb publie un fichier quotidien. Après 27 h, nous affichons sa date et conservons les notes uniquement si le même fichier a été confirmé dans les cinq dernières minutes. Limite absolue de 48 h.',
         )}
       </p>
       <p>

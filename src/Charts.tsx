@@ -1,5 +1,5 @@
 import { useLocale } from './Locale.tsx'
-import { EpisodeIMDb, Source } from './ui/Source.tsx'
+import { Source } from './ui/Source.tsx'
 import { useRef, useState, useEffect, type SyntheticEvent, type CSSProperties } from 'react'
 import {
   ChartNoAxesCombined,
@@ -13,7 +13,16 @@ import {
   ExternalLink,
   Trophy,
 } from 'lucide-react'
-import { keyOf, scoreText, mean, num, isPress, type Episode, type Title } from '../shared/model.ts'
+import {
+  keyOf,
+  scoreText,
+  scoreSources,
+  mean,
+  num,
+  isPress,
+  type Episode,
+  type Title,
+} from '../shared/model.ts'
 
 import { Button, IconButton, Choice, Segmented, Modal } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
@@ -78,13 +87,8 @@ function useTooltip(data: Point[]) {
         {code(point)} · {point.v == null ? tr('Sans note') : scoreText(point.v) + '/10'}
       </small>
       <b>{point.name}</b>
-      {point.imdbVotes && point.scores.IMDb != null ? (
-        <span>
-          {num(point.imdbVotes)} {tr('votes IMDb')}
-        </span>
-      ) : null}
       <span>
-        {Object.entries(point.scores).map(([k, v]) => (
+        {scoreSources(point.scores).map(([k, v]) => (
           <span key={k}>
             <Source name={k} />
             {scoreText(v)}
@@ -132,7 +136,7 @@ function Grid({
           open(p)
         }}
       >
-        {scoreText(p.v)}
+        <span>{scoreText(p.v)}</span>
       </button>
     ) : (
       <span className="ratingTile blank" key={i} />
@@ -269,32 +273,19 @@ function Curve({ data, open }: { data: Point[]; open: Open }) {
     </>
   )
 }
-function EpisodeList({
-  data,
-  open,
-  top = false,
-  titleId,
-}: {
-  data: Point[]
-  open: Open
-  top?: boolean
-  titleId: string
-}) {
+function EpisodeList({ data, open, top = false }: { data: Point[]; open: Open; top?: boolean }) {
   return (
     <div className={top ? 'leaders' : 'epList'}>
       {data.map((p, i) => (
-        <div className="episodeRow" key={keyOf(p)}>
-          <button className="ep" onClick={() => open(p)}>
-            {top && <em>{i + 1}</em>}
-            <Artwork src={p.image} />
-            <span>
-              <small>{code(p)}</small>
-              <b>{p.name}</b>
-            </span>
-            <strong style={{ color: scale(p.v).label }}>{scoreText(p.v)}</strong>
-          </button>
-          {!top && <EpisodeIMDb titleId={titleId} episode={p} compact />}
-        </div>
+        <button className="ep" key={keyOf(p)} onClick={() => open(p)}>
+          {top && <em>{i + 1}</em>}
+          <Artwork src={p.image} />
+          <span>
+            <small>{code(p)}</small>
+            <b>{p.name}</b>
+          </span>
+          <strong style={{ color: scale(p.v).label }}>{scoreText(p.v)}</strong>
+        </button>
       ))}
     </div>
   )
@@ -340,7 +331,9 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   const all = title.episodes
   const sources = [
     allSources,
-    ...new Set(all.flatMap((a) => Object.keys(a.scores)).sort((a, b) => a.localeCompare(b))),
+    ...new Set(
+      [...all.flatMap((a) => Object.keys(a.scores)), 'Watch Peak'].sort((a, b) => a.localeCompare(b)),
+    ),
   ]
   const chosen = sources.includes(source) ? source : sources[0]
   const seasons = ['Toutes les saisons', ...new Set(all.map((a) => 'Saison ' + a.s))]
@@ -467,7 +460,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
       ) : view === 'Courbe' ? (
         <Curve data={data} open={open} />
       ) : (
-        <EpisodeList data={data} open={open} titleId={title.id} />
+        <EpisodeList data={data} open={open} />
       )}
     </figure>
   )
@@ -496,7 +489,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
                 onChange={setRank}
               />
             </div>
-            <EpisodeList top data={top} open={open} titleId={title.id} />
+            <EpisodeList top data={top} open={open} />
           </section>
           <StatsPanels
             stats={stats}
@@ -570,6 +563,14 @@ export function Comparisons({ title, rate }: { title: Title; rate: () => void })
             <ExternalLink size={15} />
           </a>
         ))}
+        {!title.ratings.some((r) => r.source === 'Watch Peak') && (
+          <button type="button" onClick={rate} className="compare">
+            <Source name="Watch Peak" />
+            <small>{tr('Noter')}</small>
+            <b aria-label={tr('Sans note')}>—</b>
+            <Star size={15} />
+          </button>
+        )}
         {title.ratings.some(isPress) && (
           <p>
             {tr('Les notes de la presse sont affichées séparément et restent hors du score global.')}

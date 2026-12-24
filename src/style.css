@@ -355,6 +355,11 @@ footer a:not(.brand) {
   border-top: 1px solid var(--stroke);
   text-decoration: none;
 }
+button.metric,
+button.compare {
+  width: 100%;
+  text-align: left;
+}
 .metric:hover {
   background: var(--raised);
 }
@@ -558,6 +563,9 @@ footer a:not(.brand) {
     scrollbar-width: thin;
     padding: 4px 0 4px 16px;
     border-left: 1px solid var(--stroke);
+  }
+  button.metric {
+    width: auto;
   }
   .metric {
     border: 0;

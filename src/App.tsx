@@ -193,6 +193,7 @@ function Page({ page }: { page: PageData }) {
       {path === '/' ? (
         <Home
           items={selection}
+          trending={page.trending}
           editorial={page.editorial!}
           saved={saved}
           save={bookmark}
@@ -461,6 +462,14 @@ function Page({ page }: { page: PageData }) {
                     </span>
                   </p>
                 ))}
+                {title && !title.ratings.some((r) => r.source === 'Watch Peak') && (
+                  <p className="sourceInfo">
+                    <b>
+                      <Source name="Watch Peak" /> · —
+                    </b>
+                    <span>{tr('Sans note')}</span>
+                  </p>
+                )}
               </div>
               {title?.ratings.some(isPress) && (
                 <p>

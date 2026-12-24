@@ -1,4 +1,5 @@
 import { language, localURL, languages, localTitle } from '../shared/locale.ts'
+import { trending } from './trending.ts'
 import express from 'express'
 import compression from 'compression'
 import { rateLimit } from 'express-rate-limit'
@@ -64,6 +65,9 @@ app.use((_req, res, next) => {
 app.get('/health', (_req, res) => res.json({ ok: true }))
 app.use('/ui', rateLimit({ windowMs: 60000, limit: 100, standardHeaders: true, legacyHeaders: false }))
 app.get('/ui/start', (_req, res) => res.json({ config, selection: selection() }))
+app.get('/ui/trending', async (_req, res) =>
+  res.set('Cache-Control', 'no-store').json((await trending()) ?? null),
+)
 app.get('/ui/title/:id', async (req, res) => {
   const id = req.params.id
   if (!validId.test(id)) return res.sendStatus(400)

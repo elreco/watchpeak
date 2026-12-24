@@ -83,6 +83,7 @@ export function shareSelection(title: Title, search: string, choice?: string) {
   const episodes = filter.season ? title.episodes.filter((e) => e.s === filter.season) : title.episodes
   const coverage = episodeCoverage(episodes)
   const hints = new Map<string, string>()
+  hints.set('Watch Peak', episodes.length ? '0 / ' + episodes.length : '—')
   if (coverage.size || filter.season) {
     for (const [name, count] of coverage) hints.set(name, count + ' / ' + episodes.length)
   } else {

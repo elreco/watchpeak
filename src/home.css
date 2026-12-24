@@ -329,13 +329,13 @@
 }
 .tileScore,
 .peakLink strong {
-  width: 2.375em;
+  width: 2.375rem;
   line-height: 1;
   border-radius: 7px;
 }
 .tileScore {
   left: 10px;
-  font-size: 1rem;
+  font-size: 1.12rem;
   background: #0b0e18e6;
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 6px #0001;
@@ -406,7 +406,7 @@
   top: 12px;
   right: 12px;
   background: #070914db;
-  font-size: 1rem;
+  font-size: 1.12rem;
 }
 .peakLink span:not(.artwork),
 .peaks small {
@@ -1067,7 +1067,8 @@ footer.wrap.foot {
     top: 7px;
   }
   .tileScore {
-    font-size: var(--small);
+    width: 2.12rem;
+    font-size: 1rem;
     left: 7px;
   }
   .posterTile .iconOnly {
@@ -1135,7 +1136,7 @@ footer.wrap.foot {
   .spotControls .iconOnly {
     margin-left: 5px;
   }
-  .spotScores > span:nth-child(n + 3) {
+  .spotScores > span:nth-child(n + 3):not(.spotCommunity) {
     display: none;
   }
   .spotActions a.button svg {
@@ -1184,4 +1185,61 @@ footer.wrap.foot {
 }
 .languagePicker .choiceTrigger:hover {
   background: var(--raised);
+}
+
+/* Live popularity is independent of the rating leaderboards. */
+.trendingBlock .blockTitle {
+  flex-wrap: wrap;
+}
+.trendSource,
+.trendTile a small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.trendTile a small {
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--caption);
+}
+.trendTile small svg {
+  color: var(--primary);
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.trendPoster {
+  position: relative;
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.trendRank {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 35px 12px 10px;
+  background: linear-gradient(transparent, rgba(8, 8, 19, 0.93));
+  font: 800 clamp(2rem, 3.8vw, 3.75rem)/0.98 var(--font-display);
+  letter-spacing: -0.055em;
+  color: white;
+  text-shadow: 0 2px 6px #0006;
+}
+@media (max-width: 700px) {
+  .trendingBlock .blockTitle {
+    gap: 10px;
+  }
+  .trendingBlock h2 {
+    flex-basis: 100%;
+  }
+  .trendSource {
+    margin-right: auto;
+    font-size: var(--micro);
+  }
+  .trendingBlock .railActions {
+    display: none;
+  }
+  .trendTile a small {
+    font-size: var(--micro);
+    white-space: normal;
+  }
 }

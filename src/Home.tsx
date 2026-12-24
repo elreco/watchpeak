@@ -13,6 +13,8 @@ import {
   RefreshCw,
   Search,
   Clapperboard,
+  Eye,
+  TrendingUp,
   Trophy,
 } from 'lucide-react'
 import {
@@ -33,6 +35,7 @@ import {
   shortTitle,
   titlePath,
   type Editorial,
+  type Trending,
 } from '../shared/pages.ts'
 import { useLivePicks } from './Catalog.tsx'
 import { Button, IconButton, Choice, Loader } from './ui/components.tsx'
@@ -78,7 +81,8 @@ function Spotlight({
 
   const item = items[index]
   const score = aggregate(item.ratings)
-  const ratings = item.ratings.slice(0, 3)
+  const ratings = item.ratings.filter((r) => r.source !== 'Watch Peak').slice(0, 2)
+  const community = item.ratings.find((r) => r.source === 'Watch Peak')
   const move = (step: number) => show((index + items.length + step) % items.length)
   return (
     <section className="spot" aria-label={tr('À la une')} aria-roledescription={tr('carrousel')}>
@@ -102,6 +106,10 @@ function Spotlight({
               <b style={{ color: scale(score).label }}>{scoreText(score)}</b>/10
             </span>
           )}
+          <span className="spotCommunity">
+            <Source name="Watch Peak" />
+            {scoreText(community?.value)}
+          </span>
           {ratings.map((r) => (
             <span key={r.source}>
               <Source name={r.source} />
@@ -217,11 +225,13 @@ function Leaders({
 
 function Rail({
   title,
+  toolbar,
   children,
   wide = false,
   all,
 }: {
   title: string
+  toolbar?: ReactNode
   children: ReactNode
   wide?: boolean
   all?: Kind
@@ -245,14 +255,19 @@ function Rail({
   }, [])
   const scroll = (dir: number) => {
     const el = row.current!
+    if (el.children.length < 2) return
     const stride =
       el.children[1].getBoundingClientRect().left - el.children[0].getBoundingClientRect().left
     el.scrollBy({ left: dir * stride * Math.max(1, Math.round(el.clientWidth / stride)) })
   }
   return (
-    <section className="homeBlock">
+    <section className={'homeBlock' + (toolbar ? ' trendingBlock' : '')}>
       <div className="blockTitle">
-        <h2>{title}</h2>
+        <h2>
+          {toolbar && <TrendingUp />}
+          {title}
+        </h2>
+        {toolbar}
         {all && (
           <a href={local(categoryPath(all))} className="textLink">
             {tr('Tout voir')} <ArrowRight />
@@ -281,6 +296,84 @@ function Rail({
         {children}
       </div>
     </section>
+  )
+}
+function Trends({ initial, ...library }: Library & { initial?: Trending }) {
+  const { tr, local, tag } = useLocale()
+  const [feed, setFeed] = useState(initial)
+  const [filter, choose] = useState('Tout')
+  useEffect(() => {
+    const controller = new AbortController()
+    async function update() {
+      if (document.hidden) return
+      let next: Trending | undefined
+      try {
+        const r = await fetch('/ui/trending', {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
+        })
+        if (r.ok) next = await r.json()
+      } catch {
+        /* Keep the last reading through brief network interruptions. */
+      }
+      if (!controller.signal.aborted)
+        setFeed((old) => {
+          const data = next ?? old
+          return data && data.at > Date.now() - 300000 ? data : undefined
+        })
+    }
+    if (!initial || Date.now() - initial.at > 120000) void update()
+    const id = setInterval(update, 120000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(id)
+      controller.abort()
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [initial])
+  if (!feed?.items.length) return null
+  const options = ['Tout', ...new Set(feed.items.map((t) => labels[t.kind]))]
+  const selected = options.includes(filter) ? filter : 'Tout'
+  const items = feed.items.filter((t) => selected === 'Tout' || labels[t.kind] === selected).slice(0, 12)
+  return (
+    <Rail
+      key={selected}
+      title={tr('Tendances du moment')}
+      toolbar={
+        <>
+          <small className="trendSource">
+            <Source name="Trakt" /> ·{' '}
+            <time dateTime={new Date(feed.at).toISOString()}>
+              {new Date(feed.at).toISOString().slice(11, 16)} UTC
+            </time>
+          </small>
+          {options.length > 2 && (
+            <Choice
+              label={tr('Classement par catégorie')}
+              options={options}
+              value={selected}
+              onChange={choose}
+            />
+          )}
+        </>
+      }
+    >
+      {items.map((item, i) => (
+        <article key={item.id} className="posterTile trendTile">
+          <a href={local(titlePath(item))}>
+            <div className="trendPoster">
+              <Artwork src={item.poster} />
+              <span className="trendRank">#{i + 1}</span>
+            </div>
+            <b>{item.name}</b>
+            <small>
+              <Eye aria-hidden="true" />
+              {item.watchers.toLocaleString(tag)} {tr('en train de regarder')}
+            </small>
+          </a>
+          <Mark small item={item} {...library} />
+        </article>
+      ))}
+    </Rail>
   )
 }
 function Tile({ item, ...library }: Library & { item: Title }) {
@@ -434,11 +527,18 @@ function Versus({
 
 export function Home({
   items: seed,
+  trending,
   editorial,
   search,
   saveFailed,
   ...library
-}: Library & { items: Title[]; editorial: Editorial; search: () => void; saveFailed: boolean }) {
+}: Library & {
+  items: Title[]
+  trending?: Trending
+  editorial: Editorial
+  search: () => void
+  saveFailed: boolean
+}) {
   const { tr } = useLocale()
 
   const [kind, pick] = useState<Kind>('series')
@@ -462,6 +562,7 @@ export function Home({
       </h1>
       <Spotlight index={index} show={show} items={find(frontIDs)} {...library} />
       <Leaders kind={kind} pick={pick} live={live} />
+      <Trends initial={trending} {...library} />
       <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
       <Peaks pending={!live.complete} items={items} editorial={editorial} />
       <Versus

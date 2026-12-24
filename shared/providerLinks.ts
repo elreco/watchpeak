@@ -38,6 +38,33 @@ export function allocineUrl(id: number, series: boolean) {
   return 'https://www.allocine.fr/' + page + id + '.html'
 }
 
+// Only link a scored provider to the episode itself. A season or search page
+// would suggest the source had identified the exact episode.
+export function episodeSourceUrl(
+  title: Pick<Title, 'id' | 'ratings' | 'traktSlug' | 'imdbSeriesId'>,
+  ep: Episode,
+  source: string,
+) {
+  if (!Object.hasOwn(ep.scores, source)) return
+  if (
+    source === 'TVmaze' &&
+    /^https:\/\/www\.tvmaze\.com\/episodes\/\d+(?:\/[\w-]+)?$/.test(ep.tvmazeUrl ?? '')
+  )
+    return ep.tvmazeUrl
+  if (source === 'IMDb') {
+    const link = imdbEpisodeLink(title.imdbSeriesId ? 'series-' + title.imdbSeriesId : title.id, ep)
+    if (link?.exact) return link.href
+  }
+  if (![ep.s, ep.e].every((n) => Number.isSafeInteger(n) && n > 0)) return
+  if (source === 'Trakt' && title.traktSlug && /^[a-z0-9-]+$/.test(title.traktSlug))
+    return 'https://trakt.tv/shows/' + title.traktSlug + '/seasons/' + ep.s + '/episodes/' + ep.e
+  if (source === 'TMDB') {
+    const url = title.ratings.find((r) => r.source === source)?.url
+    if (url && /^https:\/\/www\.themoviedb\.org\/tv\/\d+$/.test(url))
+      return url + '/season/' + ep.s + '/episode/' + ep.e
+  }
+}
+
 // A link is never a rating. Keep it out of the average, filters and public API.
 export function ratingLinks(
   title: Pick<Title, 'id' | 'name' | 'ratings' | 'allocineId'>,

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { keyOf, type Title, type Rating } from '../../shared/model.ts'
-import { maxDailyAgeMs, withoutScores } from '../../shared/freshness.ts'
+import { dailyDeadline, withoutScores } from '../../shared/freshness.ts'
 import { imdbUrl } from '../../shared/providerLinks.ts'
 import { databasePath, publication } from './dataset.ts'
 
@@ -16,7 +16,9 @@ export function openDataset(file = databasePath, mode: 'personal' | 'display' = 
     SELECT e.season AS s, e.episode AS e, r.id AS imdbId, r.rating, r.votes
     FROM episodes e JOIN ratings r ON e.id = r.id WHERE e.parent = ? ORDER BY e.season,e.episode
   `)
-  const available = (now = Date.now()) => now >= publishedAt && now - publishedAt < maxDailyAgeMs
+  let confirmedAt: number | undefined
+  const snapshot = () => ({ runDate, publishedAt, personal: mode === 'personal', confirmedAt })
+  const available = (now = Date.now()) => now >= publishedAt && now < dailyDeadline(snapshot())
   const score = (id: string) => get.get(id) as Score | undefined
   const series = (id: string) => rows.all(id) as EpisodeRow[]
   function enhance(title: Title, now = Date.now()): Title {
@@ -78,10 +80,20 @@ export function openDataset(file = databasePath, mode: 'personal' | 'display' = 
       ...source,
       cached: false,
       fetchedAt: source.cached ? new Date(now).toISOString() : source.fetchedAt,
-      imdbDaily: { runDate, publishedAt, personal: mode === 'personal' },
+      imdbDaily: snapshot(),
       ratings,
       episodes,
     }
   }
-  return { info, available, score, series, enhance, close: () => db.close() }
+  return {
+    info,
+    available,
+    score,
+    series,
+    enhance,
+    confirm: () => {
+      confirmedAt = Date.now()
+    },
+    close: () => db.close(),
+  }
 }

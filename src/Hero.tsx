@@ -1,6 +1,6 @@
 import { useLocale } from './Locale.tsx'
 import { ratingLinks } from '../shared/providerLinks.ts'
-import { cacheAge, needsObservation } from '../shared/freshness.ts'
+import { cacheAge, maxDailyAgeMs, needsObservation } from '../shared/freshness.ts'
 import { Source } from './ui/Source.tsx'
 import { useState } from 'react'
 import {
@@ -143,6 +143,13 @@ export function Hero({
                 <b>{r.positive ? r.raw : scoreText(r.value)}</b>
               </a>
             ))}
+            {!title.ratings.some((r) => r.source === 'Watch Peak') && (
+              <button type="button" className="metric" onClick={rate}>
+                <Source name="Watch Peak" />
+                <small>{tr('Noter')}</small>
+                <b aria-label={tr('Sans note')}>—</b>
+              </button>
+            )}
             {external.map(({ source, href, search }) => {
               const label = tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + source
               return (
@@ -173,6 +180,8 @@ export function Hero({
                 {title.imdbDaily && !title.imdbDaily.personal && (
                   <time dateTime={title.imdbDaily.runDate} title={tr('Mise à jour quotidienne')}>
                     IMDb · {title.imdbDaily.runDate}
+                    {now - title.imdbDaily.publishedAt >= maxDailyAgeMs &&
+                      ' · ' + tr('Mise à jour en attente')}
                   </time>
                 )}
               </div>

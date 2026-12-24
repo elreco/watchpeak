@@ -46,7 +46,7 @@ function download(name: 'ratings' | 'episode', etag?: string) {
 
 // A conditional HEAD avoids spawning a worker, reading TSVs or touching Supabase
 // on unchanged releases. Only rebuild once both official files are in sync.
-export async function releaseReady(previous: Publication) {
+export async function releaseStatus(previous: Publication) {
   const probe = (name: 'ratings' | 'episode') =>
     fetch(endpoint + name + '.tsv.gz', {
       method: 'HEAD',
@@ -58,13 +58,19 @@ export async function releaseReady(previous: Publication) {
       },
     })
   const head = await probe('ratings')
-  if (head.status === 304) return false
+  if (head.status === 304) return 'current'
   if (head.status !== 200) throw Error('Publication IMDb indisponible')
   const etag = head.headers.get('etag')
   const runDate = head.headers.get('x-amz-meta-run-date')
-  if (!etag || etag === previous.etag || !runDate || runDate < previous.runDate) return false
+  if (etag === previous.etag && runDate === previous.runDate) return 'current'
+  if (!etag || etag === previous.etag || !runDate || runDate < previous.runDate) return 'pending'
   const episodes = await probe('episode')
   return episodes.status === 200 && episodes.headers.get('x-amz-meta-run-date') === runDate
+    ? 'ready'
+    : 'pending'
+}
+export async function releaseReady(previous: Publication) {
+  return (await releaseStatus(previous)) === 'ready'
 }
 
 // Process one decompressed chunk at a time. Never load the full episode file in memory.
