@@ -85,6 +85,10 @@ let display: (() => Reader | undefined) | undefined
 export async function startDisplay() {
   if (process.env.IMDB_DAILY_DISPLAY === 'licensed') display = await watchDataset('display')
 }
+// Catalogue summaries should see a newly loaded dataset on the very next read.
+export function displayRevision() {
+  return display?.()?.info.publishedAt ?? 0
+}
 export function displayRatings(title: Title) {
   return display?.()?.enhance(title) ?? title
 }

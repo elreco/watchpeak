@@ -328,8 +328,10 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
         ))}
       </div>
       <p>
-        {voteText(total, locale)} · {Math.round((high / total) * 100)}{' '}
-        {tr('% des spectateurs donnent au moins 8 sur 10.')}
+        {current.count && current.count !== total
+          ? total.toLocaleString(tag) + ' ' + tr('votes détaillés')
+          : voteText(total, locale)}{' '}
+        · {Math.round((high / total) * 100)} {tr('% des spectateurs donnent au moins 8 sur 10.')}
       </p>
     </section>
   )

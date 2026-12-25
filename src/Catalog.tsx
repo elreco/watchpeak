@@ -413,36 +413,58 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
           {rank ? (
             sorted.length || waiting ? (
               <div className="ranking panel" aria-busy={waiting}>
-                {sorted.map((t, i) => (
-                  <a key={t.id} href={local(titlePath(t))}>
-                    <em>{i + 1}</em>
-                    <Artwork src={t.poster} />
-                    <span>
-                      <b>{t.name}</b>
-                      <small>
-                        {t.year} ·{' '}
-                        {t.ratings
-                          .filter((r) =>
-                            current === 'Score global' ? inAverage(r) : r.source === current,
-                          )
-                          .map((r) => (
-                            <Source key={r.source} name={r.source} />
-                          ))}
-                      </small>
-                    </span>
-                    <strong className="ratingVolume" style={{ color: scale(score(t)).label }}>
-                      {current === 'Steam'
-                        ? t.ratings.find((r) => r.source === current)?.raw
-                        : scoreText(score(t))}
-                      <VoteCount
-                        count={titleVotes(t.ratings, current === 'Score global' ? undefined : current)}
-                        rating={t.ratings.find((r) => r.source === current)}
-                        compact
-                      />
-                    </strong>
-                    <ChevronRight />
-                  </a>
-                ))}
+                {sorted.map((t, i) => {
+                  const global = current === 'Score global'
+                  const rating = t.ratings.find((r) => r.source === current)
+                  const own = t.ratings.find((r) => r.source === 'Watch Peak')
+                  return (
+                    <div key={t.id} className="rankingRow">
+                      <a href={local(titlePath(t))}>
+                        <em>{i + 1}</em>
+                        <Artwork src={t.poster} />
+                        <span>
+                          <b>{t.name}</b>
+                          <small>{t.year}</small>
+                        </span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </a>
+                      <div className="rankSources">
+                        {global ? (
+                          <>
+                            <span className="rankCommunity">
+                              <Source name="Watch Peak" />
+                              <strong aria-label={own ? undefined : tr('Sans note')}>
+                                {scoreText(own?.value)}
+                              </strong>
+                              {own && <VoteCount rating={own} compact icon />}
+                            </span>
+                            {t.ratings
+                              .filter((r) => inAverage(r) && r.source !== 'Watch Peak')
+                              .map((r) => (
+                                <Source key={r.source} name={r.source} />
+                              ))}
+                          </>
+                        ) : (
+                          <Source name={current} />
+                        )}
+                      </div>
+                      <strong
+                        className="ratingVolume"
+                        style={{
+                          color:
+                            current === 'Watch Peak' ? 'var(--primary-hover)' : scale(score(t)).label,
+                        }}
+                      >
+                        {rating?.positive ? rating.raw : scoreText(score(t))}
+                        <VoteCount
+                          count={global ? titleVotes(t.ratings) : rating?.count}
+                          rating={rating}
+                          compact
+                        />
+                      </strong>
+                    </div>
+                  )
+                })}
                 {waiting && <RankingRows count={fetched.total - sorted.length} />}
               </div>
             ) : (

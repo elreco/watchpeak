@@ -46,9 +46,7 @@
   color: #d7ceff;
   font-weight: 600;
 }
-.metricGroup .communityMetric b {
-  font-size: 1.16rem;
-}
+
 .metric.referenceLink small {
   display: inline-flex;
   align-items: center;

@@ -6,6 +6,7 @@ import { picks } from '../shared/picks.ts'
 import { mergeCommunity, episodeVotes, type Title } from '../shared/model.ts'
 import { points } from '../shared/analytics.ts'
 import type { Editorial } from '../shared/pages.ts'
+import { displayRevision } from './imdb/runtime.ts'
 import { snapshot } from './snapshots.ts'
 
 export const editorial = snapshot<Editorial>('editorial')
@@ -59,7 +60,8 @@ export function directory(): Title[] {
   })
 }
 export async function standing(id: string) {
-  const result = await cached('standing:' + id, 60000, async () => {
+  const revision = id.startsWith('game-') ? 0 : displayRevision()
+  const result = await cached('standing:' + revision + ':' + id, 60000, async () => {
     const [title, votes] = await Promise.all([detail(id), optional(community(id))])
     if (!title) throw Error('Indisponible')
     const compact = summary(mergeCommunity(title, votes ?? []))
