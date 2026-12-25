@@ -42,7 +42,7 @@ test('Plan du site et guide des robots limités aux URL publiques stables', () =
   assert.ok(robots(origin).includes('Sitemap: ' + origin + '/sitemap.xml'))
   assert.ok(robots(origin).includes('Allow: /ui/card/'))
   for (const pick of picks) assert.ok(guide(origin).includes(origin + titlePath(pick)))
-  assert.equal(redirectPath('/classements'), '/classements/series')
+  assert.equal(redirectPath('/rankings'), '/rankings/series')
   assert.equal(redirectPath('//inconnu/'), undefined)
   assert.equal(redirectPath(page.path + '/'), page.path)
 })
@@ -51,9 +51,9 @@ test('Collections ordonnées comme les liens publics et sélection disponible ho
   const list = graph(base).at(-1).mainEntity
   assert.deepEqual(
     list.itemListElement.map((x: { url: string }) => x.url),
-    featuredPicks.map((id) => origin + '/titre/' + id),
+    featuredPicks.map((id) => origin + '/title/' + id),
   )
-  const top = graph({ ...base, path: '/classements/films' }).at(-1)
+  const top = graph({ ...base, path: '/rankings/movies' }).at(-1)
   assert.equal(top.breadcrumb['@type'], 'BreadcrumbList')
   assert.deepEqual(
     top.mainEntity?.itemListElement.map((x: { name: string }) => x.name) ?? [],
@@ -96,7 +96,7 @@ test('HTML, état initial et graphe JSON restent séparés même si le titre con
 })
 
 test('Retour de connexion et pages privées exclus, erreur 404 pour les chemins inconnus', async () => {
-  for (const path of [...otherPaths, '/titre/inconnu', '/inconnu']) {
+  for (const path of [...otherPaths, '/title/inconnu', '/inconnu']) {
     const state = await resolvePage(path, origin, new URLSearchParams('token_hash=never-print-this'))
     assert.equal(state.status, otherPaths.includes(path) ? 200 : 404)
     assert.doesNotMatch(serialized(state), /never-print-this/)

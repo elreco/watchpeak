@@ -84,10 +84,10 @@ export function checkoutParams(
     billing_address_collection: 'required',
     customer_update: { address: 'auto', name: 'auto' },
     tax_id_collection: { enabled: true },
-    success_url: origin + '/espace?checkout=success' + (plan?.tier === 'studio' ? '#studio' : ''),
+    success_url: origin + '/workspace?checkout=success' + (plan?.tier === 'studio' ? '#studio' : ''),
     cancel_url:
       origin +
-      '/offres' +
+      '/pricing' +
       (plan
         ? '?plan=' + plan.tier + (plan.interval === 'year' ? '&cycle=year' : '') + '#' + plan.tier
         : ''),
@@ -292,7 +292,7 @@ billing.post(['/checkout', '/portal'], async (req, res) => {
     const session = await stripe.billingPortal.sessions.create({
       customer,
       configuration: STRIPE_PORTAL_CONFIGURATION,
-      return_url: origin + '/espace',
+      return_url: origin + '/workspace',
     })
     return res.json({ url: session.url })
   }

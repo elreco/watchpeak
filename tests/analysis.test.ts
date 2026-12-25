@@ -93,7 +93,7 @@ test('Partage · périmètre, URL publique, échappement, aucune donnée privée
   assert.match(svg, /Saison 2/)
   assert.doesNotMatch(svg, /privé|token_hash/)
   const html = pageHead({
-    path: '/titre/' + title.id,
+    path: '/title/' + title.id,
     title,
     query: '?' + params,
     selection: [],

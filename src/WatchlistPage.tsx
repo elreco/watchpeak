@@ -50,7 +50,7 @@ export function ListStatus({ list }: { list: Watchlist }) {
 export function ListShortcut({ list }: { list: Watchlist }) {
   const { tr, local } = useLocale()
   return (
-    <a className="listShortcut" href={local('/liste')}>
+    <a className="listShortcut" href={local('/watchlist')}>
       <span className="listGlyph">
         <Bookmark />
       </span>
@@ -231,7 +231,7 @@ export function WatchlistPage({
               kind="saved"
               title={tr('Ta liste est vide')}
               actions={
-                <a className="button" href={local('/explorer/series')}>
+                <a className="button" href={local('/explore/series')}>
                   <Compass />
                   {tr('Explorer les titres')}
                 </a>

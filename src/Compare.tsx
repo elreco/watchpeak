@@ -78,7 +78,7 @@ export function DuelChart({
       {!rows.some((r) => r.left || r.right) && !pending && <p>{tr('Aucune note pour ce titre')}</p>}
       <small>
         {tr('Notes sur 10 et pourcentages d’avis positifs. Un tiret indique une valeur indisponible.')}{' '}
-        <a href={local('/methode')}>{tr('Voir la méthode')}</a>
+        <a href={local('/methodology')}>{tr('Voir la méthode')}</a>
       </small>
     </div>
   )

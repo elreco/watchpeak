@@ -20,8 +20,8 @@ import { useLocale } from './Locale.tsx'
 import { Brand } from './ui/components.tsx'
 
 const shortcuts = [
-  ['/liste', 'Ma liste', Bookmark],
-  ['/communaute', 'Communauté', UsersRound],
+  ['/watchlist', 'Ma liste', Bookmark],
+  ['/community', 'Communauté', UsersRound],
   ['/api', 'API & MCP', CodeXml],
 ] as const
 
@@ -47,19 +47,19 @@ export function SiteHeader({ path, kind, initial, resolving, search, account }: 
   const sections = [
     [categoryPath(category), 'Explorer', Compass],
     [categoryPath(category, true), 'Classements', ChartNoAxesColumn],
-    ['/comparer', 'Comparer', Columns2],
+    ['/compare', 'Comparer', Columns2],
   ] as const
   const menu = [
     ['/', 'Accueil', House],
     ...sections,
     shortcuts[0],
-    ['/espace', 'Mon espace', UserRound],
+    ['/workspace', 'Mon espace', UserRound],
     shortcuts[1],
     shortcuts[2],
-    ['/offres', 'Offres et tarifs', CreditCard],
+    ['/pricing', 'Offres et tarifs', CreditCard],
   ] as const
   const current = (href: string) =>
-    path === href || (href === '/communaute' && (path.startsWith('/membre/') || path === '/mon-profil'))
+    path === href || (href === '/community' && (path.startsWith('/members/') || path === '/profile'))
       ? 'page'
       : kind && href === categoryPath(kind)
         ? 'location'
@@ -150,7 +150,7 @@ export function SiteHeader({ path, kind, initial, resolving, search, account }: 
               </a>
             ))}
           </div>
-          <a className="navLink navPlans" aria-current={current('/offres')} href={local('/offres')}>
+          <a className="navLink navPlans" aria-current={current('/pricing')} href={local('/pricing')}>
             {tr('Tarifs')}
           </a>
           <div className="navIdentity" data-label={tr('Connexion')}>

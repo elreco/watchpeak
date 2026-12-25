@@ -30,7 +30,7 @@ export function navigate(path: string) {
       : localURL(path, language(new URLSearchParams(location.search).get('lang'))),
   )
 }
-export const visit = (id: string) => navigate('/titre/' + id)
+export const visit = (id: string) => navigate(titlePath({ id }))
 export function Shelf({ items }: { items: Card[] }) {
   const { tr, local } = useLocale()
 
@@ -317,7 +317,7 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
   const { tr, local } = useLocale()
 
   const kind = pageKind(route) ?? 'series'
-  const rank = route.startsWith('/classements/')
+  const rank = route.startsWith('/rankings/')
   const fetched = useLivePicks(kind, true, selection)
   const list = rank ? fetched.rankItems : fetched.items
   const waiting = !fetched.complete
@@ -477,9 +477,20 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
           )}
         </>
       )}
+      {rank && !sorted.length && list.length > 0 && (
+        <noscript>
+          <ul>
+            {list.map((t) => (
+              <li key={t.id}>
+                <a href={local(titlePath(t))}>{t.name}</a>
+              </li>
+            ))}
+          </ul>
+        </noscript>
+      )}
       <p className="collectionNote">
         <a href={local(categoryPath(kind, !rank))}>{tr(categoryTitle(kind, !rank))}</a> ·{' '}
-        <a href={local('/methode')}>{tr('Sources et méthode')}</a>
+        <a href={local('/methodology')}>{tr('Sources et méthode')}</a>
       </p>
     </main>
   )

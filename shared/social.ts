@@ -1,7 +1,7 @@
-export const memberPath = (handle: string) => '/membre/' + handle
-export const isMemberPath = (path: string) => /^\/membre\/[a-zA-Z0-9_]{1,24}$/.test(path)
+export const memberPath = (handle: string) => '/members/' + handle
+export const isMemberPath = (path: string) => /^\/members\/[a-zA-Z0-9_]{1,24}$/.test(path)
 export const isSocialPath = (path: string) =>
-  path === '/communaute' || path === '/mon-profil' || isMemberPath(path)
+  path === '/community' || path === '/profile' || isMemberPath(path)
 
 export type Target = { title: string; season: number; episode: number }
 export function discussionHash(target?: Pick<Target, 'season' | 'episode'>, focus?: string) {

@@ -1,3 +1,4 @@
+import { titlePath } from '../shared/pages.ts'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -138,7 +139,7 @@ export function MemberSearch({ account, compact = false }: { account: Session; c
       )}
       <PageEnd state={state} />
       {compact && (
-        <a href={local('/communaute')} className="socialLink">
+        <a href={local('/community')} className="socialLink">
           {tr('Voir la communauté')}
           <ArrowUpRight />
         </a>
@@ -201,8 +202,7 @@ function MediaGroup({
         const card = c ? localTitle(c, locale) : undefined
         const isComment = 'body' in item
         const link = local(
-          '/titre/' +
-            item.title +
+          titlePath({ id: item.title }) +
             (isComment && !item.hidden
               ? discussionHash(item, item.id)
               : item.season
@@ -318,7 +318,7 @@ function Directory({ account }: SocialProps) {
           <h1>{tr('Communauté')}</h1>
           <p>{tr('Découvre les notes et les discussions de la communauté.')}</p>
         </div>
-        <a className="button" href={local('/mon-profil')}>
+        <a className="button" href={local('/profile')}>
           <UserRound />
           {tr('Mon profil')}
         </a>
@@ -510,7 +510,7 @@ function Profile({ account, signIn, handle }: { handle?: string } & SocialProps)
   }, [fresh])
   const member = fresh === undefined ? last : fresh
   const back = (
-    <a href={local('/communaute')} className="socialLink">
+    <a href={local('/community')} className="socialLink">
       <ArrowLeft />
       {tr('Communauté')}
     </a>
@@ -588,7 +588,7 @@ function Profile({ account, signIn, handle }: { handle?: string } & SocialProps)
                   {tr('Modifier mon profil')}
                 </Button>
               ) : (
-                <a className="button" data-size="sm" href={local('/mon-profil')}>
+                <a className="button" data-size="sm" href={local('/profile')}>
                   <Pencil />
                   {tr('Mon profil')}
                 </a>
@@ -681,13 +681,13 @@ export function Community({ account, path, signIn }: SocialProps & { path: strin
         </EmptyState>
       </main>
     )
-  if (account.authPending && path !== '/communaute')
+  if (account.authPending && path !== '/community')
     return (
       <main className="wrap socialHub">
         <PanelLoading label={tr('Chargement…')} />
       </main>
     )
-  return path === '/communaute' ? (
+  return path === '/community' ? (
     <Directory account={account} signIn={signIn} />
   ) : (
     <Profile

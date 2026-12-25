@@ -14,10 +14,10 @@ import { Compare } from './Compare.tsx'
 import { Developers } from './Developers.tsx'
 import { Commerce } from './Commerce.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
-import type { PageData } from '../shared/pages.ts'
+import { type PageData, titleIdFromPath } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
 import { SiteHeader } from './SiteHeader.tsx'
-import { type Episode, keyOf, mergeCommunity, validId, isPress } from '../shared/model.ts'
+import { type Episode, keyOf, mergeCommunity, isPress } from '../shared/model.ts'
 import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
@@ -101,8 +101,8 @@ function Page({ page }: { page: PageData }) {
     setScreen(null)
     if (path === '/auth/callback') location.replace(returnPath)
   }
-  const id = path.startsWith('/titre/') ? path.slice(7) : ''
-  const detail = useTitle(validId.test(id) ? id : '', page.title)
+  const id = titleIdFromPath(path)
+  const detail = useTitle(id, page.title)
   const account = useAccount(page, id, detail.revision, screen === 'user' || screen === 'add')
   const { items: saved, toggle: bookmark, phase } = account.list
   const saveFailed = phase === 'failed'
@@ -184,23 +184,23 @@ function Page({ page }: { page: PageData }) {
         />
       ) : isSocialPath(path) ? (
         <Community account={account} signIn={signIn} path={path} />
-      ) : path === '/liste' ? (
+      ) : path === '/watchlist' ? (
         <WatchlistPage
           key={account.user?.id}
           list={account.list}
           search={() => setScreen('add')}
           signIn={account.config ? () => setScreen('user') : undefined}
         />
-      ) : ['/offres', '/espace', '/vote'].includes(path) ? (
+      ) : ['/pricing', '/workspace', '/poll'].includes(path) ? (
         <Commerce
           key={path + (account.user?.id ?? '')}
           path={path}
           account={account}
           signIn={() => setScreen('user')}
         />
-      ) : path === '/comparer' ? (
+      ) : path === '/compare' ? (
         <Compare selection={selection} query={page.query} />
-      ) : path === '/methode' ? (
+      ) : path === '/methodology' ? (
         <Method />
       ) : path === '/auth/callback' ? (
         <main className="wrap page">
@@ -337,7 +337,7 @@ function Page({ page }: { page: PageData }) {
                 title={tr('Fiche indisponible')}
                 actions={
                   <>
-                    {validId.test(id) && (
+                    {!!id && (
                       <Button variant="primary" onClick={detail.retry}>
                         <RefreshCw />
                         Réessayer
@@ -350,7 +350,7 @@ function Page({ page }: { page: PageData }) {
                   </>
                 }
               >
-                {validId.test(id)
+                {!!id
                   ? tr('La source ne répond pas ou le titre a été retiré du catalogue.')
                   : tr('Vérifie le lien ou retrouve le titre avec la recherche.')}
               </EmptyState>
@@ -427,7 +427,7 @@ function Page({ page }: { page: PageData }) {
           {screen === 'method' && (
             <>
               <h2>{tr('Comment lire les notes ?')}</h2>
-              <a href={local('/methode')}>{tr('Consulter la méthode complète')}</a>
+              <a href={local('/methodology')}>{tr('Consulter la méthode complète')}</a>
               <p>
                 {tr(
                   'La moyenne sur 10 donne le même poids à chaque source, y compris à la communauté dès sa première note. Les pourcentages d’avis positifs restent séparés.',

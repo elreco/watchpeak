@@ -520,13 +520,13 @@ export function Account({ account, close }: AccountProps) {
             </Button>
           </form>
         )}
-        <a className="button" href={local('/mon-profil')}>
+        <a className="button" href={local('/profile')}>
           <UserRound />
           {tr('Mon profil')}
         </a>
         <ListShortcut list={account.list} />
         <ArchiveDownload key={user.id} owner={user.id} db={db} />
-        <a className="button" href={local('/espace')}>
+        <a className="button" href={local('/workspace')}>
           {tr('Mon espace')}
         </a>
         <Button

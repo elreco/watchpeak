@@ -18,9 +18,9 @@ import { readFileSync } from 'node:fs'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 
 test('Le retour de connexion conserve les filtres et refuse les autres destinations', () => {
-  const path = '/titre/series-tt0903747?season=4&source=TMDB&axes=seasons&lang=de'
+  const path = '/title/series-tt0903747?season=4&source=TMDB&axes=seasons&lang=de'
   assert.equal(returnPathAfterLogin(path + '&code=temporary#fragment'), path)
-  assert.equal(returnPathAfterLogin('/classements/films?lang=es'), '/classements/films?lang=es')
+  assert.equal(returnPathAfterLogin('/rankings/movies?lang=es'), '/rankings/movies?lang=es')
   assert.equal(returnPathAfterLogin('/?lang=pt'), '/?lang=pt')
   for (const bad of [
     null,
@@ -28,7 +28,7 @@ test('Le retour de connexion conserve les filtres et refuse les autres destinati
     '//example.org',
     '/\\example.org',
     'https://example.org',
-    '/titre/invalide',
+    '/title/invalide',
     '/api/../',
   ]) {
     assert.equal(returnPathAfterLogin(bad), '/')
@@ -143,14 +143,14 @@ test('Les six langues sont complètes, isolées côté serveur et reliées par h
   await Promise.all(
     locales.map(async (code) => {
       const tr = translator(code)
-      const p = await resolvePage('/methode', root, new URLSearchParams({ lang: code }))
+      const p = await resolvePage('/methodology', root, new URLSearchParams({ lang: code }))
       const html = htmlPage(
         '<html lang="fr"><!--page-head--><!--app-shell--><!--page-data--></html>',
         p,
         '',
       )
       assert.ok(html.includes('lang="' + languages[code].tag + '"'))
-      assert.ok(html.includes('rel="canonical" href="' + root + localURL('/methode', code) + '"'))
+      assert.ok(html.includes('rel="canonical" href="' + root + localURL('/methodology', code) + '"'))
       assert.equal((html.match(/hreflang=/g) ?? []).length, locales.length + 1)
       assert.ok(html.includes(tr('Sources et méthode')) || code === 'fr')
       assert.ok(readFileSync('public/flags/' + languages[code].flag + '.svg', 'utf-8').includes('<svg'))
@@ -167,7 +167,7 @@ test('Grille transposée et partage localisé, sans paramètre de session', () =
   assert.match(svg, />E3</)
   assert.doesNotMatch(svg, /secret|Moyenne des épisodes/)
   const head = pageHead({
-    path: '/titre/' + title.id,
+    path: '/title/' + title.id,
     status: 200,
     origin: 'https://www.watchpeak.app',
     selection: [],

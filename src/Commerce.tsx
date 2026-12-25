@@ -1,3 +1,4 @@
+import { titlePath } from '../shared/pages.ts'
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
@@ -72,7 +73,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
   const [syncing, setSyncing] = useState(false)
   const [studioFocus, focusKey] = useState(false)
   useEffect(() => {
-    if (path === '/espace' && studioFocus && member && !syncing)
+    if (path === '/workspace' && studioFocus && member && !syncing)
       document.getElementById('studio')?.scrollIntoView({ block: 'start' })
   }, [path, studioFocus, member?.plan, syncing])
   useEffect(() => {
@@ -90,7 +91,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
     return () => window.removeEventListener('hashchange', chooseFromLocation)
   }, [])
   useEffect(() => {
-    if (path === '/vote') return
+    if (path === '/poll') return
     const controller = new AbortController()
     void fetch('/api/billing/status', {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
@@ -108,7 +109,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
     setConflict(undefined)
     setMember(undefined)
     setError(false)
-    if (!user || !db || path === '/vote') return
+    if (!user || !db || path === '/poll') return
     let active = true
     let attempts = 0
     let timer: number
@@ -196,18 +197,18 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
     </Button>
   )
   const waiting = <PanelLoading label={tr('Chargement du compte…')} />
-  if (path === '/vote')
+  if (path === '/poll')
     return (
       <main className="wrap page commerce">
         <Audience key={user?.id} account={account} signIn={signIn} />
       </main>
     )
-  if (path === '/espace')
+  if (path === '/workspace')
     return (
       <main className="wrap page commerce">
         <div className="commerceRow">
           <h1>{tr('Mon espace')}</h1>
-          <a href={local('/offres')}>{tr('Offres et tarifs')} ↗</a>
+          <a href={local('/pricing')}>{tr('Offres et tarifs')} ↗</a>
         </div>
         {user && <ListShortcut list={account.list} />}
         {error && <p role="alert">{tr(errorText)}</p>}
@@ -229,13 +230,15 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                 'Connecte-toi pour créer ou révoquer ta clé Studio. Les outils gratuits sont accessibles sans clé.',
               )}
               <br />
-              <a href={local('/offres?plan=studio&from=workspace#studio')}>{tr('Découvrir Studio')} ↗</a>
+              <a href={local('/pricing?plan=studio&from=workspace#studio')}>
+                {tr('Découvrir Studio')} ↗
+              </a>
             </EmptyState>
           ) : (
             <EmptyState kind="votes" title={tr('Lance ton premier vote')} actions={access}>
               {tr('Invite ton audience à noter chaque épisode. La première campagne est gratuite.')}
               <br />
-              <a href={local('/offres?plan=studio&from=workspace#studio')}>
+              <a href={local('/pricing?plan=studio&from=workspace#studio')}>
                 {tr('Clé API')} · {tr('Découvrir Studio')}
               </a>
             </EmptyState>
@@ -269,7 +272,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                     {tr('Historique, comparaison et analyse')} · {tr('200 000 requêtes par mois')}
                   </p>
                 </div>
-                <a className="button" href={local('/offres?plan=studio&from=workspace#studio')}>
+                <a className="button" href={local('/pricing?plan=studio&from=workspace#studio')}>
                   {tr('Découvrir Studio')}
                   <ArrowRight />
                 </a>
@@ -304,7 +307,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
     query.set('plan', plan.tier)
     if (plan.interval === 'year') query.set('cycle', 'year')
     else query.delete('cycle')
-    window.history.replaceState(null, '', '/offres?' + query.toString() + '#' + plan.tier)
+    window.history.replaceState(null, '', '/pricing?' + query.toString() + '#' + plan.tier)
     void open(plan.key)
   }
   return (
@@ -392,7 +395,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                   {tr('Offre actuelle')}
                 </span>
               ) : !plan ? (
-                <a className="button" href={local('/explorer/series')}>
+                <a className="button" href={local('/explore/series')}>
                   {tr('Explorer')}
                 </a>
               ) : member && member.plan !== 'free' ? (
@@ -401,7 +404,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                     {tr('Gérer mon abonnement')}
                   </Button>
                 ) : (
-                  <a className="button" href={local('/espace')}>
+                  <a className="button" href={local('/workspace')}>
                     {tr('Mon espace')}
                   </a>
                 )
@@ -426,7 +429,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
                 <a
                   className="button"
                   data-variant={tier === focus ? 'primary' : 'secondary'}
-                  href={local(tier === 'studio' ? '/api#analyze_ratings' : '/espace')}
+                  href={local(tier === 'studio' ? '/api#analyze_ratings' : '/workspace')}
                 >
                   {tr(tier === 'studio' ? 'Tester la console' : 'Essayer gratuitement')}
                   <ArrowRight />
@@ -469,7 +472,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
               {tr('Choisir')} Plus · {price(plus.amount)} / {tr(annual ? 'an' : 'mois')} <ArrowRight />
             </Button>
           ) : (
-            <a className="button" href={local('/explorer/series')}>
+            <a className="button" href={local('/explore/series')}>
               {tr('Explorer')} <ArrowRight />
             </a>
           )}
@@ -522,7 +525,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
         </span>
         {portal}
       </div>
-      <section className="planComparison" id="comparatif">
+      <section className="planComparison" id="comparison">
         <h2>{tr('Comparer les offres')}</h2>
         <div tabIndex={0} role="region" aria-label={tr('Comparer les offres')}>
           <table>
@@ -661,7 +664,7 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
       setBusy(false)
       return
     }
-    location.assign(local('/vote?id=' + data))
+    location.assign(local('/poll?id=' + data))
   }
   return (
     <>
@@ -675,7 +678,7 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
         </p>
         {!items && !error && <PanelLoading label={tr('Chargement…')} />}
         {items?.map((p) => (
-          <a key={p.id} className="pollLink" href={local('/vote?id=' + p.id)}>
+          <a key={p.id} className="pollLink" href={local('/poll?id=' + p.id)}>
             <b>{p.label}</b>
             <span>
               {titleName(p.title_id)} · S{p.season} {p.closed ? '· ' + tr('Terminé') : ''} ↗
@@ -737,7 +740,7 @@ function Workspace({ account, member }: { account: Props['account']; member: Mem
           </form>
         ) : (
           items && (
-            <a href={local('/offres?plan=creator&from=campaigns#creator')}>
+            <a href={local('/pricing?plan=creator&from=campaigns#creator')}>
               {tr('Plus de campagnes avec Creator')} ↗
             </a>
           )
@@ -890,7 +893,7 @@ function Personal({ account, member }: { account: Props['account']; member: Memb
           <RatingReport scores={rows.map((row) => row.score)} />
           <h3>{tr('Moyennes par titre')}</h3>
           {Object.entries(groups).map(([id, list]) => (
-            <a key={id} href={local('/titre/' + id)} className="pollLink">
+            <a key={id} href={local(titlePath({ id }))} className="pollLink">
               {titleName(id)} <b>{scoreText(mean(list!.map((v) => v.score)))}/10</b>
             </a>
           ))}
@@ -898,7 +901,7 @@ function Personal({ account, member }: { account: Props['account']; member: Memb
       ) : (
         <p>
           {rows.length} · {tr('Mes notes')} ·{' '}
-          <a href={local('/offres?plan=plus&from=ratings#plus')}>{tr('Bilan personnel')} · Plus ↗</a>
+          <a href={local('/pricing?plan=plus&from=ratings#plus')}>{tr('Bilan personnel')} · Plus ↗</a>
         </p>
       )}
     </section>
@@ -1043,7 +1046,7 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
   }
   async function share() {
     try {
-      await navigator.clipboard.writeText(location.origin + local('/vote?id=' + current.id))
+      await navigator.clipboard.writeText(location.origin + local('/poll?id=' + current.id))
       setCopied(true)
       setError(false)
     } catch {
@@ -1116,7 +1119,7 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
   return (
     <>
       <div className="commerceRow">
-        <a href={local('/titre/' + poll.title_id)}>
+        <a href={local(titlePath({ id: poll.title_id }))}>
           {titleName(poll.title_id)} · {tr('Saison')} {poll.season}
         </a>
         <Button onClick={share}>

@@ -75,7 +75,7 @@ export function useWatchlist(
   }, [ready, user, db])
   // Recheck an open counter without starting a second session or a permanent socket.
   useEffect(() => {
-    if (!ready || !user || !(listDialog || path === '/liste' || path === '/espace')) return
+    if (!ready || !user || !(listDialog || path === '/watchlist' || path === '/workspace')) return
     const check = () => {
       if (!document.hidden && Date.now() - lastRead.current > 1000) void session.current?.refresh()
     }

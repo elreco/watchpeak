@@ -47,7 +47,7 @@ Relance le client et demande-lui de chercher Breaking Bad puis de consulter les 
 
 ## Intégrer Studio
 
-Une fois abonné, crée ta clé dans [Mon espace](https://www.watchpeak.app/espace#studio). Copie-la dès la création dans le gestionnaire de secrets de ton serveur. Chaque création remplace la précédente. Seule l’empreinte est conservée. Évite les URL, le JavaScript distribué à tes utilisateurs et les fichiers versionnés. Voici trois appels à lancer après avoir défini `WATCHPEAK_KEY` dans ton environnement.
+Une fois abonné, crée ta clé dans [Mon espace](https://www.watchpeak.app/workspace#studio). Copie-la dès la création dans le gestionnaire de secrets de ton serveur. Chaque création remplace la précédente. Seule l’empreinte est conservée. Évite les URL, le JavaScript distribué à tes utilisateurs et les fichiers versionnés. Voici trois appels à lancer après avoir défini `WATCHPEAK_KEY` dans ton environnement.
 
 ```sh
 curl -sS 'https://www.watchpeak.app/v1/analyze' \

@@ -17,7 +17,7 @@ export function TitleOverview({ title }: { title: Title }) {
       </h2>
       <p>{overview(title, locale)}</p>
       <p className="provenance">
-        <a href={local('/methode')}>{tr('Méthode de calcul')}</a> ·{' '}
+        <a href={local('/methodology')}>{tr('Méthode de calcul')}</a> ·{' '}
         <a href={local(categoryPath(title.kind, true))}>
           {tr('Classement')} {tr(labels[title.kind])}
         </a>
@@ -90,7 +90,7 @@ export function Method() {
           'La moyenne d’une saison utilise les épisodes notés et ignore les absences. Le titre a sa propre note. Un spectateur peut aimer la série entière sans noter chaque épisode.',
         )}
       </p>
-      <a className="exampleLink" href={local('/titre/series-tt0903747?season=5')}>
+      <a className="exampleLink" href={local('/title/series-tt0903747?season=5')}>
         {tr('Explorer la saison 5 de Breaking Bad')} <ArrowRight />
       </a>
       <h2>{tr('Comment interpréter les statistiques ?')}</h2>
@@ -187,7 +187,7 @@ export function Method() {
         {tr(
           'Tu peux commenter sans noter et noter sans commenter. Les réponses et les réactions ne changent jamais la moyenne. Tu choisis sur ton profil les notes associées à ton pseudo.',
         )}{' '}
-        <a href={local('/mon-profil')}>{tr('Mon profil')}</a>
+        <a href={local('/profile')}>{tr('Mon profil')}</a>
       </p>
       <a className="exampleLink" href={local('/api')}>
         {tr('Consulter l’API et le serveur MCP')} <ArrowRight />
@@ -232,15 +232,15 @@ export function Footer() {
       </div>
       <div>
         <b>Watch Peak</b>
-        <a href={local('/espace')}>{tr('Mon espace')}</a>
-        <a href={local('/comparer')}>{tr('Comparer')}</a>
-        <a href={local('/offres')}>{tr('Offres et tarifs')}</a>
-        <a href={local('/methode')}>{tr('Sources et méthode')}</a>
+        <a href={local('/workspace')}>{tr('Mon espace')}</a>
+        <a href={local('/compare')}>{tr('Comparer')}</a>
+        <a href={local('/pricing')}>{tr('Offres et tarifs')}</a>
+        <a href={local('/methodology')}>{tr('Sources et méthode')}</a>
         <a href={local('/api')}>
           <CodeXml /> {tr('API et MCP')}
         </a>
-        <a href={local('/communaute')}>{tr('Communauté')}</a>
-        <a href={local('/liste')}>{tr('Ma liste')}</a>
+        <a href={local('/community')}>{tr('Communauté')}</a>
+        <a href={local('/watchlist')}>{tr('Ma liste')}</a>
         <RepositoryLink />
       </div>
     </footer>

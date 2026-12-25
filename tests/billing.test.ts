@@ -45,10 +45,10 @@ test('Stripe refuse les événements modifiés, expirés et de la mauvaise insta
   assert.throws(() => verifyEvent(client, Buffer.from(payload), old, secret, false))
 })
 test('Le retour de connexion conserve uniquement un identifiant de vote valide', () => {
-  const poll = '/vote?id=00000000-0000-0000-0000-000000000001'
+  const poll = '/poll?id=00000000-0000-0000-0000-000000000001'
   assert.equal(returnPathAfterLogin(poll + '&next=https://example.com'), poll)
-  assert.equal(returnPathAfterLogin('/vote?id=javascript:void(0)'), '/')
-  assert.equal(returnPathAfterLogin('/espace?checkout=success'), '/espace')
+  assert.equal(returnPathAfterLogin('/poll?id=javascript:void(0)'), '/')
+  assert.equal(returnPathAfterLogin('/workspace?checkout=success'), '/workspace')
 })
 
 test('Une facture mal réglée, remboursée ou contestée ne débloque pas les droits', async () => {
@@ -113,6 +113,11 @@ test('Les quatre prix sont contrôlés par environnement, périodicité et caté
     const params = checkoutParams('cus', price.id, 'https://watchpeak.example', 'session', plan)
     assert.match(params.integration_identifier!, /^watchpeak_web_[a-z]{8}$/)
     assert.equal(params.metadata?.offer, plan.key)
+    assert.equal(
+      params.success_url,
+      'https://watchpeak.example/workspace?checkout=success' + (plan.tier === 'studio' ? '#studio' : ''),
+    )
+    assert.equal(new URL(params.cancel_url!).pathname, '/pricing')
     assert.equal(params.cancel_url?.includes('cycle=year'), plan.interval === 'year')
   }
 })
@@ -191,11 +196,11 @@ test('Seuls les points d’entrée reconnus accompagnent le choix du forfait', (
   assert.equal(params('console').metadata?.entry, 'console')
   assert.equal(params('https://untrusted.invalid/?x').subscription_data?.metadata?.entry, 'pricing')
   assert.equal(
-    returnPathAfterLogin('/offres?plan=studio&from=console#studio'),
-    '/offres?plan=studio&from=console#studio',
+    returnPathAfterLogin('/pricing?plan=studio&from=console#studio'),
+    '/pricing?plan=studio&from=console#studio',
   )
   assert.equal(
-    returnPathAfterLogin('/offres?plan=creator&from=unknown#creator'),
-    '/offres?plan=creator#creator',
+    returnPathAfterLogin('/pricing?plan=creator&from=unknown#creator'),
+    '/pricing?plan=creator#creator',
   )
 })

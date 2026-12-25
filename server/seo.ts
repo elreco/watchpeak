@@ -37,11 +37,11 @@ const copy: Record<string, [string, string]> = {
     'Watch Peak — Notes de séries, films, jeux vidéo et animés',
     'Comparez les notes du public et de la presse. Visualisez les épisodes par saison, trouvez les meilleurs titres et partagez vos graphiques avec Watch Peak.',
   ],
-  '/comparer': [
+  '/compare': [
     'Comparer deux titres | Watch Peak',
     'Compare les notes des séries, films, jeux et animés, plateforme par plateforme.',
   ],
-  '/methode': [
+  '/methodology': [
     'Comment Watch Peak calcule les notes et les classements',
     'Sources, moyenne sur 10, pourcentages, notes de la communauté et lecture des heatmaps. Comprenez les calculs de Watch Peak avec des exemples.',
   ],
@@ -49,13 +49,13 @@ const copy: Record<string, [string, string]> = {
     'API et MCP des notes de la communauté | Watch Peak',
     'Utilisez les notes agrégées de Watch Peak depuis votre application ou votre assistant IA. Découvrez les outils MCP et les routes de l’API REST.',
   ],
-  '/offres': [
+  '/pricing': [
     'Offres et tarifs | Watch Peak',
     'Comparez les offres Plus, Creator et Studio. Les notes et une première campagne de vote sont gratuites.',
   ],
-  '/espace': ['Mon espace | Watch Peak', 'Mon espace'],
-  '/vote': ['Vote de la communauté | Watch Peak', 'Vote de la communauté'],
-  '/liste': ['Ma liste | Watch Peak', 'Vos titres enregistrés sur Watch Peak.'],
+  '/workspace': ['Mon espace | Watch Peak', 'Mon espace'],
+  '/poll': ['Vote de la communauté | Watch Peak', 'Vote de la communauté'],
+  '/watchlist': ['Ma liste | Watch Peak', 'Vos titres enregistrés sur Watch Peak.'],
   '/auth/callback': ['Connexion | Watch Peak', 'Retour de connexion à Watch Peak.'],
   '/design-system': ['Design system | Watch Peak', 'Composants de Watch Peak.'],
 }
@@ -66,13 +66,13 @@ function metadata(page: PageData) {
   if (isSocialPath(path)) {
     const tr = translator(page.locale)
     return [
-      tr(path === '/communaute' ? 'Communauté' : path === '/mon-profil' ? 'Mon profil' : 'Profil') +
+      tr(path === '/community' ? 'Communauté' : path === '/profile' ? 'Mon profil' : 'Profil') +
         ' | Watch Peak',
       tr('Découvre les notes et les discussions de la communauté.'),
     ]
   }
   const kind = pageKind(path)
-  const rank = path.startsWith('/classements/')
+  const rank = path.startsWith('/rankings/')
   if (page.locale && page.locale !== 'fr') {
     const tr = translator(page.locale)
     const branded = (label: string) => label + ' | Watch Peak'
@@ -113,19 +113,19 @@ function metadata(page: PageData) {
         tr(copy[path][1]),
       ]
     const text =
-      path === '/comparer'
+      path === '/compare'
         ? 'Comparer deux titres'
-        : path === '/offres'
+        : path === '/pricing'
           ? 'Offres et tarifs'
-          : path === '/vote'
+          : path === '/poll'
             ? 'Vote de la communauté'
-            : path === '/espace'
+            : path === '/workspace'
               ? 'Mon espace'
               : path === '/api'
                 ? 'API et MCP'
-                : path === '/methode'
+                : path === '/methodology'
                   ? 'Sources et méthode'
-                  : path === '/liste'
+                  : path === '/watchlist'
                     ? 'Ma liste'
                     : 'Connexion'
     return [branded(tr(text)), tr(copy[path]?.[1] ?? text)]
@@ -250,7 +250,7 @@ function structured(page: PageData, name: string, description: string) {
     )
   } else if (kind || path === '/') {
     const items = kind
-      ? path.startsWith('/classements/')
+      ? path.startsWith('/rankings/')
         ? ordered(selection, kind)
         : selection.filter((t) => t.kind === kind)
       : featuredPicks.map((id) => selection.find((t) => t.id === id)!).filter(Boolean)
@@ -266,15 +266,15 @@ function structured(page: PageData, name: string, description: string) {
       })),
     }
     if (items.length) doc.mainEntity = list
-    if (kind) crumbs.push({ name: tr(categoryTitle(kind, path.startsWith('/classements/'))), item: url })
+    if (kind) crumbs.push({ name: tr(categoryTitle(kind, path.startsWith('/rankings/'))), item: url })
   } else
     crumbs.push({
       name: tr(
-        path === '/comparer'
+        path === '/compare'
           ? 'Comparer deux titres'
-          : path === '/offres'
+          : path === '/pricing'
             ? 'Offres et tarifs'
-            : path === '/methode'
+            : path === '/methodology'
               ? 'Sources et méthode'
               : 'API et MCP',
       ),
@@ -407,11 +407,11 @@ export function guide(origin: string) {
     '',
     '## Méthode et attribution',
     '',
-    link('Sources, calcul des scores et limites', '/methode'),
+    link('Sources, calcul des scores et limites', '/methodology'),
     link('API et MCP des notes communautaires', '/api'),
     link('Schéma OpenAPI', '/openapi.json'),
-    link('Offres et tarifs', '/offres'),
-    link('Comparer deux titres', '/comparer'),
+    link('Offres et tarifs', '/pricing'),
+    link('Comparer deux titres', '/compare'),
     '',
     'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les membres de Watch Peak attribuent une note sur 10 à chaque titre ou épisode de leur choix.',
     '',

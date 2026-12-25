@@ -353,7 +353,7 @@ export function Developers({ origin }: { origin: string }) {
             <FileJson />
             OpenAPI
           </a>
-          <a href={local('/espace#studio')} className="button" data-variant="primary">
+          <a href={local('/workspace#studio')} className="button" data-variant="primary">
             <KeyRound />
             {tr('Ma clé API')}
           </a>
@@ -375,7 +375,7 @@ export function Developers({ origin }: { origin: string }) {
                 ))}
             </div>
           ))}
-          <a className="textLink" href={local('/offres?plan=studio&from=console#studio')}>
+          <a className="textLink" href={local('/pricing?plan=studio&from=console#studio')}>
             {tr('Découvrir Studio')}
             <ArrowRight />
           </a>
@@ -518,7 +518,7 @@ export function Developers({ origin }: { origin: string }) {
               <span>
                 {tr('200 000 requêtes par mois')} · 99 €/{tr('mois')}
               </span>
-              <a href={local('/offres?plan=studio&from=console#studio')}>
+              <a href={local('/pricing?plan=studio&from=console#studio')}>
                 {tr('Découvrir Studio')} <ArrowRight />
               </a>
             </div>
@@ -701,7 +701,7 @@ export function Developers({ origin }: { origin: string }) {
             '60 requêtes par minute par adresse IP. Les notes des plateformes tierces restent sur le site.',
           )}
         </small>
-        <a className="textLink" href={local('/offres?plan=studio&from=console#studio')}>
+        <a className="textLink" href={local('/pricing?plan=studio&from=console#studio')}>
           {tr('Comparer les offres')} <ArrowUpRight />
         </a>
       </div>

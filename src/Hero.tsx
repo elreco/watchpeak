@@ -234,7 +234,7 @@ export function Hero({
                 className="button duelLink"
                 aria-label={tr('Comparer')}
                 title={tr('Comparer')}
-                href={local('/comparer?left=' + title.id)}
+                href={local('/compare?left=' + title.id)}
               >
                 <Columns2 />
                 <span>{tr('Comparer')}</span>

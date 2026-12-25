@@ -15,7 +15,7 @@ export function comparisonIds(params: URLSearchParams) {
 }
 export function duelPath(left: string, right: string) {
   const [a, b] = comparisonIds(new URLSearchParams({ left, right }))
-  return '/comparer?left=' + a + '&right=' + b
+  return '/compare?left=' + a + '&right=' + b
 }
 export function sourceRows(a: Title, b: Title) {
   const key = (r: Title['ratings'][number]) => r.source + (r.positive ? '%' : '/10')

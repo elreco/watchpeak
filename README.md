@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.watchpeak.app/?lang=en"><strong>Open Watch Peak ↗</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://www.watchpeak.app/titre/series-tt0903747?lang=en">Try a heatmap</a>
+  <a href="https://www.watchpeak.app/title/series-tt0903747?lang=en">Try a heatmap</a>
   &nbsp; · &nbsp;
   <a href="https://www.watchpeak.app/api?lang=en">API &amp; MCP</a>
   &nbsp; · &nbsp;
@@ -20,20 +20,20 @@ In the example above, each row is a season and each tile is an episode. **S3 E7*
 
 | Open a title | Try this |
 | --- | --- |
-| [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?lang=en&season=5) | Find the strongest three-episode run in the final season. |
-| [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692?lang=en) | Compare averages and rating counts across sources. |
-| [Elden Ring](https://www.watchpeak.app/titre/game-1245620?lang=en) | Check what percentage of Steam reviews are positive. |
-| [Attack on Titan](https://www.watchpeak.app/titre/anime-16498?lang=en&axes=seasons) | Follow the first season’s 25 episodes down a single column. |
+| [Breaking Bad](https://www.watchpeak.app/title/series-tt0903747?lang=en&season=5) | Find the strongest three-episode run in the final season. |
+| [Interstellar](https://www.watchpeak.app/title/movie-tt0816692?lang=en) | Compare averages and rating counts across sources. |
+| [Elden Ring](https://www.watchpeak.app/title/game-1245620?lang=en) | Check what percentage of Steam reviews are positive. |
+| [Attack on Titan](https://www.watchpeak.app/title/anime-16498?lang=en&axes=seasons) | Follow the first season’s 25 episodes down a single column. |
 
-[Compare any two titles](https://www.watchpeak.app/comparer?left=series-tt0903747&right=series-tt3032476&lang=en) from the catalog. Swap sides, check each platform and compare season averages. Copy the link to keep both picks.
+[Compare any two titles](https://www.watchpeak.app/compare?left=series-tt0903747&right=series-tt3032476&lang=en) from the catalog. Swap sides, check each platform and compare season averages. Copy the link to keep both picks.
 
 Open **Share** on a title page. The **Video**, **Portrait** and **Landscape** tabs combine the cover and banner, when available, with ratings and a labelled episode heatmap. The current season, source and axis selection carry over. Use the arrows to select a section of a long series. Add a headline, a handle and your choice of colour.
 
 Your browser creates the personalized files locally. Export a silent 5, 7 or 10 second MP4 or WebM at 1080 × 1920 for TikTok, YouTube Shorts and Instagram Reels, or download a portrait (1080 × 1920) or landscape (1200 × 630) PNG. Use the share sheet on supported devices. Copied links and their public preview cards do not include your handle or headline.
 
-To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/espace?lang=en). Poll votes stay separate from the public score.
+To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/workspace?lang=en). Poll votes stay separate from the public score.
 
-The interface supports English, French, Spanish, German, Italian and Brazilian Portuguese. [How ratings are calculated](https://www.watchpeak.app/methode?lang=en)
+The interface supports English, French, Spanish, German, Italian and Brazilian Portuguese. [How ratings are calculated](https://www.watchpeak.app/methodology?lang=en)
 
 ## Build with Watch Peak
 
@@ -67,11 +67,11 @@ Without provider keys, you can still search 53,365 films from the included offli
 
 ### IMDb ratings
 
-For [personal, non-commercial use](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX), run `npm run imdb:local` after installing dependencies. Watch Peak downloads the [daily ratings and episode files](https://data.imdb.com/non-commercial-datasets/) directly from IMDb. No provider key or AWS account is needed. Open the [IMDb episode grid](http://127.0.0.1:8091/titre/series-tt0903747?source=IMDb&lang=en) or [inspect the import](http://127.0.0.1:8091/api/health).
+For [personal, non-commercial use](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX), run `npm run imdb:local` after installing dependencies. Watch Peak downloads the [daily ratings and episode files](https://data.imdb.com/non-commercial-datasets/) directly from IMDb. No provider key or AWS account is needed. Open the [IMDb episode grid](http://127.0.0.1:8091/title/series-tt0903747?source=IMDb&lang=en) or [inspect the import](http://127.0.0.1:8091/api/health).
 
 The personal server runs on loopback, keeps the index in SQLite and does not connect to Supabase. While running it checks for a new release every five minutes and every minute once the current publication is 22 hours old. An unchanged file requires only a conditional HEAD request. Its [lookup endpoints](docs/connecteurs.md#imdb-en-local) are local only.
 
-[Watch Peak’s hosted episode grid](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb&lang=en) uses the latest verified release until its replacement passes validation. Hosted display is disabled by default and requires [separate rights and configuration](docs/connecteurs.md#imdb). The repository and Docker image contain no IMDb files. The public REST and MCP interfaces serve community ratings only.
+[Watch Peak’s hosted episode grid](https://www.watchpeak.app/title/series-tt0903747?source=IMDb&lang=en) uses the latest verified release until its replacement passes validation. Hosted display is disabled by default and requires [separate rights and configuration](docs/connecteurs.md#imdb). The repository and Docker image contain no IMDb files. The public REST and MCP interfaces serve community ratings only.
 
 <details>
 <summary><strong>Set up accounts, voting and deployment</strong></summary>
@@ -88,7 +88,7 @@ Stripe is optional. Payments are off by default. See the [self-hosting guide in 
 
 ## Community data
 
-[Explore member profiles](https://www.watchpeak.app/communaute?lang=en) or [choose which ratings to share](https://www.watchpeak.app/mon-profil?lang=en). Each title and episode has its own discussion with replies, spoiler controls and reactions. See the [community guide](docs/community.md) for visibility, moderation and optional review imports.
+[Explore member profiles](https://www.watchpeak.app/community?lang=en) or [choose which ratings to share](https://www.watchpeak.app/profile?lang=en). Each title and episode has its own discussion with replies, spoiler controls and reactions. See the [community guide](docs/community.md) for visibility, moderation and optional review imports.
 
 Find a title, then request its community ratings. The API returns Watch Peak averages and rating counts. Third-party scores stay on the website.
 

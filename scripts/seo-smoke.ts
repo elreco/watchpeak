@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { redirectPath } from '../shared/redirects.ts'
 import { indexPaths, otherPaths, featuredPicks } from '../shared/pages.ts'
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:8080').origin
 async function get(path: string, status = 200) {
@@ -18,19 +19,35 @@ assert.deepEqual(
   indexPaths.map((path) => base + path),
 )
 const guide = await read('/llms.txt')
-assert.ok(guide.includes(base + '/methode'))
+assert.ok(guide.includes(base + '/methodology'))
 const redirects = [
   ['/index.html', '/'],
-  ['/classements', '/classements/series'],
-  ['/explorer', '/explorer/series'],
-  ['/methode/', '/methode'],
+  ['/rankings', '/rankings/series'],
+  ['/explore', '/explore/series'],
+  ['/methodology/', '/methodology'],
+  [
+    '/titre/series-tt0903747?season=5&source=Watch+Peak&lang=fr',
+    '/title/series-tt0903747?season=5&source=Watch+Peak&lang=fr',
+  ],
+  ['/classements/films/', '/rankings/movies'],
+  ['/explorer/jeux?lang=en', '/explore/games?lang=en'],
+  ['/offres?plan=plus&cycle=year', '/pricing?plan=plus&cycle=year'],
+  ['/membre/Example_2', '/members/Example_2'],
+  ['/communaute', '/community'],
+  ['/espace?checkout=success', '/workspace?checkout=success'],
+  ['/mon-profil', '/profile'],
+  ['/methode', '/methodology'],
+  ['/comparer?left=game-1245620', '/compare?left=game-1245620'],
+  ['/liste', '/watchlist'],
+  ['/vote?id=00000000-0000-0000-0000-000000000001', '/poll?id=00000000-0000-0000-0000-000000000001'],
 ]
 for (const [url, to] of redirects) {
   const r = await get(url, 301)
   assert.equal(r.headers.get('location'), to)
 }
-for (const path of [...otherPaths, '/titre/inconnu', '/page-absente']) {
-  const r = await get(path, otherPaths.includes(path) ? 200 : 404)
+const privatePages = [...otherPaths, '/community', '/profile', '/members/Example_2']
+for (const path of [...privatePages, '/title/invalid', '/missing-page']) {
+  const r = await get(path, privatePages.includes(path) ? 200 : 404)
   assert.match(r.headers.get('x-robots-tag')!, /noindex/)
   const html = await r.text()
   assert.doesNotMatch(html, /rel="canonical"|application\/ld\+json/)
@@ -59,20 +76,24 @@ const check = async (path: string) => {
   assert.equal(graph.at(-1).url, base + path)
   const main = html.match(/<main[\s\S]*?<\/main>/)?.[0]
   assert.ok(main && main.length > 140, path)
-  for (const [, url] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) links.add(url.split('?')[0])
+  for (const [, url] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
+    const href = url.split(/[?#]/)[0]
+    assert.equal(redirectPath(href), undefined, path + ' → ' + href)
+    links.add(href)
+  }
   if (path === '/') {
     assert.match(main, /Face à face/)
-    for (const id of featuredPicks) assert.ok(main.includes('/titre/' + id))
+    for (const id of featuredPicks) assert.ok(main.includes('/title/' + id))
   }
-  if (path.startsWith('/titre/')) {
+  if (path.startsWith('/title/')) {
     assert.match(main, /en chiffres/)
     if (main.includes('Dernière fiche disponible')) cached++
     assert.ok(
       graph.some((n: { '@type': string }) => ['TVSeries', 'Movie', 'VideoGame'].includes(n['@type'])),
     )
   }
-  if (path.startsWith('/explorer/') || path.startsWith('/classements/'))
-    assert.ok(main.includes('href="/titre/'), path)
+  if (path.startsWith('/explore/') || path.startsWith('/rankings/'))
+    assert.ok(main.includes('href="/title/'), path)
 }
 const errors: string[] = []
 const audit = async (path: string) => {
@@ -82,16 +103,16 @@ const audit = async (path: string) => {
     errors.push(path + ' · ' + String(e).slice(0, 170))
   }
 }
-for (const path of indexPaths.filter((path) => !path.startsWith('/titre/'))) await audit(path)
-const pool = indexPaths.filter((path) => path.startsWith('/titre/') && !path.includes('/anime-'))
+for (const path of indexPaths.filter((path) => !path.startsWith('/title/'))) await audit(path)
+const pool = indexPaths.filter((path) => path.startsWith('/title/') && !path.includes('/anime-'))
 await Promise.all(
   [0, 1].map(async () => {
     for (let next = pool.shift(); next; next = pool.shift()) await audit(next)
   }),
 )
-for (const path of indexPaths.filter((path) => path.startsWith('/titre/anime-'))) await audit(path)
-const filtered = await read('/titre/series-tt0903747?season=5&source=TVmaze&utm_campaign=controle')
-assert.ok(filtered.includes('rel="canonical" href="' + base + '/titre/series-tt0903747"'))
+for (const path of indexPaths.filter((path) => path.startsWith('/title/anime-'))) await audit(path)
+const filtered = await read('/title/series-tt0903747?season=5&source=TVmaze&utm_campaign=controle')
+assert.ok(filtered.includes('rel="canonical" href="' + base + '/title/series-tt0903747"'))
 assert.match(filtered, /series-tt0903747\.png\?season=5&amp;source=TVmaze/)
 assert.ok(!filtered.includes('utm_campaign'))
 const cover = await get('/brand/watch-peak.png')

@@ -3,8 +3,8 @@ import { refreshMs } from '../shared/freshness.ts'
 import { comparisonIds, duelPath } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
-import { type PageData, pageKind, otherPaths, categoryPath, frontIDs } from '../shared/pages.ts'
-import { validId, mergeCommunity } from '../shared/model.ts'
+import { type PageData, pageKind, otherPaths, titleIdFromPath, frontIDs } from '../shared/pages.ts'
+import { mergeCommunity } from '../shared/model.ts'
 import { scope } from '../shared/share.ts'
 import { detail, selection } from './catalog.ts'
 import { config, community } from './community.ts'
@@ -27,12 +27,7 @@ async function within<T>(request: Promise<T>, limit: number): Promise<T | undefi
     clearTimeout(timer)
   }
 }
-export function redirectPath(path: string) {
-  if (path === '/index.html') return '/'
-  if (path === '/explorer' || path === '/classements')
-    return categoryPath('series', path === '/classements')
-  if (/^\/[a-z0-9/-]+\/$/.test(path) && !path.includes('//')) return path.slice(0, -1)
-}
+export { redirectPath } from '../shared/redirects.ts'
 
 export async function resolvePage(
   path: string,
@@ -62,7 +57,7 @@ async function resolveContent(
     config,
     selection: [],
   }
-  if (path === '/comparer') {
+  if (path === '/compare') {
     const ids = comparisonIds(params)
     return { ...base, selection: directory(), query: duelPath(...ids).split('?')[1] }
   }
@@ -80,21 +75,21 @@ async function resolveContent(
   const kind = pageKind(path)
   if (kind) {
     const initial = directory().filter((t) => t.kind === kind)
-    if (path.startsWith('/classements/') && !initial.some((t) => t.ratings.length)) {
+    if (path.startsWith('/rankings/') && !initial.some((t) => t.ratings.length)) {
       await within(optional(standing(initial[0].id)), 3300)
     }
     return { ...base, selection: directory().filter((t) => t.kind === kind) }
   }
   if (
     isSocialPath(path) ||
-    path === '/offres' ||
+    path === '/pricing' ||
     path === '/api' ||
-    path === '/methode' ||
+    path === '/methodology' ||
     otherPaths.includes(path)
   )
     return { ...base, selection: directory().slice(0, 6) }
-  const id = path.startsWith('/titre/') ? path.slice(7) : ''
-  if (!validId.test(id)) return { ...base, path: '/404', status: 404 }
+  const id = titleIdFromPath(path)
+  if (!id) return { ...base, path: '/404', status: 404 }
   const [item, votes] = await Promise.all([within(readDetail(id), 8500), optional(community(id))])
   const fallback = selection().find((s) => s.id === id)
   const title = item ?? (fallback ? { ...fallback, cached: true } : undefined)

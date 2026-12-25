@@ -28,13 +28,16 @@ test('Studio distingue une absence de note et une rupture de série', () => {
 })
 test('Les liens de connexion gardent le forfait ou la section Studio et écartent les retours externes', () => {
   assert.equal(
-    returnPathAfterLogin('/offres?lang=en&plan=plus&cycle=year&next=mallory#x'),
-    '/offres?plan=plus&cycle=year&lang=en#plus',
+    returnPathAfterLogin('/pricing?lang=en&plan=plus&cycle=year&next=mallory#x'),
+    '/pricing?plan=plus&cycle=year&lang=en#plus',
   )
-  assert.equal(returnPathAfterLogin('/offres?plan=studio&cycle=year'), '/offres?plan=studio#studio')
-  assert.equal(returnPathAfterLogin('/offres?plan=other&cycle=year'), '/offres')
-  assert.equal(returnPathAfterLogin('/espace?checkout=success&lang=it#studio'), '/espace?lang=it#studio')
-  assert.equal(returnPathAfterLogin('/espace#something'), '/espace')
+  assert.equal(returnPathAfterLogin('/pricing?plan=studio&cycle=year'), '/pricing?plan=studio#studio')
+  assert.equal(returnPathAfterLogin('/pricing?plan=other&cycle=year'), '/pricing')
+  assert.equal(
+    returnPathAfterLogin('/workspace?checkout=success&lang=it#studio'),
+    '/workspace?lang=it#studio',
+  )
+  assert.equal(returnPathAfterLogin('/workspace#something'), '/workspace')
 })
 test('La console génère des requêtes reproductibles sans secret dans les exemples', () => {
   const origin = 'https://test.example'

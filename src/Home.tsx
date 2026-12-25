@@ -274,7 +274,7 @@ function Rail({
   }
   return (
     <section
-      id={ranked ? 'top-episodes' : toolbar ? 'tendances' : undefined}
+      id={ranked ? 'top-episodes' : toolbar ? 'trending' : undefined}
       className={'homeBlock' + (toolbar ? ' trendingBlock' : '')}
     >
       <div className="blockTitle">
@@ -349,7 +349,12 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       document.removeEventListener('visibilitychange', update)
     }
   }, [initial])
-  if (!feed || (!feed.items.length && !feed.daily?.length)) return null
+  const hasTrends = !!(feed?.items.length || feed?.daily?.length)
+  useEffect(() => {
+    // The rankings can arrive after the initial HTML on a cold start.
+    if (hasTrends && location.hash === '#trending') document.getElementById('trending')?.scrollIntoView()
+  }, [hasTrends])
+  if (!feed || !hasTrends) return null
   const providers = [...(feed.daily?.length ? ['TMDB'] : []), ...(feed.items.length ? ['Trakt'] : [])]
   if (providers.length > 1) providers.unshift(allSources)
   const active = providers.includes(provider) ? provider : providers[0]

@@ -1,6 +1,7 @@
 import { type Locale, translator } from './locale.ts'
 import {
   aggregate,
+  validId,
   inAverage,
   labels,
   scoreText,
@@ -16,13 +17,18 @@ import { picks } from './picks.ts'
 export const kinds = Object.keys(labels) as Kind[]
 export const slugs: Record<Kind, string> = {
   series: 'series',
-  movie: 'films',
-  game: 'jeux',
-  anime: 'animes',
+  movie: 'movies',
+  game: 'games',
+  anime: 'anime',
 }
 export const categoryPath = (kind: Kind, rank = false) =>
-  (rank ? '/classements/' : '/explorer/') + slugs[kind]
-export const titlePath = (item: Pick<Card, 'id'>) => '/titre/' + item.id
+  (rank ? '/rankings/' : '/explore/') + slugs[kind]
+const titlePrefix = '/title/'
+export const titlePath = (item: Pick<Card, 'id'>) => titlePrefix + item.id
+export function titleIdFromPath(path: string) {
+  const id = path.startsWith(titlePrefix) ? path.slice(titlePrefix.length) : ''
+  return validId.test(id) ? id : ''
+}
 export const frontIDs = ['movie-tt0816692', 'series-tt11280740', 'game-1245620', 'series-tt0903747']
 export const featuredPicks = [
   'series-tt0944947',
@@ -68,13 +74,13 @@ export const pageKind = (path: string) =>
 export const indexPaths = [
   '/',
   ...kinds.flatMap((k) => [categoryPath(k), categoryPath(k, true)]),
-  '/comparer',
-  '/methode',
+  '/compare',
+  '/methodology',
   '/api',
-  '/offres',
+  '/pricing',
   ...picks.map(titlePath),
 ]
-export const otherPaths = ['/liste', '/espace', '/vote', '/auth/callback', '/design-system']
+export const otherPaths = ['/watchlist', '/workspace', '/poll', '/auth/callback', '/design-system']
 export const categoryTitle = (kind: Kind, rank: boolean) =>
   rank
     ? 'Classement des ' + { series: 'séries', game: 'jeux vidéo', anime: 'animés', movie: 'films' }[kind]

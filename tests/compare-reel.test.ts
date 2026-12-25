@@ -25,7 +25,7 @@ test('Le comparatif accepte une paire de médias différents y compris après co
   assert.match(safe[1], /^series-/)
   assert.doesNotMatch(duelPath('https://x', '..%2f'), /https|%/)
   const page = await resolvePage(
-    '/comparer',
+    '/compare',
     'https://watchpeak.example',
     new URLSearchParams(pair.split('?')[1]),
   )

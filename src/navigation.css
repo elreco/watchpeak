@@ -387,11 +387,11 @@
     color: var(--text);
     outline-offset: -2px;
   }
-  .navPanel a[href^='/liste'] {
+  .navPanel a[href^='/watchlist'] {
     margin-top: 13px;
     position: relative;
   }
-  .navPanel a[href^='/liste']::before {
+  .navPanel a[href^='/watchlist']::before {
     content: '';
     position: absolute;
     inset: -7px var(--s3) auto;
@@ -411,7 +411,7 @@
     color: var(--primary-hover);
   }
   .navPanel a[aria-current] svg,
-  .navPanel a[href^='/offres'] {
+  .navPanel a[href^='/pricing'] {
     color: var(--primary-hover);
   }
   @media (hover: hover) {
@@ -427,7 +427,7 @@
   }
 }
 @media (45rem <= width < 59rem) {
-  .navPanel a[href^='/offres'] {
+  .navPanel a[href^='/pricing'] {
     display: none;
   }
 }

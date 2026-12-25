@@ -11,7 +11,7 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | État sur [Watch Peak](https://www.watchpeak.app) | Sources | Prochaine action |
 | --- | --- | --- |
 | Configurées | TMDB, Trakt, TVmaze, Steam, IGDB, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
-| Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). Le flux GraphQL reste facultatif. |
+| Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/title/series-tt0903747?source=IMDb). Le flux GraphQL reste facultatif. |
 | Fiches directes | [AlloCiné](#allociné) | Notes des spectateurs et de la presse pour les films et séries identifiés. Chaque installation doit disposer de sa propre autorisation. |
 | En attente d’identifiants | MyAnimeList | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
@@ -81,7 +81,7 @@ Une note vérifiée ne disparaît pas avec le temps. Les délais ci-dessous indi
 
 ## IMDb en local
 
-Après `npm ci`, lancer `npm run imdb:local` avec Node.js 24. Le premier démarrage construit la base, puis ouvre le serveur sur `127.0.0.1:8091`. Le port se règle avec `IMDB_LOCAL_PORT`. La [grille de Breaking Bad](http://127.0.0.1:8091/titre/series-tt0903747?source=IMDb) et la [fiche d’Interstellar](http://127.0.0.1:8091/titre/movie-tt0816692) fonctionnent sans clé IMDb ni inscription AWS.
+Après `npm ci`, lancer `npm run imdb:local` avec Node.js 24. Le premier démarrage construit la base, puis ouvre le serveur sur `127.0.0.1:8091`. Le port se règle avec `IMDB_LOCAL_PORT`. La [grille de Breaking Bad](http://127.0.0.1:8091/title/series-tt0903747?source=IMDb) et la [fiche d’Interstellar](http://127.0.0.1:8091/title/movie-tt0816692) fonctionnent sans clé IMDb ni inscription AWS.
 
 Watch Peak lit directement [les fichiers officiels](https://data.imdb.com/non-commercial-datasets/) `title.ratings.tsv.gz` et `title.episode.tsv.gz`. Le premier fournit la moyenne pondérée et les votes. Le second associe les épisodes à leur série par identifiant, saison et numéro. Les positions ambiguës et les identifiants contradictoires sont écartés. Pour un animé représentant une saison, la moyenne de la série entière ne remplace jamais celle de la saison.
 
@@ -103,13 +103,13 @@ Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 ### Affichage sur un service hébergé
 
-Sur Watch Peak, les notes [des épisodes de Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb) et [du film Interstellar](https://www.watchpeak.app/titre/movie-tt0816692) proviennent de la dernière livraison quotidienne valide. La fréquence de publication est celle [annoncée par IMDb](https://data.imdb.com/non-commercial-datasets/). Une nouvelle note peut donc apparaître sur IMDb avant d’apparaître ici.
+Sur Watch Peak, les notes [des épisodes de Breaking Bad](https://www.watchpeak.app/title/series-tt0903747?source=IMDb) et [du film Interstellar](https://www.watchpeak.app/title/movie-tt0816692) proviennent de la dernière livraison quotidienne valide. La fréquence de publication est celle [annoncée par IMDb](https://data.imdb.com/non-commercial-datasets/). Une nouvelle note peut donc apparaître sur IMDb avant d’apparaître ici.
 
 Pour une autre instance, les droits sur les données sont distincts de la licence du code. L’affichage hébergé est désactivé par défaut. Avec les droits couvrant la diffusion, les moyennes et les cartes de partage, régler `IMDB_DAILY_DISPLAY=licensed` côté serveur et lancer la version de production. Les routes de consultation brute restent locales. Les produits REST et MCP ne distribuent que les notes de la communauté.
 
 Le serveur ouvre un index SQLite en lecture seule. Au premier démarrage, il commence à servir les autres sources pendant la construction de l’index. Un processus séparé lit directement les deux fichiers IMDb et remplace l’index après validation. Si une réponse GraphQL validée est disponible pour le titre ou ses épisodes, elle a priorité sur le fichier pour toute la fiche. IMDb ne compte jamais deux fois.
 
-Sur [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?season=5&view=list#episodes), la vue **Liste** ouvre les notes sur IMDb en un clic par épisode. Dans la grille ou la courbe, sélectionner un épisode puis sa ligne **IMDb**. En l’absence d’identifiant fiable, le lien indique la saison et ouvre le guide IMDb de la série quand il est disponible. La consultation ne nécessite aucun compte Watch Peak.
+Sur [Breaking Bad](https://www.watchpeak.app/title/series-tt0903747?season=5&view=list#episodes), la vue **Liste** ouvre les notes sur IMDb en un clic par épisode. Dans la grille ou la courbe, sélectionner un épisode puis sa ligne **IMDb**. En l’absence d’identifiant fiable, le lien indique la saison et ouvre le guide IMDb de la série quand il est disponible. La consultation ne nécessite aucun compte Watch Peak.
 
 Le fichier quotidien et Trakt peuvent fournir les identifiants. Le serveur vérifie la saison, le numéro, les doublons et les dates disponibles. Les liens ne comptent jamais comme des votes ni comme une source dans la moyenne.
 
@@ -122,7 +122,7 @@ L’[accès GraphQL officiel](https://data.imdb.com/documentation/api-documentat
 1. Envoyer la demande ci-dessous. Demander un flux direct limité aux notes hors AWS. Préciser la fréquence de mise à jour souhaitée.
 2. Obtenir un exemple de film, une série paginée et un épisode récemment diffusé. Comparer les votes, les identifiants et le délai entre la publication et la lecture. Confirmer le droit de calculer des moyennes, d’afficher les crédits et de partager des images.
 3. Vérifier le format avec [le connecteur](../server/partners.ts). Régler `IMDB_GRAPHQL_URL` et, si nécessaire, `IMDB_GRAPHQL_TOKEN` sur le serveur. Le jeton est transmis en Bearer. Une URL publique du site IMDb ou une clé AWS seule ne convient pas.
-4. Tester [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747) et [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692), puis un titre en cours de diffusion. Contrôler les épisodes les plus récents, la pagination et le retrait des notes après une panne.
+4. Tester [Breaking Bad](https://www.watchpeak.app/title/series-tt0903747) et [Interstellar](https://www.watchpeak.app/title/movie-tt0816692), puis un titre en cours de diffusion. Contrôler les épisodes les plus récents, la pagination et le retrait des notes après une panne.
 
 ### Exemple de demande pour une autre instance
 
@@ -150,7 +150,7 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 
 | Priorité | Obtention | Secret serveur et vérification |
 | --- | --- | --- |
-| MyAnimeList | Ouvrir [API Config](https://myanimelist.net/apiconfig) et récupérer le Client ID d’une application autorisée. Enregistrer une application si nécessaire. Déclarer le site et l’usage prévu. | `MAL_CLIENT_ID` envoyé dans `X-MAL-CLIENT-ID`. Vérifier `mean` et `num_scoring_users` pour [l’animé 16498](https://www.watchpeak.app/titre/anime-16498). Les notes MyAnimeList proviennent exclusivement de son API officielle. |
+| MyAnimeList | Ouvrir [API Config](https://myanimelist.net/apiconfig) et récupérer le Client ID d’une application autorisée. Enregistrer une application si nécessaire. Déclarer le site et l’usage prévu. | `MAL_CLIENT_ID` envoyé dans `X-MAL-CLIENT-ID`. Vérifier `mean` et `num_scoring_users` pour [l’animé 16498](https://www.watchpeak.app/title/anime-16498). Les notes MyAnimeList proviennent exclusivement de son API officielle. |
 
 ## Sources déjà configurées
 
@@ -160,7 +160,7 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 | [Trakt](https://developer.trakt.tv/docs/create-an-app) | `TRAKT_CLIENT_ID`. Films, séries et épisodes. L’histogramme nécessite dix effectifs. Les [conditions d’utilisation](https://developer.trakt.tv/docs/api-use-policy) encadrent la redistribution. |
 | [TVmaze](https://www.tvmaze.com/api#licensing) | L’API fournit les moyennes et les images. Pour les votes, Watch Peak consulte la [fiche](https://www.tvmaze.com/shows/169/breaking-bad) et une [liste groupée des épisodes](https://www.tvmaze.com/shows/169/breaking-bad/episodes) par série. Le compteur est retenu uniquement si l’identifiant TVmaze et la moyenne concordent. Les échecs laissent la note intacte. Cache en mémoire de deux minutes. Accès public avec attribution CC BY-SA. |
 | [Steam](https://partner.steamgames.com/doc/webapi/IUserReviewsService) | Pourcentage de recommandations positives sur les avis renvoyés, toutes langues. Affiché séparément des moyennes sur 10. |
-| [IGDB](https://api-docs.igdb.com/) | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` sur le serveur. [Configurer Twitch](#igdb-et-twitch) et vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/titre/game-1245620). |
+| [IGDB](https://api-docs.igdb.com/) | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` sur le serveur. [Configurer Twitch](#igdb-et-twitch) et vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/title/game-1245620). |
 | [RAWG](https://rawg.io/apidocs) | `RAWG_KEY`. Pour huit jeux, l’identifiant Steam sélectionne une fiche précise. Le serveur vérifie son identifiant textuel et l’effectif avant de convertir la note sur 5. Lien actif vers RAWG. Aucun score d’un autre éditeur n’est importé depuis RAWG. |
 | [AniList](https://anilist.gitbook.io/anilist-apiv2-docs/docs/guide/terms-of-use) | GraphQL public, `idMal` puis `averageScore` sur 100. Vérifier les conditions applicables aux services de suivi et le seuil de revenus de 150 USD par mois. |
 | [Kitsu](https://hummingbird-me.github.io/api-docs/) | API publique, édition vérifiée par correspondance MyAnimeList puis `averageRating` sur 100. Les métadonnées des épisodes peuvent être disponibles sans leurs notes. |

@@ -1,3 +1,4 @@
+import { titlePath } from '../shared/pages.ts'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -214,7 +215,7 @@ function Comment({
   }, [mode])
   const login = () => {
     if (!account.user) signIn()
-    else if (!active) location.assign(local('/mon-profil'))
+    else if (!active) location.assign(local('/profile'))
   }
   async function act(op: 'report' | 'delete' | 'react', kind?: string) {
     if (!account.user) {
@@ -241,7 +242,7 @@ function Comment({
       setBusy(false)
     }
   }
-  const url = local('/titre/' + post.title + discussionHash(post, post.id))
+  const url = local(titlePath({ id: post.title }) + discussionHash(post, post.id))
   const canShow = visible || !post.spoiler
   const depth = Math.min(3, post.depth)
   return (
@@ -525,7 +526,7 @@ function Thread({
                     {tr('Connexion')}
                   </Button>
                 ) : (
-                  <a className="button" data-size="sm" href={local('/mon-profil')}>
+                  <a className="button" data-size="sm" href={local('/profile')}>
                     {tr('Mon profil')}
                   </a>
                 )}

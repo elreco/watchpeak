@@ -1,3 +1,4 @@
+import { titlePath } from '../shared/pages.ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AtSign,
@@ -44,7 +45,7 @@ export function Share({ title }: { title: Title }) {
     location.search,
     choice,
   )
-  const url = location.origin + local('/titre/' + title.id + query)
+  const url = location.origin + local(titlePath(title) + query)
   const [format, setFormat] = useState(() =>
     reelModel(title, query, locale).available ? 'video' : 'landscape',
   )
@@ -357,7 +358,7 @@ export function Share({ title }: { title: Title }) {
           <span role="status">{copy === 'copied' ? tr('Lien copié') : tr('Copier le lien')}</span>
         </Button>
         {!!title.episodes.length && (
-          <a href={local('/espace')}>{tr('Fais voter ton audience sur cette série')} ↗</a>
+          <a href={local('/workspace')}>{tr('Fais voter ton audience sur cette série')} ↗</a>
         )}
       </div>
     </section>

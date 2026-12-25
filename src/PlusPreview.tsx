@@ -29,7 +29,7 @@ export function PlusPreview() {
   const [view, choose] = useState('distribution')
   const number = new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return (
-    <section id="bilan-plus" className="homeBlock plusPreview" aria-labelledby="plus-title">
+    <section id="plus-overview" className="homeBlock plusPreview" aria-labelledby="plus-title">
       <div className="plusCopy">
         <div className="plusWordmark">
           <BrandMark />
@@ -38,10 +38,10 @@ export function PlusPreview() {
         <h2 id="plus-title">{tr('Tes notes en chiffres')}</h2>
         <p>{tr('Repère les notes que tu donnes le plus souvent et compare tes moyennes par titre.')}</p>
         <div className="actions">
-          <a className="button" data-variant="primary" href={local('/offres?plan=plus&from=home#plus')}>
+          <a className="button" data-variant="primary" href={local('/pricing?plan=plus&from=home#plus')}>
             {tr('Découvrir Plus')} <ArrowRight aria-hidden="true" />
           </a>
-          <a className="plusCompare" href={local('/offres#comparatif')}>
+          <a className="plusCompare" href={local('/pricing#comparison')}>
             {tr('Comparer les offres')}
           </a>
         </div>

@@ -17,14 +17,14 @@ import { shareArt } from './shareArt.ts'
 import { pageNumber } from '../shared/shareData.ts'
 import { siteCard, renderCard } from './share.ts'
 import { scope } from '../shared/share.ts'
-import { comparisonIds, duelPath } from '../shared/compare.ts'
+import { returnPathAfterLogin } from '../shared/auth.ts'
 import { currentTitle } from '../shared/freshness.ts'
 import { hasTmdb, tmdb } from './screen.ts'
 import { cached, cacheTime, optional } from './network.ts'
 import { htmlPage, resolvePage, redirectPath } from './html.ts'
 import { robots, guide, sitemap, isPublic } from './seo.ts'
 import { standing } from './directory.ts'
-import type { PageData } from '../shared/pages.ts'
+import { type PageData, titlePath } from '../shared/pages.ts'
 import { picks } from '../shared/picks.ts'
 import { mergeCommunity, validId } from '../shared/model.ts'
 
@@ -219,7 +219,7 @@ app.get('/brand/watch-peak.png', (req, res) => {
   if (!covers.has(locale)) covers.set(locale, siteCard(locale))
   res.set('Cache-Control', 'public,max-age=86400').type('png').send(covers.get(locale))
 })
-app.get('/index.html', (_req, res) => res.redirect(301, '/'))
+app.get('/index.html', (req, res) => res.redirect(301, '/' + req.originalUrl.slice(req.path.length)))
 type Renderer = (page: PageData) => string
 let layout: () => Promise<{ template: string; render: Renderer }>
 if (prod) {
@@ -242,7 +242,7 @@ if (prod) {
   })
 }
 app.get(
-  '/titre/{*title}',
+  '/title/{*title}',
   rateLimit({ limit: 80, windowMs: 60000, legacyHeaders: false }),
   (_req, _res, next) => next(),
 )
@@ -262,7 +262,11 @@ app.get(
         async () => (await tmdb(key + '/external_ids')).imdb_id,
       )
       if (typeof imdb !== 'string' || !/^tt\d{7,10}$/.test(imdb)) return next()
-      return res.redirect(301, '/titre/' + (type === 'tv' ? 'series-' : 'movie-') + imdb)
+      return res.redirect(
+        301,
+        titlePath({ id: (type === 'tv' ? 'series-' : 'movie-') + imdb }) +
+          req.originalUrl.slice(req.path.length),
+      )
     } catch (e) {
       if (e instanceof Error && e.message.endsWith('HTTP 404')) return next()
       return res.set('Retry-After', '120').sendStatus(503)
@@ -270,22 +274,24 @@ app.get(
   },
 )
 app.get('/{*path}', async (req, res) => {
-  const path = req.path
+  const redirect = redirectPath(req.path)
+  const path = redirect ?? req.path
   if (
     prod &&
     process.env.FLY_APP_NAME &&
     process.env.PUBLIC_URL &&
     req.hostname === process.env.FLY_APP_NAME + '.fly.dev' &&
     req.hostname !== new URL(origin).hostname &&
-    (path === '/' || /^\/(?:titre|explorer|classements|comparer|api|methode|offres)(?:\/|$)/.test(path))
+    (path === '/' || /^\/(?:title|explore|rankings|compare|api|methodology|pricing)(?:\/|$)/.test(path))
   ) {
     // Keep callbacks on their original host and forward only public display parameters.
-    const params = new URLSearchParams(req.originalUrl.split('?')[1])
-    const target = path === '/comparer' ? duelPath(...comparisonIds(params)) : path + scope(params).query
+    const query = req.originalUrl.slice(req.path.length)
+    if (path === '/compare' || path === '/pricing')
+      return res.redirect(301, origin + returnPathAfterLogin(path + query))
+    const target = path + scope(new URLSearchParams(query)).query
     return res.redirect(301, origin + localURL(target, language(req.query.lang)))
   }
-  const redirect = redirectPath(path)
-  if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(path.length))
+  if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(req.path.length))
   const { template, render } = await layout()
   const page = await resolvePage(
     path,

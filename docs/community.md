@@ -4,8 +4,8 @@ La [migration communautaire](../supabase/migrations/20261225211440_community_pro
 
 ## Ce qui est visible
 
-- `/communaute` permet de rechercher un pseudo et de retrouver les derniers commentaires publics. `/membre/<pseudo>` affiche les informations que la personne a choisi de partager. Les pages de la communauté portent la directive `noindex`.
-- `/mon-profil` permet de choisir son pseudo, sa couleur, sa bio et la visibilité de ses notes. Les notes d’un nouveau profil sont masquées par défaut. Un profil privé disparaît de la recherche et ses commentaires publics sont masqués. Les réponses d’autres membres restent accessibles.
+- `/community` permet de rechercher un pseudo et de retrouver les derniers commentaires publics. `/members/<pseudo>` affiche les informations que la personne a choisi de partager. Les pages de la communauté portent la directive `noindex`.
+- `/profile` permet de choisir son pseudo, sa couleur, sa bio et la visibilité de ses notes. Les notes d’un nouveau profil sont masquées par défaut. Un profil privé disparaît de la recherche et ses commentaires publics sont masqués. Les réponses d’autres membres restent accessibles.
 - Un commentaire peut exister sans note et inversement. Seule la table `wp_votes` alimente les notes et les moyennes. Changer la visibilité du profil agit sur l’association publique au pseudo. Les notes marquées privées restent exclues des moyennes publiques.
 - Chaque fil concerne un titre ou un épisode. Les réponses restent sur la même cible, jusqu’à huit niveaux. Chaque compte peut choisir une réaction par message, en changer ou la retirer. Le signalement est confidentiel. Le bouton spoiler masque le texte à l’écran, mais ne rend pas le contenu privé.
 
