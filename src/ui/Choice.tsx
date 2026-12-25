@@ -159,7 +159,16 @@ export function Choice({
       </button>
       {open &&
         createPortal(
-          <div className="choiceMenu" id={id} role="listbox" aria-label={label} ref={menu}>
+          <div
+            className="choiceMenu"
+            id={id}
+            role="listbox"
+            aria-label={label}
+            ref={menu}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') setIndex(selected)
+            }}
+          >
             <small aria-hidden="true">{label}</small>
             {options.map((option, i) => (
               <div

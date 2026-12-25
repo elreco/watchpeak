@@ -68,7 +68,7 @@ export const tools = {
     path: '/v1/ratings/',
     paid: false,
     method: 'GET',
-    hint: 'Consulte la moyenne du titre et les votes par épisode.',
+    hint: 'Consulte la moyenne du titre et les notes par épisode.',
   },
   analyze_ratings: {
     title: 'Analyser mes notes',
@@ -89,7 +89,7 @@ export const tools = {
     path: '/v1/history/',
     paid: true,
     method: 'GET',
-    hint: 'Jusqu’à 365 relevés, les jours de vote avec au moins cinq membres.',
+    hint: 'Jusqu’à 365 relevés, les jours où cinq membres au moins ont noté le titre.',
   },
 } as const
 export type ToolName = keyof typeof tools

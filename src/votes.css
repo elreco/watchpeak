@@ -267,8 +267,34 @@
   flex-wrap: wrap;
   margin-top: 6px;
 }
-.trendMarks .source {
+.trendPlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--caption);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.trendPlace .source[data-source] {
+  gap: 4px;
   font-size: var(--micro);
+}
+.trendPlace .source[data-source] svg {
+  height: 16px;
+}
+@container (max-width: 290px) {
+  .trendPlace .sourceName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .trendTile .trendMarks {
+    column-gap: 14px;
+  }
 }
 .trendNote {
   color: var(--muted);
@@ -329,5 +355,52 @@
   }
   .communityMetric .voteCount {
     font-size: var(--caption);
+  }
+}
+
+.comparisons .track div {
+  transition:
+    width 300ms var(--ease),
+    background-color 220ms var(--ease);
+}
+.comparisons .compare b {
+  font-variant-numeric: tabular-nums;
+  animation: revealTab 0.18s var(--ease);
+}
+.comparisons[data-mode='votes'] .compare b {
+  color: var(--primary-hover);
+}
+.comparisons .switch {
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .comparisons .switch {
+    width: 100%;
+  }
+  .comparisons .switch button {
+    flex: 1 1 auto;
+    padding-inline: 5px;
+    font-size: clamp(0.72rem, 3.3vw, 0.84rem);
+    white-space: normal;
+    line-height: 1.16;
+  }
+  .comparisons .switch button svg {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .comparisons .compare {
+    gap: 7px;
+    grid-template-columns: minmax(90px, auto) minmax(0, 1fr) auto 15px;
+  }
+  .comparisons .compare b {
+    min-width: 0;
+    font-size: var(--small);
+  }
+  .comparisons .compare .sourceLabel {
+    max-width: 126px;
+  }
+  .comparisons .sourceLabel .voteCount {
+    white-space: normal;
   }
 }

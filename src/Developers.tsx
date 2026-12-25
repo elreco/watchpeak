@@ -340,7 +340,7 @@ export function Developers({ origin }: { origin: string }) {
           <h1>{tr('API et MCP')}</h1>
           <p>
             {tr(
-              'Intègre les votes de la communauté dans ton application ou interroge-les depuis ton assistant IA.',
+              'Intègre les notes de la communauté dans ton application ou interroge-les depuis ton assistant IA.',
             )}
           </p>
         </div>

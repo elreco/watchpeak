@@ -21,7 +21,7 @@ In the example above, each row is a season and each tile is an episode. **S3 E7*
 | Open a title | Try this |
 | --- | --- |
 | [Breaking Bad](https://www.watchpeak.app/titre/series-tt0903747?lang=en&season=5) | Find the strongest three-episode run in the final season. |
-| [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692?lang=en) | Compare ratings and vote counts across sources. |
+| [Interstellar](https://www.watchpeak.app/titre/movie-tt0816692?lang=en) | Compare averages and rating counts across sources. |
 | [Elden Ring](https://www.watchpeak.app/titre/game-1245620?lang=en) | Check what percentage of Steam reviews are positive. |
 | [Attack on Titan](https://www.watchpeak.app/titre/anime-16498?lang=en&axes=seasons) | Follow the first season’s 25 episodes down a single column. |
 
@@ -88,7 +88,9 @@ Stripe is optional. Payments are off by default. See the [self-hosting guide in 
 
 ## Community data
 
-Find a title, then request its community ratings. The API returns Watch Peak averages and vote counts. Third-party scores stay on the website.
+[Explore member profiles](https://www.watchpeak.app/communaute?lang=en) or [choose which ratings to share](https://www.watchpeak.app/mon-profil?lang=en). Each title and episode has its own discussion with replies, spoiler controls and reactions. See the [community guide](docs/community.md) for visibility, moderation and optional review imports.
+
+Find a title, then request its community ratings. The API returns Watch Peak averages and rating counts. Third-party scores stay on the website.
 
 ```sh
 curl -fsS 'https://www.watchpeak.app/v1/titles?q=breaking'

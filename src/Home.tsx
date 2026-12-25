@@ -362,17 +362,17 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       title={tr('Tendances du moment')}
       note={tr(
         active === allSources
-          ? 'Les titres présents dans les deux classements passent en tête, puis la somme de leurs rangs les départage.'
+          ? 'Le top combine les tendances du jour de TMDB et les audiences de Trakt. Les notes de chaque titre sont sur sa fiche.'
           : active === 'Trakt'
-            ? 'Classement par nombre de spectateurs en ce moment.'
+            ? 'Titres les plus regardés en ce moment sur Trakt.'
             : 'Classement des tendances du jour sur TMDB.',
       )}
       toolbar={
         <div className="trendFilters">
           {providers.length > 1 ? (
             <Choice
-              sources
-              label={tr('Source des tendances')}
+              label={tr('Classement des tendances')}
+              renderOption={(name) => (name === allSources ? tr('Top combiné') : <Source name={name} />)}
               options={providers}
               value={active}
               onChange={setProvider}
@@ -401,8 +401,11 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
             </div>
             <b>{locale === 'fr' ? item.name : item.originalName || item.name}</b>
             <div className="trendMarks">
-              {item.charts.map((name) => (
-                <Source key={name} name={name} />
+              {item.charts.map(({ name, rank }) => (
+                <span className="trendPlace" key={name} title={name + ' · #' + rank}>
+                  <Source name={name} compact />
+                  <span>#{rank}</span>
+                </span>
               ))}
             </div>
             {active === 'Trakt' && item.watchers && (
@@ -629,7 +632,7 @@ export function Home({
         <div>
           <h2>{tr('Compare les notes de tes titres préférés')}</h2>
           <p>
-            {tr('Explore les notes par épisode, les avis de la presse et les votes de la communauté.')}
+            {tr('Explore les notes par épisode, les avis de la presse et les notes de la communauté.')}
           </p>
         </div>
         <Button onClick={search} variant="primary">

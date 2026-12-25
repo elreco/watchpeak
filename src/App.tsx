@@ -6,6 +6,9 @@ import { Source } from './ui/Source.tsx'
 import { currentTitle } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { Community, MemberSearch } from './Community.tsx'
+import { Discussion } from './Discussion.tsx'
+import { isSocialPath } from '../shared/social.ts'
 import { Home } from './Home.tsx'
 import { Compare } from './Compare.tsx'
 import { Developers } from './Developers.tsx'
@@ -19,7 +22,7 @@ import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
 import { Catalog, Finder, Shelf } from './Catalog.tsx'
-import { Button, Loader, Modal } from './ui/components.tsx'
+import { Button, Loader, Modal, Segmented } from './ui/components.tsx'
 import { EmptyState, PanelLoading, TitleLoading } from './ui/feedback.tsx'
 import { Hero } from './Hero.tsx'
 import { useTitle } from './useResource.ts'
@@ -139,7 +142,12 @@ function Page({ page }: { page: PageData }) {
     setEpisodeKey(ep ? keyOf(ep) : null)
     setScreen('rate')
   }
-  const search = () => setScreen('search')
+  const [lookup, setLookup] = useState('titles')
+  const search = () => {
+    setLookup('titles')
+    setScreen('search')
+  }
+  const signIn = () => setScreen('user')
   const resolving = title?.cached && detail.refreshing && !detail.revision
   const fallback = detail.error || (title?.cached && !resolving)
   const vote = account.votes['0x0']
@@ -174,6 +182,8 @@ function Page({ page }: { page: PageData }) {
           search={search}
           saveFailed={saveFailed}
         />
+      ) : isSocialPath(path) ? (
+        <Community account={account} signIn={signIn} path={path} />
       ) : path === '/liste' ? (
         <WatchlistPage
           key={account.user?.id}
@@ -206,6 +216,7 @@ function Page({ page }: { page: PageData }) {
         <main className="wrap titlePage">
           <Hero
             key={id}
+            discuss={!!account.config}
             title={title}
             selection={selection}
             pending={detail.refreshing && detail.manual && !fallback}
@@ -261,7 +272,7 @@ function Page({ page }: { page: PageData }) {
               </div>
             )}
             {account.error && (
-              <p role="alert">{tr('Les votes communautaires sont temporairement indisponibles.')}</p>
+              <p role="alert">{tr('Les notes de la communauté sont temporairement indisponibles.')}</p>
             )}
             {resolving ? (
               <div className="panel">
@@ -293,6 +304,9 @@ function Page({ page }: { page: PageData }) {
               )
             )}
             {!resolving && <Comparisons title={title} vote={vote} rate={() => rate(null)} />}
+            {account.config && !resolving && (
+              <Discussion key={'discussion-' + id} title={title} account={account} signIn={signIn} />
+            )}
             <TitleOverview title={title} />
             {others.length > 0 && (
               <section className="also">
@@ -360,7 +374,28 @@ function Page({ page }: { page: PageData }) {
               <ListStatus list={account.list} />
             </>
           )}
-          {screen === 'search' && <Finder selection={selection} pending={false} />}
+          {screen === 'search' && (
+            <>
+              {account.config && (
+                <div className="searchTabs">
+                  <Segmented
+                    label={tr('Recherche')}
+                    options={[
+                      ['titles', 'Titres'],
+                      ['people', 'Membres'],
+                    ]}
+                    value={lookup}
+                    onChange={setLookup}
+                  />
+                </div>
+              )}
+              {lookup === 'people' ? (
+                <MemberSearch account={account} compact />
+              ) : (
+                <Finder selection={selection} pending={false} />
+              )}
+            </>
+          )}
           {screen === 'user' && (
             <>
               {account.authIssue && !account.user && (
@@ -395,7 +430,7 @@ function Page({ page }: { page: PageData }) {
               <a href={local('/methode')}>{tr('Consulter la méthode complète')}</a>
               <p>
                 {tr(
-                  'La moyenne sur 10 donne le même poids à chaque source, y compris à la communauté dès son premier vote. Les pourcentages d’avis positifs restent séparés.',
+                  'La moyenne sur 10 donne le même poids à chaque source, y compris à la communauté dès sa première note. Les pourcentages d’avis positifs restent séparés.',
                 )}
               </p>
               <div className="sourceList">

@@ -19,11 +19,14 @@ import {
   scoreText,
   type Title,
 } from '../shared/model.ts'
+import { discussionHash } from '../shared/social.ts'
 import { useWatchlist } from './useWatchlist.ts'
 import { ListShortcut } from './WatchlistPage.tsx'
 import {
   ArrowUpRight,
   Download,
+  MessageCircle,
+  UserRound,
   Mail,
   LockKeyhole,
   Star,
@@ -517,6 +520,10 @@ export function Account({ account, close }: AccountProps) {
             </Button>
           </form>
         )}
+        <a className="button" href={local('/mon-profil')}>
+          <UserRound />
+          {tr('Mon profil')}
+        </a>
         <ListShortcut list={account.list} />
         <ArchiveDownload key={user.id} owner={user.id} db={db} />
         <a className="button" href={local('/espace')}>
@@ -772,6 +779,21 @@ function VoteForm({
             </div>
           </div>
         </>
+      )}
+      {account.config && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            close()
+            const hash = discussionHash({ season: episode?.s ?? 0, episode: episode?.e ?? 0 })
+            if (location.hash === hash) window.dispatchEvent(new Event('hashchange'))
+            else location.hash = hash
+          }}
+        >
+          <MessageCircle />
+          {tr(episode ? 'Discuter de cet épisode' : 'Rejoindre la discussion')}
+        </Button>
       )}
       {account.user ? (
         <>

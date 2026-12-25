@@ -536,16 +536,15 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   )
 }
 export function Comparisons({ title, rate, vote }: { title: Title; rate: () => void; vote?: number }) {
-  const { tr } = useLocale()
+  const { tr, tag } = useLocale()
   const [view, setView] = useState('notes')
   const own = title.ratings.find((r) => r.source === communityName)
   const others = title.ratings.filter((r) => r.source !== communityName)
   const volumes = view === 'votes'
   const max = Math.max(1, ...title.ratings.map((r) => r.count ?? 0))
-  if (volumes) others.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
   return (
     <>
-      <section className="comparisons panel">
+      <section className="comparisons panel" data-mode={view}>
         <div className="tools">
           <h2>{tr('Notes par source')}</h2>
           {!!others.length && (
@@ -554,8 +553,8 @@ export function Comparisons({ title, rate, vote }: { title: Title; rate: () => v
               value={view}
               onChange={setView}
               options={[
-                ['notes', 'Notes', ChartNoAxesColumn],
-                ['votes', 'Votes', UsersRound],
+                ['notes', 'Moyenne', ChartNoAxesColumn],
+                ['votes', 'Nombre de notes', UsersRound],
                 ['table', 'Détail', List],
               ]}
             />
@@ -565,11 +564,19 @@ export function Comparisons({ title, rate, vote }: { title: Title; rate: () => v
         <div className="communityComparison" data-community="true">
           <div className="sourceLabel">
             <Source name={communityName} />
-            {own ? <VoteCount rating={own} /> : <span>{tr('Sans note')}</span>}
+            {own ? (
+              volumes ? (
+                <span>{scoreText(own.value)}/10</span>
+              ) : (
+                <VoteCount rating={own} />
+              )
+            ) : (
+              <span>{tr('Sans note')}</span>
+            )}
           </div>
           <b>
-            {scoreText(own?.value)}
-            {own && <span>/10</span>}
+            {volumes ? (own?.count ?? 0).toLocaleString(tag) : scoreText(own?.value)}
+            {own && !volumes && <span>/10</span>}
           </b>
           <Button size="sm" onClick={rate}>
             <Star fill={vote ? 'currentColor' : 'none'} />
@@ -580,7 +587,13 @@ export function Comparisons({ title, rate, vote }: { title: Title; rate: () => v
           <a target="_blank" rel="noopener noreferrer" className="compare" href={r.url} key={r.source}>
             <div className="sourceLabel">
               <Source name={r.source} />
-              {validCount(r.count) ? <VoteCount rating={r} /> : <span>{tr('Total indisponible')}</span>}
+              {volumes ? (
+                <span>{r.positive ? r.raw : scoreText(r.value) + '/10'}</span>
+              ) : validCount(r.count) ? (
+                <VoteCount rating={r} />
+              ) : (
+                <span>{tr('Total indisponible')}</span>
+              )}
             </div>
             {view === 'table' ? (
               <span className="providerVia">{r.via === r.source ? '' : r.via}</span>
@@ -600,13 +613,21 @@ export function Comparisons({ title, rate, vote }: { title: Title; rate: () => v
                 )}
               </div>
             )}
-            <b>{r.positive || view === 'table' ? r.raw : scoreText(r.value) + '/10'}</b>
+            <b key={view}>
+              {volumes
+                ? validCount(r.count)
+                  ? r.count.toLocaleString(tag)
+                  : '—'
+                : r.positive || view === 'table'
+                  ? r.raw
+                  : scoreText(r.value) + '/10'}
+            </b>
             <ExternalLink size={15} />
           </a>
         ))}
         <p>
           {tr(
-            'Les totaux additionnent les votes connus. Une personne peut voter sur plusieurs plateformes.',
+            'Une personne peut noter le même titre sur plusieurs plateformes. Chaque note compte dans le total.',
           )}
         </p>
         {title.ratings.some(isPress) && (

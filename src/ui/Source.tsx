@@ -9,7 +9,7 @@ const ink: Record<string, string> = {
   IGDB: '#ba9bf4',
   IMDb: '#111217',
 }
-export function Source({ name }: { name: string }) {
+export function Source({ name, compact = false }: { name: string; compact?: boolean }) {
   const { tr } = useLocale()
   const key = name.split(' ')[0] === 'IGDB' ? 'IGDB' : name
   const icon = marks[key]
@@ -55,7 +55,13 @@ export function Source({ name }: { name: string }) {
           </svg>
         )
       )}
-      {name === 'IMDb' ? <span className="sr-only">IMDb</span> : tr(name)}
+      {name === 'IMDb' ? (
+        <span className="sr-only">IMDb</span>
+      ) : compact ? (
+        <span className="sourceName">{tr(name)}</span>
+      ) : (
+        tr(name)
+      )}
     </span>
   )
 }

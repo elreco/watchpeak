@@ -38,24 +38,24 @@ export function Method() {
       <h1>{tr('Comment lire les notes de Watch Peak ?')}</h1>
       <p>
         {tr(
-          'Watch Peak regroupe les notes de séries, de films, de jeux vidéo et d’animés. Chaque fiche permet de retrouver les plateformes utilisées, leurs notes d’origine et le nombre de votes lorsqu’il est disponible.',
+          'Watch Peak regroupe les notes de séries, de films, de jeux vidéo et d’animés. Chaque fiche permet de retrouver les plateformes utilisées, leurs notes d’origine et le nombre de notes lorsqu’il est disponible.',
         )}
       </p>
       <h2>{tr('Comment est calculé le score global ?')}</h2>
       <p>
         {tr(
-          'Chaque note est ramenée sur 10. Chaque plateforme compte une fois et a le même poids, quel que soit le nombre de votes.',
+          'Chaque note est ramenée sur 10. Chaque plateforme compte une fois et a le même poids, quel que soit le nombre de notes.',
         )}
       </p>
       <p>
         {tr(
-          'Les totaux additionnent les votes connus. Une personne peut voter sur plusieurs plateformes.',
+          'Une personne peut noter le même titre sur plusieurs plateformes. Chaque note compte dans le total.',
         )}
       </p>
       <p>
         <Source name="Watch Peak" /> ·{' '}
         {tr(
-          'La répartition Watch Peak apparaît dès cinq votes publics sur le titre. Les notes des épisodes sont comptées séparément.',
+          'La répartition Watch Peak apparaît dès cinq notes publiques sur le titre. Les notes des épisodes sont comptées séparément.',
         )}
       </p>
       <div className="panel worked">
@@ -114,7 +114,7 @@ export function Method() {
       <h2>{tr('D’où viennent les notes ?')}</h2>
       <p>
         {tr(
-          'Watch Peak lit les notes directement auprès des plateformes et calcule la moyenne de sa communauté à partir des votes des membres. Un lien sans note ouvre la fiche ou la recherche sur la plateforme. Il ne change pas la moyenne.',
+          'Watch Peak lit les notes directement auprès des plateformes et calcule la moyenne de sa communauté à partir des notes des membres. Un lien sans note ouvre la fiche ou la recherche sur la plateforme. Il ne change pas la moyenne.',
         )}
       </p>
       <p>
@@ -180,8 +180,14 @@ export function Method() {
       <h2>{tr('Comment participe la communauté ?')}</h2>
       <p>
         {tr(
-          'Chaque membre peut attribuer une note de 1 à 10 par titre et par épisode, puis la modifier ou la retirer. La moyenne des membres apparaît comme une source dès le premier vote. Les outils publics exposent les moyennes et les effectifs agrégés.',
+          'Chaque membre peut donner une note sur 10 au dixième près, la modifier ou la retirer. Les titres et leurs épisodes sont notés séparément. La moyenne Watch Peak apparaît dès la première note publique.',
         )}
+      </p>
+      <p>
+        {tr(
+          'Tu peux commenter sans noter et noter sans commenter. Les réponses et les réactions ne changent jamais la moyenne. Tu choisis sur ton profil les notes associées à ton pseudo.',
+        )}{' '}
+        <a href={local('/mon-profil')}>{tr('Mon profil')}</a>
       </p>
       <a className="exampleLink" href={local('/api')}>
         {tr('Consulter l’API et le serveur MCP')} <ArrowRight />
@@ -233,6 +239,7 @@ export function Footer() {
         <a href={local('/api')}>
           <CodeXml /> {tr('API et MCP')}
         </a>
+        <a href={local('/communaute')}>{tr('Communauté')}</a>
         <a href={local('/liste')}>{tr('Ma liste')}</a>
         <RepositoryLink />
       </div>

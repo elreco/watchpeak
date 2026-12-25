@@ -1,3 +1,4 @@
+import { isSocialPath } from '../shared/social.ts'
 import { translator, localURL, locales, languages } from '../shared/locale.ts'
 import { overview } from '../shared/pages.ts'
 import { labels, mergeCommunity, singular, scoreText, type Title } from '../shared/model.ts'
@@ -42,11 +43,11 @@ const copy: Record<string, [string, string]> = {
   ],
   '/methode': [
     'Comment Watch Peak calcule les notes et les classements',
-    'Sources, moyenne sur 10, pourcentages, vote de la communauté et lecture des heatmaps. Comprenez les calculs de Watch Peak avec des exemples.',
+    'Sources, moyenne sur 10, pourcentages, notes de la communauté et lecture des heatmaps. Comprenez les calculs de Watch Peak avec des exemples.',
   ],
   '/api': [
     'API et MCP des notes de la communauté | Watch Peak',
-    'Utilisez les votes agrégés de Watch Peak depuis votre application ou votre assistant IA. Découvrez les outils MCP et les routes de l’API REST.',
+    'Utilisez les notes agrégées de Watch Peak depuis votre application ou votre assistant IA. Découvrez les outils MCP et les routes de l’API REST.',
   ],
   '/offres': [
     'Offres et tarifs | Watch Peak',
@@ -58,9 +59,18 @@ const copy: Record<string, [string, string]> = {
   '/auth/callback': ['Connexion | Watch Peak', 'Retour de connexion à Watch Peak.'],
   '/design-system': ['Design system | Watch Peak', 'Composants de Watch Peak.'],
 }
-export const isPublic = ({ path, status }: PageData) => status === 200 && !otherPaths.includes(path)
+export const isPublic = ({ path, status }: PageData) =>
+  status === 200 && !otherPaths.includes(path) && !isSocialPath(path)
 function metadata(page: PageData) {
   const { path, status } = page
+  if (isSocialPath(path)) {
+    const tr = translator(page.locale)
+    return [
+      tr(path === '/communaute' ? 'Communauté' : path === '/mon-profil' ? 'Mon profil' : 'Profil') +
+        ' | Watch Peak',
+      tr('Découvre les notes et les discussions de la communauté.'),
+    ]
+  }
   const kind = pageKind(path)
   const rank = path.startsWith('/classements/')
   if (page.locale && page.locale !== 'fr') {
@@ -93,7 +103,7 @@ function metadata(page: PageData) {
           ' · ' +
           tr(
             rank
-              ? 'Le classement évolue avec les notes des plateformes et les votes Watch Peak. Choisis une source pour comparer ses résultats.'
+              ? 'Le classement évolue avec les notes des plateformes et les notes Watch Peak. Choisis une source pour comparer ses résultats.'
               : topics[kind],
           ),
       ]
@@ -403,7 +413,7 @@ export function guide(origin: string) {
     link('Offres et tarifs', '/offres'),
     link('Comparer deux titres', '/comparer'),
     '',
-    'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les notes Watch Peak correspondent aux votes des membres. La date de consultation est celle de la collecte, pas nécessairement celle du dernier vote.',
+    'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les membres de Watch Peak attribuent une note sur 10 à chaque titre ou épisode de leur choix.',
     '',
     '## Collections',
     '',

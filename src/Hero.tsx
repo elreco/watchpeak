@@ -5,6 +5,7 @@ import { VoteCount } from './ui/VoteCount.tsx'
 import { useState } from 'react'
 import {
   Columns2,
+  MessageCircle,
   Bookmark,
   Check,
   ChevronLeft,
@@ -60,6 +61,7 @@ export function Score({ value }: { value: number | null }) {
   )
 }
 export function Hero({
+  discuss,
   title,
   selection,
   pending,
@@ -72,6 +74,7 @@ export function Hero({
   share,
 }: {
   title: Title
+  discuss?: boolean
   selection: Title[]
   pending: boolean
   vote?: number
@@ -163,6 +166,12 @@ export function Hero({
             })}
           </div>
           <div className="fresh">
+            {discuss && (
+              <a href="#discussion" className="socialLink discussJump">
+                <MessageCircle />
+                {tr('Discussions')}
+              </a>
+            )}
             <Button
               aria-label={tr('Actualiser les notes')}
               title={tr('Actualiser les notes')}

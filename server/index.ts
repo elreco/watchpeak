@@ -5,6 +5,7 @@ import compression from 'compression'
 import { rateLimit } from 'express-rate-limit'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { mediaLabels } from './labels.ts'
 import { detail, search, selection } from './catalog.ts'
 import { startDisplay } from './imdb/runtime.ts'
 import { billing } from './billing.ts'
@@ -65,6 +66,15 @@ app.use((_req, res, next) => {
 app.get('/health', (_req, res) => res.json({ ok: true }))
 app.use('/ui', rateLimit({ windowMs: 60000, limit: 100, standardHeaders: true, legacyHeaders: false }))
 app.get('/ui/start', (_req, res) => res.json({ config, selection: selection() }))
+app.get(
+  '/ui/labels',
+  rateLimit({ windowMs: 60000, limit: 20, standardHeaders: true, legacyHeaders: false }),
+  async (req, res) => {
+    const ids = [...new Set(String(req.query.ids ?? '').split(','))]
+    if (ids.length > 12 || ids.some((id) => !validId.test(id))) return res.sendStatus(400)
+    res.set('Cache-Control', 'private,max-age=3600').json(await mediaLabels(ids))
+  },
+)
 app.get('/ui/trending', async (_req, res) =>
   res.set('Cache-Control', 'no-store').json((await trending()) ?? null),
 )

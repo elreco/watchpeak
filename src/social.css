@@ -1,0 +1,1122 @@
+/* Community shares the Watch Peak score scale. Personal accents stay on avatars and profile art. */
+[data-tone='0'] {
+  --accent: var(--primary);
+}
+[data-tone='1'] {
+  --accent: var(--scale-6);
+}
+[data-tone='2'] {
+  --accent: #8cbcff;
+}
+[data-tone='3'] {
+  --accent: #f4a1bf;
+}
+[data-tone='4'] {
+  --accent: var(--scale-7);
+}
+[data-tone='5'] {
+  --accent: var(--scale-8);
+}
+.socialHub {
+  max-width: 1180px;
+  padding-block: clamp(24px, 4vw, 54px);
+  min-height: 62svh;
+}
+.socialHub :is(h1, h2),
+.discussion h2 {
+  margin: 0;
+}
+.socialHub a,
+.discussion a {
+  text-decoration: none;
+}
+.socialHub a.button,
+.socialHub .button,
+.discussion .button {
+  gap: 8px;
+}
+.socialHub a.button svg,
+.socialHub .button > svg,
+.discussion a.button svg {
+  width: 17px;
+  height: 17px;
+}
+.socialHeading,
+.communityColumns,
+.memberTabs,
+.memberStatsTop,
+.memberIntro,
+.discussionTop,
+.commentHead,
+.commentActions,
+.storyHead,
+.storyFoot,
+.joinConversation,
+.confirmComment,
+.socialEnd,
+.personCard,
+.personBio > span,
+.personBio > span > span,
+.colorPicker,
+.colorPicker > div,
+.storyHead > a,
+.commentOwner,
+.newComment,
+.composerActions,
+.discussionControls,
+.discussionSummary,
+.listedCheck,
+.storyFoot .socialLink,
+.recentFeed h2,
+.discussion h2,
+.joinConversation > div,
+.commentAuthor,
+.reactionTray,
+.memberStatsTop > div,
+.memberIntro small,
+.memberTabs > div:first-child,
+.memberTabs > div:first-child button,
+.composer > small {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.socialHeading,
+.memberStatsTop,
+.discussionTop,
+.storyHead,
+.storyFoot,
+.joinConversation,
+.confirmComment,
+.memberTabs,
+.discussionSummary {
+  justify-content: space-between;
+}
+.socialHeading,
+.discussionTop,
+.memberTabs,
+.joinConversation,
+.confirmComment,
+.discussionControls,
+.composerActions,
+.discussionSummary,
+.commentHead,
+.commentActions {
+  flex-wrap: wrap;
+}
+.socialHeading {
+  margin-bottom: var(--s8);
+  gap: 20px;
+}
+.socialHeading p,
+.memberIntro p {
+  margin-top: 10px;
+  color: var(--muted);
+  max-width: 60ch;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.socialHub .socialLink,
+.discussion .socialLink,
+.fresh .socialLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  width: fit-content;
+  color: var(--primary-hover);
+  font-size: var(--small);
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.socialLink svg,
+.socialAction svg,
+.storyFoot svg,
+.personBio svg,
+.memberIntro small svg,
+.composer > small svg,
+.spoilerCover svg,
+.hideSpoiler svg,
+.commentOwner svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.socialLink:hover,
+.socialHub .socialLink:hover,
+.fresh .socialLink:hover,
+.discussion .socialLink:hover {
+  color: var(--text);
+}
+.fresh:has(.discussJump) .button {
+  width: auto;
+  padding-inline: 8px;
+}
+.fresh .discussJump {
+  font-size: var(--caption);
+}
+.fresh:has(.discussJump) .buttonContent > span {
+  display: none;
+}
+.socialEnd {
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 8px;
+}
+.socialEnd .loader {
+  font-size: var(--small);
+}
+.socialMobileTabs {
+  display: none;
+}
+.communityColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.94fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 48px);
+}
+.memberSearch,
+.recentFeed,
+.memberInfo,
+.memberStats,
+.memberIntro > div {
+  min-width: 0;
+}
+.memberSearch h2 {
+  margin: 28px 0 16px;
+  font-size: 1.22rem;
+}
+.memberSearch .inputWrap {
+  min-height: 50px;
+  border-radius: var(--r-md);
+}
+.membersGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.personCard,
+.membersGrid > .skeleton {
+  padding: 19px;
+  border-radius: var(--r-md);
+  min-height: 94px;
+}
+.personCard {
+  gap: 13px;
+  border: 1px solid var(--stroke);
+  background: var(--surface);
+  color: var(--text);
+}
+.socialAvatar {
+  --size: 46px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  font: var(--title-weight) calc(var(--size) * 0.44)/1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--on-light);
+  background: linear-gradient(140deg, #ffffff36, transparent 58%, #120c3530), var(--accent);
+  box-shadow: inset 0 0 0 1px #ffffff38;
+  border-radius: 50%;
+}
+.personBio {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.personBio b,
+.commentAuthor b,
+.storyHead b,
+.socialMedia b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font-weight: 710;
+}
+.personBio > span {
+  gap: 14px;
+  font-size: var(--caption);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.personBio > span > span {
+  gap: 5px;
+}
+.personBio svg {
+  width: 14px;
+  height: 14px;
+}
+.personCard > svg,
+.socialMedia > svg {
+  width: 18px;
+  color: var(--quiet);
+  flex: none;
+}
+.memberSearch.compact .membersGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 46svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.memberSearch.compact .personCard,
+.memberSearch.compact .membersGrid > .skeleton {
+  padding: 10px;
+  min-height: 68px;
+  border-color: transparent;
+}
+.memberSearch.compact .field {
+  margin-bottom: 12px;
+}
+.searchTabs {
+  width: fit-content;
+  max-width: calc(100% - 35px);
+  margin-bottom: 15px;
+}
+.searchTabs .switch button {
+  padding-inline: 10px;
+}
+.dialogBody:has(.searchTabs) h2:first-of-type {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.publicProfile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(272px, 34%);
+  gap: clamp(24px, 6vw, 92px);
+  align-items: center;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(22px, 3.8vw, 48px);
+  margin-block: 18px 30px;
+  background:
+    radial-gradient(
+      ellipse at 2% -25%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 65%
+    ),
+    var(--surface);
+}
+.publicProfile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse 42% 102% at 17% 150%,
+    transparent 0 18px,
+    color-mix(in srgb, var(--accent) 9%, transparent) 19px,
+    transparent 20px 27px
+  );
+  mask-image: linear-gradient(to top, #000, transparent 85%);
+}
+.memberIntro {
+  gap: 20px;
+}
+.memberIntro h1 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+.memberIntro .socialAvatar {
+  --size: clamp(66px, 6.6vw, 88px);
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 5px color-mix(in srgb, var(--accent) 48%, transparent);
+}
+.memberIntro small {
+  margin-top: 8px;
+}
+.memberInfo .actions {
+  margin-top: 30px;
+}
+.memberInfo .button {
+  min-height: 38px;
+  font-size: var(--small);
+  padding-inline: 12px;
+}
+.memberStats {
+  display: grid;
+  gap: 13px;
+}
+.memberStatsTop > div {
+  font-size: var(--label);
+  font-weight: 670;
+  color: var(--muted);
+}
+.memberStatsTop > div svg {
+  width: 18px;
+}
+.memberStatsTop strong {
+  font: var(--title-weight) 1.65rem var(--font-display);
+}
+.memberStatsTop strong small {
+  font: 500 var(--small) var(--font-body);
+}
+.memberStats > small {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.memberChart {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+}
+.memberChart span {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 6px;
+}
+.memberChart span > span {
+  width: 100%;
+  height: 65px;
+  display: flex;
+  align-items: flex-end;
+}
+.memberChart small {
+  font-size: var(--micro);
+  font-variant-numeric: tabular-nums;
+}
+.memberChart i {
+  width: 100%;
+  border-radius: 4px 4px 2px 2px;
+  transition: height 0.24s var(--ease);
+}
+.memberChart.mini {
+  width: 68px;
+  flex: none;
+  gap: 3px;
+}
+.memberChart.mini span > span {
+  height: 30px;
+}
+.memberChart.mini i {
+  border-radius: 2px;
+}
+.memberTabs {
+  gap: 14px;
+  margin: 20px 0;
+  align-items: center;
+}
+.memberTabs > div:first-child {
+  gap: clamp(12px, 2vw, 24px);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.memberTabs > div:first-child button {
+  gap: 6px;
+  min-width: max-content;
+  padding: 14px 0;
+  color: var(--muted);
+  font-weight: 680;
+  border-bottom: 2px solid transparent;
+}
+.memberTabs > div:first-child button[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--primary);
+}
+.memberTabs button span {
+  font-size: var(--caption);
+}
+.memberTabs > div:first-child span {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+.profileResults {
+  min-height: min(45svh, 335px);
+}
+.profileResults > .socialEnd:only-child {
+  min-height: 120px;
+}
+.profileRatings,
+.profileComments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 305px), 1fr));
+  gap: 16px;
+  align-content: start;
+  animation: revealTab 0.18s var(--ease);
+}
+.profileComments {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+.profileComments .socialStory,
+.ratedTitle .socialMedia {
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  padding: 17px;
+  height: 100%;
+}
+.ratedTitle .socialMedia {
+  grid-template-columns: 41px minmax(0, 1fr) 44px;
+}
+.ratedTitle {
+  min-width: 0;
+}
+.socialMedia {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 41px minmax(0, 1fr) auto;
+  gap: 13px;
+  color: var(--text);
+}
+.socialMedia .artwork {
+  width: 100%;
+  aspect-ratio: 2/3;
+  border-radius: 5px;
+}
+.socialMedia b,
+.socialMedia small {
+  display: block;
+}
+.socialMedia small {
+  font-size: var(--caption);
+  margin-top: 6px;
+}
+.labelSkeleton {
+  display: block;
+  width: 85%;
+  height: 16px;
+  border-radius: 4px;
+}
+.ratingTile.socialScore {
+  flex-shrink: 0;
+  width: 44px;
+  font-size: 1.08rem;
+  border-radius: 8px;
+}
+.socialStory {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.recentFeed h2 {
+  font-size: 1.15rem;
+  margin: 0 0 6px;
+}
+.recentFeed h2 svg,
+.discussionTop h2 svg,
+.joinConversation > div svg {
+  color: var(--primary);
+  width: 20px;
+  flex: none;
+}
+.recentFeed .socialStory {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.storyHead .socialAvatar {
+  --size: 30px;
+}
+.storyHead > a {
+  color: var(--text);
+  font-size: var(--small);
+}
+.storyHead time,
+.storyFoot time,
+.commentHead time,
+.commentHead small {
+  color: var(--quiet);
+  font-size: var(--caption);
+  white-space: nowrap;
+}
+.socialStory .socialMedia {
+  gap: 10px;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+}
+.socialStory .socialScore {
+  width: 36px;
+  font-size: 0.95rem;
+}
+.socialStory .socialMedia b {
+  font-size: var(--label);
+}
+.socialStory .socialMedia small {
+  margin-top: 3px;
+}
+.socialStory .storyFoot {
+  margin-top: auto;
+}
+.socialStory .socialLink {
+  min-height: 24px;
+  font-size: var(--caption);
+}
+.socialExcerpt {
+  font-size: var(--label);
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.socialExcerpt[data-private='true'] {
+  display: block;
+  white-space: pre-wrap;
+}
+.memberForm {
+  display: grid;
+  gap: 17px;
+  width: min(100%, 560px);
+  margin: 18px auto;
+  padding: clamp(18px, 3vw, 34px);
+}
+.memberForm small {
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.memberForm .actions {
+  justify-content: flex-end;
+}
+.memberForm .choice,
+.memberForm .choiceTrigger {
+  width: 100%;
+}
+.memberForm .choiceTrigger {
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+  padding-block: 10px;
+}
+.sharingChoice {
+  display: grid;
+  gap: 10px;
+  font-size: var(--label);
+  min-width: 0;
+}
+.colorPicker {
+  gap: 18px;
+  margin-block: 6px;
+}
+.colorPicker .socialAvatar {
+  --size: 66px;
+}
+.colorPicker > div {
+  flex-wrap: wrap;
+}
+.colorPicker button {
+  background: var(--accent);
+  color: var(--on-light);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.colorPicker button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px var(--accent);
+}
+.colorPicker button svg {
+  width: 17px;
+}
+.listedCheck {
+  font-weight: 650;
+  cursor: pointer;
+  width: fit-content;
+}
+.listedCheck input {
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.listedCheck + small {
+  margin-top: -10px;
+}
+
+.discussion {
+  --indent: 45px;
+  min-width: 0;
+}
+.discussionTop {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.discussion h2 {
+  font-size: var(--heading);
+}
+.discussion h2 svg {
+  width: 23px;
+}
+.discussionControls .choiceTrigger {
+  min-height: 36px;
+  font-size: var(--small);
+}
+.discussionSummary {
+  margin-top: 22px;
+  font-size: var(--small);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--stroke);
+}
+.discussionSummary span,
+.emptyComments,
+.removedComment {
+  color: var(--quiet);
+  font-size: var(--small);
+}
+.joinConversation,
+.confirmComment {
+  gap: 14px;
+  background: var(--raised);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  padding: 14px 18px;
+  font-size: var(--label);
+  color: var(--muted);
+}
+.joinConversation > div {
+  gap: 12px;
+}
+.confirmComment {
+  margin-block: 12px;
+}
+.discussion > .socialEnd:last-child:nth-child(2),
+.threadPlaceholder {
+  min-height: 156px;
+}
+.emptyComments {
+  padding: 24px 0 6px;
+  text-align: center;
+}
+.threadItem {
+  min-width: 0;
+  padding: 20px 0 10px;
+  overflow-wrap: anywhere;
+  position: relative;
+}
+.threadItem + .threadItem {
+  border-top: 1px solid var(--stroke);
+}
+.discussion .socialAvatar {
+  --size: 34px;
+}
+.commentHead {
+  gap: 7px 10px;
+}
+.commentHead > .socialAction {
+  margin-left: auto;
+}
+.commentHead .socialScore {
+  width: 31px;
+  font-size: var(--small);
+  border-radius: 6px;
+}
+.commentAuthor {
+  color: var(--text);
+  max-width: 100%;
+  gap: 11px;
+}
+.commentAuthor b {
+  font-weight: 730;
+}
+.episodeTag,
+.hideSpoiler,
+.composer > small {
+  font-size: var(--caption);
+  font-weight: 620;
+  color: var(--primary-hover);
+}
+.episodeTag {
+  background: var(--tint);
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.commentText,
+.commentActions,
+.responseTree,
+.threadItem > .composer {
+  margin-left: var(--indent);
+}
+.commentText {
+  margin-block: 6px 9px;
+}
+.commentText > p {
+  font-size: 1rem;
+  color: #eff0f8;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  max-width: 80ch;
+}
+.commentActions {
+  gap: 4px;
+}
+.commentOwner {
+  margin-left: auto;
+  gap: 2px;
+  color: var(--quiet);
+}
+.commentOwner small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.socialAction,
+.reactionPill,
+.hideSpoiler,
+.spoilerCover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  border-radius: 8px;
+  line-height: 1.1;
+  padding: 6px 9px;
+  color: var(--muted);
+  font-size: var(--caption);
+  font-weight: 610;
+}
+.socialAction[aria-expanded='true'],
+.socialAction[aria-pressed='true'],
+.reactionPill[aria-pressed='true'] {
+  color: var(--primary-hover);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px #b3a2ff48;
+}
+.reactAnchor {
+  position: relative;
+  margin-left: -7px;
+}
+.reactionPill {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+  min-height: 30px;
+}
+.reactionTray {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  gap: 3px;
+  z-index: 3;
+  padding: 6px;
+  background: var(--secondary);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  animation: revealTab 0.14s var(--ease);
+}
+.reactionTray button {
+  width: 37px;
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  font-size: 21px;
+}
+.reactionTray button[aria-pressed='true'] {
+  background: var(--secondary-hover);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.spoilerCover,
+.hideSpoiler {
+  width: fit-content;
+  color: var(--primary-hover);
+  gap: 8px;
+}
+.spoilerCover {
+  padding: 10px 15px;
+  border: 1px dashed #b3a2ff5c;
+  background: var(--tint);
+}
+.hideSpoiler {
+  padding-inline: 0;
+  color: var(--quiet);
+}
+.responseTree {
+  margin-top: 5px;
+}
+.replyList {
+  margin-left: -28px;
+  border-left: 1px solid var(--edge);
+  padding-left: 22px;
+}
+.replyList .threadItem {
+  padding: 15px 0 3px;
+}
+.replyList .threadItem::before {
+  content: '';
+  position: absolute;
+  left: -23px;
+  top: 15px;
+  border-bottom: 1px solid var(--edge);
+  border-left: 1px solid var(--edge);
+  width: 16px;
+  height: 17px;
+  border-radius: 0 0 0 10px;
+}
+.threadItem[data-indent='3'] > .responseTree {
+  margin-left: 0;
+}
+.threadItem[data-indent='3'] > .responseTree > .replyList {
+  border: 0;
+  margin-left: 0;
+  padding-left: 0;
+}
+.threadItem[data-indent='3'] > .responseTree > .replyList > .threadItem:before {
+  display: none;
+}
+.newComment {
+  align-items: flex-start;
+  gap: 11px;
+}
+.composer {
+  flex: 1;
+  padding: 12px 14px;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: var(--canvas);
+  border-radius: var(--r-md);
+  transition:
+    border-color var(--fast),
+    box-shadow var(--fast);
+}
+.composer:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.composer textarea {
+  border: 0;
+  display: block;
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+  min-height: 65px;
+  max-height: 300px;
+  field-sizing: content;
+  line-height: 1.5;
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+}
+.composer textarea::placeholder {
+  color: var(--quiet);
+}
+.composer > small {
+  margin-bottom: 8px;
+}
+.composer [role='alert'] {
+  font-size: var(--small);
+  color: var(--error);
+}
+.composerActions {
+  margin-top: 8px;
+  gap: 5px;
+}
+.composerActions .spoilerToggle {
+  margin-right: auto;
+}
+.composerActions .button {
+  padding-inline: 11px;
+}
+.threadItem > .composer {
+  margin-block: 10px;
+}
+@media (hover: hover) {
+  .personCard:hover,
+  .ratedTitle .socialMedia:hover {
+    background: var(--raised);
+    border-color: var(--edge);
+    transform: translateY(-2px);
+  }
+  .socialMedia:hover b,
+  .personCard:hover b,
+  .storyHead > a:hover,
+  .commentAuthor:hover,
+  .hideSpoiler:hover {
+    color: var(--primary-hover);
+  }
+  .socialAction:hover,
+  .reactionPill:hover,
+  .spoilerCover:hover,
+  .reactionTray button:hover {
+    background: var(--secondary-hover);
+    color: var(--text);
+  }
+  .reactionTray button:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 1050px) {
+  .personCard {
+    min-height: 82px;
+    padding: 14px;
+  }
+  .communityColumns {
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .communityColumns,
+  .publicProfile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .socialMobileTabs {
+    display: block;
+    width: fit-content;
+    margin-bottom: 18px;
+  }
+  .communityColumns[data-show='members'] .recentFeed,
+  .communityColumns[data-show='feed'] .memberSearch {
+    display: none;
+  }
+  .communityColumns > .memberSearch,
+  .communityColumns > .recentFeed {
+    animation: revealTab 180ms var(--ease);
+  }
+  .socialHeading {
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+  .socialHeading p {
+    font-size: var(--label);
+  }
+  .memberInfo .actions {
+    margin-top: 19px;
+  }
+  .memberStats {
+    gap: 10px;
+  }
+  .memberChart:not(.mini) span > span {
+    height: 48px;
+  }
+}
+@media (max-width: 600px) {
+  .discussion {
+    --indent: 0px;
+    padding-inline: 14px;
+  }
+  .discussionTop {
+    gap: 12px;
+  }
+  .discussionControls {
+    gap: 6px;
+  }
+  .discussionControls .choiceTrigger {
+    height: 38px;
+    padding-inline: 10px 30px;
+  }
+  .discussionControls .choiceTrigger > svg {
+    right: 8px;
+  }
+  .joinConversation,
+  .confirmComment {
+    padding: 12px;
+  }
+  .joinConversation > div {
+    font-size: var(--small);
+  }
+  .threadItem {
+    padding: 15px 0 9px;
+  }
+  .commentHead {
+    gap: 6px;
+  }
+  .commentAuthor {
+    font-size: var(--label);
+    gap: 7px;
+    max-width: calc(100% - 44px);
+  }
+  .commentHead time {
+    font-size: var(--micro);
+  }
+  .commentText {
+    margin-block: 10px 7px;
+  }
+  .commentText > p {
+    font-size: var(--label);
+  }
+  .commentActions,
+  .commentOwner {
+    gap: 1px;
+  }
+  .replyList {
+    margin-left: 9px;
+    padding-left: 13px;
+  }
+  .replyList .threadItem::before {
+    left: -14px;
+    width: 10px;
+  }
+  .newComment > .socialAvatar {
+    display: none;
+  }
+  .composer {
+    padding: 10px;
+  }
+  .composerActions {
+    gap: 4px;
+  }
+  .composerActions .button,
+  .composerActions .socialAction {
+    padding-inline: 7px;
+  }
+  .memberTabs > div:first-child button {
+    font-size: var(--small);
+  }
+  .memberSearch h2 {
+    margin: 20px 0 13px;
+  }
+  .membersGrid {
+    gap: 10px;
+  }
+  .memberIntro h1 {
+    font-size: 1.5rem;
+  }
+  .memberIntro .socialAvatar {
+    --size: 55px;
+  }
+  .memberIntro {
+    gap: 14px;
+  }
+  .reactionTray {
+    gap: 2px;
+    padding: 4px;
+    left: 4px;
+  }
+  .reactionTray button {
+    width: clamp(29px, 8.5vw, 36px);
+    font-size: 18px;
+  }
+  .memberInfo .actions .button {
+    font-size: var(--caption);
+  }
+}
+@media (max-width: 380px) {
+  .memberTabs > div:first-child {
+    gap: 10px;
+  }
+  .memberTabs > div:first-child button {
+    font-size: var(--caption);
+  }
+  .replyList {
+    padding-left: 8px;
+    margin-left: 6px;
+  }
+  .replyList .threadItem::before {
+    left: -9px;
+    width: 5px;
+  }
+  .memberChart.mini {
+    width: 54px;
+  }
+  .composerActions .button svg {
+    display: none;
+  }
+  .reactionTray button {
+    width: 27px;
+  }
+}

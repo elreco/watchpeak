@@ -31,7 +31,7 @@ export function voteText(
         ? 'critique'
         : 'critiques'
       : count === 1
-        ? 'vote'
-        : 'votes'
+        ? 'note'
+        : 'notes'
   return value + ' ' + translator(locale)(unit)
 }

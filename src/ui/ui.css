@@ -675,13 +675,21 @@ dialog.wide {
   cursor: pointer;
   font-size: var(--small);
   font-weight: 540;
+  scroll-margin-block: 5px;
+  transition:
+    background-color 100ms var(--ease),
+    color 100ms var(--ease);
+}
+.choiceMenu [role='option'] + [role='option'] {
+  margin-top: 4px;
 }
 .choiceMenu [role='option'][data-highlight='true'] {
   background: var(--secondary-hover);
 }
 .choiceMenu [aria-selected='true'] {
   color: var(--primary-hover);
-  background: var(--tint);
+  background: #b3a2ff12;
+  box-shadow: inset 0 0 0 1px #b3a2ff2e;
 }
 .choiceMenu [role='option'][data-highlight='true'][aria-selected='true'] {
   background: #b3a2ff31;
@@ -731,4 +739,53 @@ dialog.wide {
   .choiceShort {
     display: inline;
   }
+}
+
+/* One moving surface keeps the labels still as the selected view changes. */
+.switch {
+  position: relative;
+  isolation: isolate;
+}
+.switch[data-slider]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  border-radius: var(--r-xs);
+  width: var(--tab-w);
+  height: var(--tab-h);
+  transform: translate(var(--tab-x), var(--tab-y));
+  background: var(--secondary-hover);
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 1px 5px #0004;
+  transition:
+    transform 205ms var(--ease),
+    width 205ms var(--ease),
+    height 205ms var(--ease);
+  z-index: -1;
+}
+.switch[data-slider] button[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.switch button {
+  transition:
+    color 0.14s,
+    background-color 0.14s;
+}
+@keyframes revealTab {
+  from {
+    opacity: 0.66;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.chart > :is(.heatFrame, .epList, .scroll, .seasonBlocks, .emptyState),
+.dialogBody > :is(.memberSearch, .results) {
+  animation: revealTab 0.18s var(--ease);
 }

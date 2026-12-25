@@ -1,3 +1,4 @@
+import { isSocialPath } from '../shared/social.ts'
 import { refreshMs } from '../shared/freshness.ts'
 import { comparisonIds, duelPath } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
@@ -84,7 +85,13 @@ async function resolveContent(
     }
     return { ...base, selection: directory().filter((t) => t.kind === kind) }
   }
-  if (path === '/offres' || path === '/api' || path === '/methode' || otherPaths.includes(path))
+  if (
+    isSocialPath(path) ||
+    path === '/offres' ||
+    path === '/api' ||
+    path === '/methode' ||
+    otherPaths.includes(path)
+  )
     return { ...base, selection: directory().slice(0, 6) }
   const id = path.startsWith('/titre/') ? path.slice(7) : ''
   if (!validId.test(id)) return { ...base, path: '/404', status: 404 }

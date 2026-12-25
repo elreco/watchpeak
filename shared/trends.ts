@@ -3,7 +3,7 @@ import { labels, type Card } from './model.ts'
 import type { Trending } from './pages.ts'
 
 type Ranked = Card & {
-  charts: string[]
+  charts: { name: 'TMDB' | 'Trakt'; rank: number }[]
   ranks: number
   votes?: number
   watchers?: number
@@ -22,13 +22,13 @@ export function rankedTrends(feed: Trending, category = 'Tout', source = allSour
     for (const card of list) {
       if (category !== 'Tout' && labels[card.kind] !== category) continue
       const prior = merged.get(card.id)
-      if (prior?.charts.includes(provider)) continue
+      if (prior?.charts.some((c) => c.name === provider)) continue
       rank++
       merged.set(card.id, {
         ...card,
         ...prior,
         poster: prior?.poster ?? card.poster,
-        charts: [...(prior?.charts ?? []), provider],
+        charts: [...(prior?.charts ?? []), { name: provider, rank }],
         ranks: (prior?.ranks ?? 0) + rank,
         votes: (prior?.votes ?? 0) + (card.votes ?? 0) || undefined,
       })

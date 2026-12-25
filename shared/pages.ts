@@ -38,7 +38,7 @@ export const topics = {
   series:
     'Découvrez les séries saison par saison. Explorez la grille des épisodes et comparez la régularité des notes.',
   movie:
-    'Comparez les notes du public et les critiques de films, avec le nombre de votes et la source de chaque résultat.',
+    'Comparez les notes du public et les critiques de films, avec le nombre de notes et la source de chaque résultat.',
   game: 'Retrouvez les notes de la presse et les avis des joueurs sur Steam, avec leurs échelles respectives.',
   anime: 'Comparez les animés par saison, de la note globale aux épisodes les mieux notés.',
 }
@@ -218,6 +218,6 @@ export function snippet(t: Title) {
         ' épisodes de ' +
         t.name +
         ' et repérez les meilleures saisons.'
-      : 'Retrouvez les notes de ' + t.name + ', les votes et les écarts entre les sources.')
+      : 'Retrouvez les notes de ' + t.name + ', leur nombre et les écarts entre les sources.')
   )
 }

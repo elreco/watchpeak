@@ -282,11 +282,11 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
   return (
     <section className="panel distribution viewerScores">
       <div className="tools">
-        <h2>{tr('Répartition des votes')}</h2>
+        <h2>{tr('Répartition des notes')}</h2>
         {choices.length > 1 ? (
           <Choice
             sources
-            label={tr('Votes par source')}
+            label={tr('Nombre de notes par source')}
             value={current.source}
             options={choices.map((r) => r.source)}
             onChange={pick}
@@ -296,7 +296,7 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
         )}
       </div>
       <p>
-        {tr('Seules les sources qui détaillent les votes par note apparaissent ici.')}{' '}
+        {tr('Seules les plateformes qui publient le détail des notes apparaissent ici.')}{' '}
         {grouped &&
           tr('Les notes décimales sont regroupées par unité. Par exemple, 8,5 compte dans la barre 8.')}
       </p>
@@ -305,7 +305,7 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
           <div
             key={i}
             role="listitem"
-            title={n.toLocaleString(tag) + ' ' + tr('votes sur') + ' ' + total.toLocaleString(tag)}
+            title={n.toLocaleString(tag) + ' ' + tr('notes sur') + ' ' + total.toLocaleString(tag)}
             aria-label={
               label(i) +
               ' ' +
@@ -313,7 +313,7 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
               ' ' +
               n.toLocaleString(tag) +
               ' ' +
-              tr(n === 1 ? 'vote' : 'votes')
+              tr(n === 1 ? 'note' : 'notes')
             }
           >
             <span>{Math.round((n / total) * 100)} %</span>
@@ -329,7 +329,7 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
       </div>
       <p>
         {current.count && current.count !== total
-          ? total.toLocaleString(tag) + ' ' + tr('votes détaillés')
+          ? total.toLocaleString(tag) + ' ' + tr('notes détaillées')
           : voteText(total, locale)}{' '}
         · {Math.round((high / total) * 100)} {tr('% des spectateurs donnent au moins 8 sur 10.')}
       </p>

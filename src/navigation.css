@@ -324,7 +324,7 @@
     display: none;
   }
 }
-@media (59rem <= width < 64rem), (width < 38rem) {
+@media (59rem <= width < 70rem), (width < 38rem) {
   .navSearch {
     flex: none;
     width: var(--nav-size);

@@ -570,7 +570,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
             ],
             [
               'Les notes IMDb sont-elles dans l’API ?',
-              'L’API et le MCP donnent accès aux votes de la communauté et aux analyses de tes propres notes. Les données tierces restent sur les fiches du site.',
+              'L’API et le MCP donnent accès aux notes de la communauté et aux analyses de tes propres notes. Les données tierces restent sur les fiches du site.',
             ],
             [
               'Comment fonctionne le quota Studio ?',

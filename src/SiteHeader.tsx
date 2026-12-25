@@ -11,6 +11,7 @@ import {
   Menu,
   Search,
   UserRound,
+  UsersRound,
   X,
 } from 'lucide-react'
 import { categoryPath, pageKind } from '../shared/pages.ts'
@@ -20,6 +21,7 @@ import { Brand } from './ui/components.tsx'
 
 const shortcuts = [
   ['/liste', 'Ma liste', Bookmark],
+  ['/communaute', 'Communauté', UsersRound],
   ['/api', 'API & MCP', CodeXml],
 ] as const
 
@@ -53,10 +55,15 @@ export function SiteHeader({ path, kind, initial, resolving, search, account }: 
     shortcuts[0],
     ['/espace', 'Mon espace', UserRound],
     shortcuts[1],
+    shortcuts[2],
     ['/offres', 'Offres et tarifs', CreditCard],
   ] as const
   const current = (href: string) =>
-    path === href ? 'page' : kind && href === categoryPath(kind) ? 'location' : undefined
+    path === href || (href === '/communaute' && (path.startsWith('/membre/') || path === '/mon-profil'))
+      ? 'page'
+      : kind && href === categoryPath(kind)
+        ? 'location'
+        : undefined
 
   useEffect(() => {
     setMac(/Mac|iPhone|iPad/.test(navigator.platform))

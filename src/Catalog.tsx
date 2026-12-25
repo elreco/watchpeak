@@ -354,7 +354,7 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
       <p>
         {rank
           ? tr(
-              'Le classement évolue avec les notes des plateformes et les votes Watch Peak. Choisis une source pour comparer ses résultats.',
+              'Le classement évolue avec les notes des plateformes et les notes Watch Peak. Choisis une source pour comparer ses résultats.',
             )
           : tr(topics[kind])}
       </p>

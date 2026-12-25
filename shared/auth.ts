@@ -1,3 +1,4 @@
+import { discussionRoute, isSocialPath } from './social.ts'
 import { comparisonIds, duelPath } from './compare.ts'
 import { placement, plans, pollId } from './plans.ts'
 import { validId } from './model.ts'
@@ -12,6 +13,7 @@ export function returnPathAfterLogin(raw: string | null) {
   const title = path.startsWith('/titre/') && validId.test(path.slice(7))
   if (
     !title &&
+    !isSocialPath(path) &&
     !pageKind(path) &&
     !['/', '/liste', '/comparer', '/methode', '/api', '/offres', '/espace', '/vote'].includes(path)
   )
@@ -39,5 +41,9 @@ export function returnPathAfterLogin(raw: string | null) {
     const id = params.get('id')
     return id && pollId.test(id) ? localURL('/vote?id=' + id, language(params.get('lang'))) : '/'
   }
-  return localURL(path + (title ? scope(params).query : ''), language(params.get('lang')))
+  const hash = '#' + raw.split('#')[1]
+  return localURL(
+    path + (title ? scope(params).query : '') + (title && discussionRoute(hash) ? hash : ''),
+    language(params.get('lang')),
+  )
 }

@@ -148,8 +148,31 @@ export function Segmented({
 }) {
   const { tr } = useLocale()
 
+  const track = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = track.current
+    if (!root || filters) return
+    const active = root.querySelector<HTMLButtonElement>('button[aria-pressed=true]')
+    if (!active) {
+      delete root.dataset.slider
+      return
+    }
+    const measure = () => {
+      root.style.setProperty('--tab-x', active.offsetLeft + 'px')
+      root.style.setProperty('--tab-y', active.offsetTop + 'px')
+      root.style.setProperty('--tab-w', active.offsetWidth + 'px')
+      root.style.setProperty('--tab-h', active.offsetHeight + 'px')
+      root.dataset.slider = 'true'
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    for (const child of root.children) observer.observe(child)
+    return () => observer.disconnect()
+  }, [value, filters])
   return (
-    <div role="group" aria-label={label} className={filters ? 'filters' : 'switch'}>
+    <div role="group" ref={track} aria-label={label} className={filters ? 'filters' : 'switch'}>
       {options.map(([id, text, Icon]) => (
         <button
           type="button"

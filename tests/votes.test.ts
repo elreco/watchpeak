@@ -51,8 +51,8 @@ test('Community stays first, has no external action, and withdrawals remove the 
   assert.equal(episodeVotes(ep), 20)
   assert.equal(episodeVotes(ep, 'Watch Peak'), 1)
   assert.equal(episodeVotes(ep, 'TVmaze'), undefined)
-  assert.equal(shareModel(data, '?source=Watch+Peak&season=1', 'fr').episodeVotes, '1 vote')
-  assert.equal(shareModel(data, '', 'en').sources[0].votes, '8 votes')
+  assert.equal(shareModel(data, '?source=Watch+Peak&season=1', 'fr').episodeVotes, '1 note')
+  assert.equal(shareModel(data, '', 'en').sources[0].votes, '8 ratings')
   const compact = summary(data)
   assert.equal(compact.peak?.score, 26 / 3)
   assert.equal(compact.peak?.votes, 20)
@@ -70,7 +70,7 @@ test('Vote labels separate reviews, critics and the audience and never infer mis
   assert.equal(titleVotes([press, steam], 'Steam'), 29)
   assert.equal(voteText(11, 'fr', false, press), '11 critiques')
   assert.equal(voteText(29, 'en', false, steam), '29 reviews')
-  assert.equal(voteText(47129, 'en'), '47,129 votes')
+  assert.equal(voteText(47129, 'en'), '47,129 ratings')
   for (const n of [undefined, 0, -1, 1.3, NaN]) assert.equal(voteText(n, 'en'), '')
   const bins = { 1: 1, 2: 2, 3: 1, 4: 2, 5: 4, 6: 1, 7: 3, 8: 2, 9: 1, 10: 3 }
   assert.equal(withDistribution({ ...press, count: undefined }, bins)?.count, 20)
@@ -140,7 +140,16 @@ test('Daily trends match exact ids, filter by medium and never count live viewer
   assert.equal(top.id, 'series-tt1234567')
   assert.equal(top.votes, 35)
   assert.equal(top.watchers, 350)
-  assert.deepEqual(top.charts, ['TMDB', 'Trakt'])
+  assert.deepEqual(top.charts, [
+    { name: 'TMDB', rank: 2 },
+    { name: 'Trakt', rank: 1 },
+  ])
+  assert.deepEqual(rankedTrends(feed, 'Séries')[0].charts, [
+    { name: 'TMDB', rank: 1 },
+    { name: 'Trakt', rank: 1 },
+  ])
+  assert.deepEqual(rankedTrends({ ...feed, daily: [daily[0], ...daily] })[0].charts, top.charts)
+  assert.deepEqual(rankedTrends(feed, 'Tout', 'Trakt')[0].charts, [{ name: 'Trakt', rank: 1 }])
   assert.equal(rankedTrends(feed, 'Séries', 'Trakt')[0].votes, 8)
   assert.equal(rankedTrends(feed, 'Films', 'TMDB')[0].votes, 90)
   assert.equal(rankedTrends({ ...feed, items: [] }).length, 2)

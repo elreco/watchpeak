@@ -161,7 +161,7 @@ function byCalendar(title: Show, listing: Show, src: Episode) {
   if (days.size >= 3) return hits[0]
 }
 
-function resolve(row: Legacy, { titles, maze }: Catalog) {
+export function resolve(row: Legacy, { titles, maze }: Catalog) {
   const film = row.media_type === 'movie'
   // Legacy movie collections saved an individual film as an "episode".
   const key = row.media_type + '/' + (row.movie_id || row.tmdb_tv_id)

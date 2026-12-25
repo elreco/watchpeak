@@ -507,7 +507,7 @@ export function paintShare(
       const rowArea = (v ? 1650 : 557) - y - (v ? 48 : 32)
       const n = sources.length
       const step = Math.min(v ? 123 : 66, rowArea / Math.max(n, 1))
-      if (!n) d.text(tr('En attente des premiers votes'), x, y + rowArea / 2, w, v ? 39 : 25, muted)
+      if (!n) d.text(tr('En attente des premières notes'), x, y + rowArea / 2, w, v ? 39 : 25, muted)
       sources.forEach((a, i) => {
         const cy = y + (v ? 48 : 32) + (i + 0.5) * step + (rowArea - n * step) * 0.35
         const fs = Math.min(v ? 42 : 27, step * 0.56)
