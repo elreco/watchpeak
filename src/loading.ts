@@ -29,8 +29,16 @@ export function displayTitle(seed: Title, update: Title | undefined, now: number
   return mergeObservations(previous, next)
 }
 
-type Pair = readonly [string, string]
-export function comparisonSlots([a, b]: Pair, previous?: Pair) {
-  const reversed = previous?.[0] === b || previous?.[1] === a
-  return { slots: (reversed ? [b, a] : [a, b]) as Pair, reversed }
+// Each slot owns a pair of existing title/community hooks. Reordering the visible
+// columns or deleting a neighbour must not restart requests for unchanged ids.
+export function comparisonSlots(ids: readonly string[], previous: readonly string[] = []) {
+  const slots = previous.map((id) => (ids.includes(id) ? id : ''))
+  for (const id of ids) {
+    if (slots.includes(id)) continue
+    const next = slots.indexOf('')
+    if (next < 0) slots.push(id)
+    else slots[next] = id
+  }
+  while (slots.length && !slots.at(-1)) slots.pop()
+  return slots
 }

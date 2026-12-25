@@ -585,7 +585,7 @@ function Versus({
       <div className="blockTitle">
         <h2>{tr('Face à face')}</h2>
         <a href={local(duelPath(leftId, rightId))} className="textLink">
-          {tr('Comparer deux titres')} <ArrowRight />
+          {tr('Comparer jusqu’à 5 titres')} <ArrowRight />
         </a>
       </div>
       <div className="duel">

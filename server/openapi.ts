@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { comparisonLimit } from '../shared/compare.ts'
 import { validId } from '../shared/model.ts'
 import { monthlyLimit, tools, toolNames } from '../shared/studio.ts'
 import { audienceSources, episodePageSize } from '../shared/audience.ts'
@@ -92,7 +93,7 @@ const responses = {
         }),
       )
       .min(2)
-      .max(5),
+      .max(comparisonLimit),
   }),
   analyze_ratings: z.object({
     ...paidResult,

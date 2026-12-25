@@ -1,6 +1,6 @@
 import { isSocialPath } from '../shared/social.ts'
 import { spotlightTrends } from '../shared/trends.ts'
-import { comparisonIds, duelPath } from '../shared/compare.ts'
+import { comparisonPath, comparisonState } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
 import { type PageData, pageKind, otherPaths, titleIdFromPath, frontIDs } from '../shared/pages.ts'
@@ -59,8 +59,8 @@ async function resolveContent(
     selection: [],
   }
   if (path === '/compare') {
-    const ids = comparisonIds(params)
-    return { ...base, selection: directory(), query: duelPath(...ids).split('?')[1] }
+    const comparison = comparisonState(params)
+    return { ...base, selection: directory(), query: comparisonPath(comparison).split('?')[1] }
   }
   if (path === '/') {
     const deadline = Date.now() + 650

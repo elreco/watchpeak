@@ -5,7 +5,17 @@ import { displayTitle, suggestionsFor } from './loading.ts'
 import { refreshMs } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Bookmark, BookmarkCheck, ChevronRight, RefreshCw, Search, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  ChevronRight,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react'
 import {
   labels,
   singular,
@@ -52,13 +62,17 @@ export function Finder({
   pending,
   onPick,
   bookmarks,
-  exclude,
+  exclude = [],
+  heading,
+  multiple,
 }: {
   selection: Title[]
   pending: boolean
   onPick?: (c: Card) => void
   bookmarks?: Card[]
-  exclude?: string
+  exclude?: readonly string[]
+  heading?: string
+  multiple?: { selected: string[]; limit: number }
 }) {
   const { tr, local } = useLocale()
 
@@ -81,16 +95,17 @@ export function Finder({
   }, [data, q])
   const all = !q ? suggestions : (data ?? suggestionsFor(q, last, suggestions))
   const results = all
-    .filter((c) => c.id !== exclude && (!filter || c.kind === filter))
+    .filter((c) => !exclude.includes(c.id) && (!filter || c.kind === filter))
     .slice(0, remote ? 30 : 6)
   function clear() {
     setQuery('')
     input.current?.focus()
   }
   const other = !!filter && all.length > 0
+  const full = multiple && multiple.selected.length >= multiple.limit
   return (
     <>
-      <h2>{tr(bookmarks ? 'Ajouter un titre' : 'Rechercher')}</h2>
+      <h2>{heading ?? tr(bookmarks ? 'Ajouter un titre' : 'Rechercher')}</h2>
       <Field
         ref={input}
         label={tr('Rechercher un titre')}
@@ -110,7 +125,12 @@ export function Finder({
           )
         }
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && results.length && remote)
+          if (
+            e.key === 'Enter' &&
+            results.length &&
+            remote &&
+            (!full || multiple.selected.includes(results[0].id))
+          )
             onPick ? onPick(results[0]) : visit(results[0].id)
         }}
       />
@@ -158,18 +178,21 @@ export function Finder({
                   </span>
                 </>
               )
-              if (bookmarks) {
-                const saved = bookmarks.some((item) => item.id === c.id)
+              if (bookmarks || multiple) {
+                const saved = multiple
+                  ? multiple.selected.includes(c.id)
+                  : bookmarks!.some((item) => item.id === c.id)
                 return (
                   <button
                     type="button"
                     className="saveResult"
                     key={c.id}
+                    disabled={full && !saved}
                     aria-pressed={saved}
                     onClick={() => onPick?.(c)}
                   >
                     {contents}
-                    {saved ? <BookmarkCheck /> : <Bookmark />}
+                    {multiple ? saved ? <Check /> : <Plus /> : saved ? <BookmarkCheck /> : <Bookmark />}
                   </button>
                 )
               }

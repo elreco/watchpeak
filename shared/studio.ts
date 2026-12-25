@@ -1,3 +1,4 @@
+import { comparisonLimit } from './compare.ts'
 import { analyze, bands } from './analytics.ts'
 import { validId, type Community } from './model.ts'
 
@@ -5,7 +6,7 @@ export const monthlyLimit = 200000
 export const demoScores = [7.6, 8.3, 8.1, 8.9, 9.4, 8, 7.8, 9.1, 9.6, 9.3]
 export const isList = (ids: string[]) =>
   ids.length >= 2 &&
-  ids.length <= 5 &&
+  ids.length <= comparisonLimit &&
   new Set(ids).size === ids.length &&
   ids.every((id) => validId.test(id))
 export function parseScores(input: string) {

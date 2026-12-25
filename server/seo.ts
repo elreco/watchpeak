@@ -38,8 +38,8 @@ const copy: Record<string, [string, string]> = {
     'Comparez les notes du public. Visualisez les épisodes par saison, trouvez les meilleurs titres et partagez vos graphiques avec Watch Peak.',
   ],
   '/compare': [
-    'Comparer deux titres | Watch Peak',
-    'Compare les notes des séries, films, jeux et animés, plateforme par plateforme.',
+    'Comparer des titres | Watch Peak',
+    'Compare jusqu’à cinq titres par plateforme et par saison. Explore les notes du public pour les films, séries, jeux et animés.',
   ],
   '/methodology': [
     'Comment Watch Peak calcule les notes et les classements',
@@ -114,7 +114,7 @@ function metadata(page: PageData) {
       ]
     const text =
       path === '/compare'
-        ? 'Comparer deux titres'
+        ? 'Comparer des titres'
         : path === '/pricing'
           ? 'Offres et tarifs'
           : path === '/poll'
@@ -271,7 +271,7 @@ function structured(page: PageData, name: string, description: string) {
     crumbs.push({
       name: tr(
         path === '/compare'
-          ? 'Comparer deux titres'
+          ? 'Comparer des titres'
           : path === '/pricing'
             ? 'Offres et tarifs'
             : path === '/methodology'
@@ -343,7 +343,10 @@ export function pageHead(page: PageData) {
     'og:site_name': 'Watch Peak',
     'og:title': headline,
     'og:description': description,
-    'og:url': origin + path + sharedQuery,
+    'og:url':
+      path === '/compare' && page.query
+        ? origin + localURL(path + '?' + page.query, page.locale)
+        : origin + path + sharedQuery,
     'og:image': image,
     'og:image:type': 'image/png',
     'og:image:width': '1200',
@@ -412,7 +415,7 @@ export function guide(origin: string) {
     link('Exemple de notes IMDb par épisode', '/v1/audience/series-tt0903747?source=IMDb&season=1'),
     link('Schéma OpenAPI', '/openapi.json'),
     link('Offres et tarifs', '/pricing'),
-    link('Comparer deux titres', '/compare'),
+    link('Comparer des titres', '/compare'),
     '',
     'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les membres de Watch Peak attribuent une note sur 10 à chaque titre ou épisode de leur choix.',
     '',

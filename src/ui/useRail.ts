@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useRail(content?: boolean | number) {
+export function useRail(content?: boolean | number, initialOverflow = true) {
   const row = useRef<HTMLDivElement>(null)
-  const [edges, setEdges] = useState([true, false])
+  const [edges, setEdges] = useState([true, !initialOverflow])
   useEffect(() => {
     const el = row.current
     if (!el) return

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Request, Response } from 'express'
+import { comparisonLimit } from '../shared/compare.ts'
 import { comparisonRow, isList, sequenceStats, monthlyLimit } from '../shared/studio.ts'
 import { validId } from '../shared/model.ts'
 import { audience } from './audience.ts'
@@ -18,7 +19,7 @@ export const paidSchemas = {
     .strict(),
   compare_titles: z
     .object({
-      ids: z.array(z.string().regex(validId)).min(2).max(5).refine(isList),
+      ids: z.array(z.string().regex(validId)).min(2).max(comparisonLimit).refine(isList),
       includeAudience: z
         .boolean()
         .optional()

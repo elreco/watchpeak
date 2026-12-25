@@ -17,6 +17,7 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { audienceSources, type AudienceData } from '../shared/audience.ts'
+import { comparisonLimit } from '../shared/compare.ts'
 import { allSources } from '../shared/analytics.ts'
 import { Source } from './ui/Source.tsx'
 import { useResource } from './useResource.ts'
@@ -640,7 +641,7 @@ export function Developers({ origin }: { origin: string }) {
                         )}
                       </div>
                     ))}
-                    {others.length < 4 && (
+                    {others.length + 1 < comparisonLimit && (
                       <Button
                         onClick={() => {
                           clear()
@@ -671,7 +672,7 @@ export function Developers({ origin }: { origin: string }) {
             <small role="alert">
               {tr(
                 name === 'compare_titles'
-                  ? 'Choisis deux titres différents.'
+                  ? 'Choisis 2 à 5 titres différents.'
                   : 'Vérifie les paramètres.',
               )}
             </small>

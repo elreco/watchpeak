@@ -1,5 +1,5 @@
 import { discussionRoute, isSocialPath } from './social.ts'
-import { comparisonIds, duelPath } from './compare.ts'
+import { comparisonPath, comparisonState } from './compare.ts'
 import { placement, plans, pollId } from './plans.ts'
 import { redirectPath } from './redirects.ts'
 import { pageKind, titleIdFromPath } from './pages.ts'
@@ -25,7 +25,7 @@ export function returnPathAfterLogin(raw: string | null) {
   if (path === '/profile' && raw.split('#')[1] === 'avatar')
     return localURL('/profile#avatar', language(params.get('lang')))
   if (path === '/compare')
-    return localURL(duelPath(...comparisonIds(params)), language(params.get('lang')))
+    return localURL(comparisonPath(comparisonState(params)), language(params.get('lang')))
   if (path === '/workspace' && raw.split('#')[1] === 'studio')
     return localURL('/workspace#studio', language(params.get('lang')))
   if (path === '/pricing') {

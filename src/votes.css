@@ -240,17 +240,6 @@
 .duelRow {
   padding: 5px 8px;
 }
-.comparePage .duelBar b {
-  display: grid;
-  gap: 2px;
-  width: 68px;
-}
-.comparePage .duelBar:last-child b {
-  justify-items: end;
-}
-.comparePage .duelBar .voteCount {
-  font-size: var(--micro);
-}
 .trendMarks {
   display: flex;
   align-items: center;
@@ -295,15 +284,6 @@
 @media (max-width: 510px) {
   .duelRow {
     padding-inline: 4px;
-  }
-  .comparePage .duelBar b {
-    width: 58px;
-  }
-  .comparePage .duelBar .voteCount {
-    font-size: 11px;
-  }
-  .comparePage .duelBar .voteCount svg {
-    width: 12px;
   }
   .trendingBlock .blockTitle .choice {
     flex: 1;
