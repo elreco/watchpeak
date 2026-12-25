@@ -25,19 +25,29 @@ import { currentTitle, refreshMs } from '../shared/freshness.ts'
 import { analyze, points, code } from '../shared/analytics.ts'
 import './compare.css'
 
-function Bar({ rating }: { rating?: Rating }) {
+function Bar({ rating, detailed }: { rating?: Rating; detailed: boolean }) {
   return (
     <span className="duelBar">
       <b>
         {rating ? (rating.positive ? rating.raw : scoreText(rating.value)) : '—'}
-        <VoteCount rating={rating} icon compact />
+        {detailed && <VoteCount rating={rating} icon compact />}
       </b>
       <span>{rating && <i style={{ width: Math.min(100, rating.value * 10) + '%' }} />}</span>
     </span>
   )
 }
 
-export function DuelChart({ a, b, pending }: { a?: Title; b?: Title; pending?: boolean }) {
+export function DuelChart({
+  a,
+  b,
+  pending,
+  detailed = false,
+}: {
+  a?: Title
+  b?: Title
+  pending?: boolean
+  detailed?: boolean
+}) {
   const { tr, local } = useLocale()
   const rows = a && b ? sourceRows(a, b) : []
   if (a && b && !rows.some((r) => r.name === 'Watch Peak'))
@@ -47,9 +57,9 @@ export function DuelChart({ a, b, pending }: { a?: Title; b?: Title; pending?: b
       <h3>{tr('Les notes par plateforme')}</h3>
       {rows.map((r) => (
         <div className="duelRow" key={r.key} data-community={r.name === 'Watch Peak'}>
-          <Bar rating={r.left} />
+          <Bar detailed={detailed} rating={r.left} />
           <Source name={r.name} />
-          <Bar rating={r.right} />
+          <Bar detailed={detailed} rating={r.right} />
         </div>
       ))}
       {pending && (
@@ -277,7 +287,7 @@ export function Compare({ selection, query }: { selection: Title[]; query: strin
         </EmptyState>
       ) : (
         <div className="comparePanels">
-          <DuelChart a={left.title} b={right.title} pending={left.loading || right.loading} />
+          <DuelChart detailed a={left.title} b={right.title} pending={left.loading || right.loading} />
           {left.title && right.title && <EpisodeDuel a={left.title} b={right.title} />}
         </div>
       )}

@@ -5,7 +5,6 @@ import { refreshMs } from '../shared/freshness.ts'
 import { useLocale } from './Locale.tsx'
 import { rankedTrends } from '../shared/trends.ts'
 import { allSources } from '../shared/analytics.ts'
-import { VoteCount } from './ui/VoteCount.tsx'
 import { Source } from './ui/Source.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -23,7 +22,6 @@ import {
 } from 'lucide-react'
 import {
   aggregate,
-  titleVotes,
   labels,
   scoreText,
   singular,
@@ -113,14 +111,12 @@ function Spotlight({
           )}
           <span className="spotCommunity">
             <Source name="Watch Peak" />
-            <b>{scoreText(community?.value)}</b>
-            {community ? <VoteCount rating={community} compact /> : <small>{tr('Sans note')}</small>}
+            <b aria-label={community ? undefined : tr('Sans note')}>{scoreText(community?.value)}</b>
           </span>
           {ratings.map((r) => (
             <span key={r.source}>
               <Source name={r.source} />
               <b>{r.positive ? r.raw : scoreText(r.value)}</b>
-              <VoteCount rating={r} compact />
             </span>
           ))}
         </div>
@@ -202,15 +198,7 @@ function Leaders({
                       )}
                     </small>
                   </span>
-                  <strong className="ratingVolume" style={{ color: scale(score).label }}>
-                    {steam?.raw ?? scoreText(score)}
-                    <VoteCount
-                      count={steam ? steam.count : titleVotes(t.ratings)}
-                      rating={steam}
-                      compact
-                      icon
-                    />
-                  </strong>
+                  <strong style={{ color: scale(score).label }}>{steam?.raw ?? scoreText(score)}</strong>
                 </a>
               </li>
             )
@@ -407,7 +395,6 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
                 {tr(item.watchers === 1 ? 'spectateur' : 'spectateurs')}
               </small>
             )}
-            <VoteCount count={item.votes} compact />
           </a>
           <Mark small item={item} {...library} />
         </article>
@@ -436,11 +423,6 @@ function Tile({ item, ...library }: Library & { item: Title }) {
             ? steam.raw + ' ' + tr('d’avis positifs sur Steam')
             : [tr(singular[item.kind]), item.year.slice(0, 4)].filter(Boolean).join(' · ')}
         </small>
-        <VoteCount
-          count={score === null ? steam?.count : titleVotes(item.ratings)}
-          rating={score === null ? steam : undefined}
-          compact
-        />
       </a>
       <Mark item={item} small {...library} />
     </article>
@@ -490,7 +472,6 @@ function Peaks({
               <small>
                 {tr('Sur')} {count} {tr('épisodes notés')} · {peak.sources}{' '}
                 {tr(peak.sources === 1 ? 'source' : 'sources')}
-                <VoteCount count={peak.votes} compact icon />
               </small>
             </article>
           )

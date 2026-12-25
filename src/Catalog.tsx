@@ -1,6 +1,5 @@
 import { language, localURL, localTitle } from '../shared/locale.ts'
 import { useLocale } from './Locale.tsx'
-import { VoteCount } from './ui/VoteCount.tsx'
 import { Source } from './ui/Source.tsx'
 import { displayTitle, suggestionsFor } from './loading.ts'
 import { refreshMs } from '../shared/freshness.ts'
@@ -13,7 +12,6 @@ import {
   scoreText,
   aggregate,
   inAverage,
-  titleVotes,
   type Title,
   type Card,
   type Kind,
@@ -436,7 +434,6 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
                               <strong aria-label={own ? undefined : tr('Sans note')}>
                                 {scoreText(own?.value)}
                               </strong>
-                              {own && <VoteCount rating={own} compact icon />}
                             </span>
                             {t.ratings
                               .filter((r) => inAverage(r) && r.source !== 'Watch Peak')
@@ -449,18 +446,12 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
                         )}
                       </div>
                       <strong
-                        className="ratingVolume"
                         style={{
                           color:
                             current === 'Watch Peak' ? 'var(--primary-hover)' : scale(score(t)).label,
                         }}
                       >
                         {rating?.positive ? rating.raw : scoreText(score(t))}
-                        <VoteCount
-                          count={global ? titleVotes(t.ratings) : rating?.count}
-                          rating={rating}
-                          compact
-                        />
                       </strong>
                     </div>
                   )

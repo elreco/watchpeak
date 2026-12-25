@@ -1,7 +1,16 @@
 import { useLocale } from './Locale.tsx'
+import { HeatViewport } from './HeatViewport.tsx'
+import { episodeColumns } from './heatmap.ts'
 import { VoteCount } from './ui/VoteCount.tsx'
 import { Source } from './ui/Source.tsx'
-import { useRef, useState, useEffect, type SyntheticEvent, type CSSProperties } from 'react'
+import {
+  useRef,
+  useState,
+  useEffect,
+  type SyntheticEvent,
+  type PointerEvent,
+  type FocusEvent,
+} from 'react'
 import {
   ChartNoAxesCombined,
   ArrowRightLeft,
@@ -78,7 +87,16 @@ function useTooltip(data: Point[]) {
       const left = Math.max(136, Math.min(innerWidth - 136, box.left + box.width / 2))
       setTip({ key: keyOf(p), below, left, top: below ? box.bottom + 8 : box.top - 8 })
     }
-    return { onMouseEnter: show, onMouseLeave: hide, onFocus: show, onBlur: hide }
+    return {
+      onPointerEnter(event: PointerEvent<HTMLButtonElement>) {
+        if (event.pointerType === 'mouse') show(event)
+      },
+      onPointerLeave: hide,
+      onFocus(event: FocusEvent<HTMLButtonElement>) {
+        if (event.currentTarget.matches(':focus-visible')) show(event)
+      },
+      onBlur: hide,
+    }
   }
   const point = tip && data.find((p) => keyOf(p) === tip.key)
   const tooltip = tip && point && (
@@ -103,7 +121,7 @@ function useTooltip(data: Point[]) {
       </span>
     </div>
   )
-  return { bind, tooltip, hide }
+  return { bind, tooltip, hide, active: point }
 }
 function Grid({
   data,
@@ -119,14 +137,7 @@ function Grid({
   const { tr } = useLocale()
 
   const groups = Object.entries(Object.groupBy(data, (p) => p.s))
-  const size = Math.max(...data.map((p) => p.e))
-  // Some providers use absolute episode numbers. Never allocate a huge run of missing numbers.
-  const columns =
-    size <= 100
-      ? Array.from({ length: size }, (_, i) => i + 1)
-      : Array.from(new Set(data.map((p) => p.e))).sort((a, b) => a - b)
-  const width = columns.length
-  const { bind, tooltip, hide } = useTooltip(data)
+  const { bind, tooltip, hide, active } = useTooltip(data)
   function tile(p: Point | undefined, i: number) {
     const tone = scale(p?.v)
     return p ? (
@@ -151,7 +162,7 @@ function Grid({
   if (compact) {
     return (
       <>
-        <div className="seasonBlocks">
+        <div className="seasonBlocks" role="region" aria-label={tr('Grille par saison')} tabIndex={0}>
           {groups.map(([s, row]) => (
             <div key={s}>
               <div className="seasonLabel">
@@ -160,7 +171,7 @@ function Grid({
                   {tr('Moy.')} {scoreText(mean(row!.flatMap((p) => (p.v == null ? [] : [p.v]))))}
                 </small>
               </div>
-              <div className="singleHeat" style={{ '--episodes': row!.length } as CSSProperties}>
+              <div className="singleHeat">
                 {row!.map((p) => (
                   <div key={p.e}>
                     <small>E{p.e}</small>
@@ -176,37 +187,32 @@ function Grid({
       </>
     )
   }
+  const columns = episodeColumns(data.map((p) => p.e))
   return (
     <>
-      <div className="scroll">
-        <div
-          className={
-            'heat' + (orientation === 'seasons' ? ' transposed' : orientation ? '' : ' autoAxes')
-          }
-          style={{ '--n': width, '--seasons': groups.length } as CSSProperties}
-        >
-          <span />
-          {columns.map((i) => (
-            <span className="eNum" key={i}>
-              E{i}
-            </span>
-          ))}
-          <span className="avgLabel">{tr('Moy.')}</span>
-          {groups.map(([s, row]) => {
-            const index = new Map(row!.map((p) => [p.e, p]))
-            const avg = mean(row!.flatMap((p) => (p.v == null ? [] : [p.v])))
-            return (
-              <div key={s} className="season">
-                <strong title={tr('Saison') + ' ' + s}>S{s}</strong>
-                {columns.map((i) => tile(index.get(i), i))}
-                <b className="avg" style={{ color: scale(avg).label }}>
-                  {scoreText(avg)}
-                </b>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+      <HeatViewport seasons={groups.map(([s]) => s)} episodes={columns} orientation={orientation}>
+        {columns.map((i) => (
+          <span className="eNum" key={i} data-active={active?.e === i}>
+            E{i}
+          </span>
+        ))}
+        <span className="avgLabel">{tr('Moy.')}</span>
+        {groups.map(([s, row]) => {
+          const index = new Map(row!.map((p) => [p.e, p]))
+          const avg = mean(row!.flatMap((p) => (p.v == null ? [] : [p.v])))
+          return (
+            <div key={s} className="season">
+              <strong title={tr('Saison') + ' ' + s} data-active={active?.s === Number(s)}>
+                S{s}
+              </strong>
+              {columns.map((i) => tile(index.get(i), i))}
+              <b className="avg" style={{ color: scale(avg).label }}>
+                {scoreText(avg)}
+              </b>
+            </div>
+          )
+        })}
+      </HeatViewport>
       {tooltip}
       <div className="legendRow">
         <Legend />
@@ -324,7 +330,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   }
   const [small, setSmall] = useState(false)
   useEffect(() => {
-    const query = matchMedia('(max-width:920px)')
+    const query = matchMedia('(max-width: 600px), (max-width: 920px) and (min-height: 481px)')
     const resize = () => setSmall(query.matches)
     resize()
     query.addEventListener('change', resize)
