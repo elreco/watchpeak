@@ -65,15 +65,25 @@ export function EmptyState({
   )
 }
 
-export function Artwork({ src, priority = false }: { src?: string; priority?: boolean }) {
+export function Artwork({
+  src,
+  fallback,
+  priority = false,
+}: {
+  src?: string
+  fallback?: string
+  priority?: boolean
+}) {
   const [result, setResult] = useState<{ src: string; ok: boolean }>()
   const done = !!src && result?.src === src
-  if (!src || (done && !result?.ok))
+  if (!src || (done && !result?.ok)) {
+    if (fallback && fallback !== src) return <Artwork src={fallback} priority={priority} />
     return (
       <span className="artwork missing" aria-hidden="true">
         <ImageOff />
       </span>
     )
+  }
   return (
     <span className={'artwork' + (result?.ok ? '' : ' skeleton')} aria-hidden="true">
       {/* Keep the same img while a higher-resolution source decodes. */}

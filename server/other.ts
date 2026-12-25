@@ -1,5 +1,6 @@
 import { mappedAnime, kitsuMapping, kitsuEpisodes, episodeList, kitsuSearch } from './kitsu.ts'
 import { attachImdb, imdbGraph } from './partners.ts'
+import { tvmazeEpisode, tvmazeVotes } from './tvmaze.ts'
 import { enrichEpisodes } from './episodes.ts'
 import { animeShows } from './crosswalk.ts'
 import { type Card, type Title, type Episode } from '../shared/model.ts'
@@ -94,16 +95,7 @@ async function animeFallback(key: string) {
     .sort((a: any, b: any) => a.number - b.number)
   if (eps.length !== known[1] || !eps.every((e: any, i: number) => e.number === i + 1)) return []
   const cacheAt = cacheTime(data)
-  return eps.map((a: any): Episode => ({
-    s: 1,
-    e: a.number,
-    name: a.name,
-    date: a.airdate,
-    image: a.image?.medium,
-    minutes: a.runtime,
-    scores: a.rating?.average ? { TVmaze: a.rating.average } : {},
-    cacheAt: cacheAt !== undefined && a.rating?.average ? { TVmaze: cacheAt } : undefined,
-  }))
+  return eps.map((a: any): Episode => tvmazeEpisode(a, cacheAt))
 }
 export async function anime(id: string): Promise<Title> {
   const key = id.split('-')[1]
@@ -157,6 +149,9 @@ export async function anime(id: string): Promise<Title> {
   let imdbSeriesId: string | undefined
   if (tv?.length && animeShows[key]) {
     const show = await optional(json('https://api.tvmaze.com/shows/' + animeShows[key][0], {}, 2200))
+    // MAL identifies a single season. Only import votes for the matched episodes.
+    const votes =
+      show?.id === animeShows[key][0] ? tvmazeVotes({ id: show.id, url: show.url }, episodes) : undefined
     const id = show?.externals?.imdb
     if (typeof id === 'string' && /^tt\d{7,10}$/.test(id)) {
       imdbSeriesId = id
@@ -167,6 +162,7 @@ export async function anime(id: string): Promise<Title> {
       ])
       if (imdb) attachImdb(episodes, imdb.episodes)
     }
+    await votes
   }
   const ratings = unique([
     animeDistribution(

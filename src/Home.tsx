@@ -1,3 +1,4 @@
+import { PeakRank, peakLimit } from './PeakRank.tsx'
 import { PlusPreview } from './PlusPreview.tsx'
 import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
@@ -231,18 +232,23 @@ function Rail({
   toolbar,
   note,
   children,
-  wide = false,
+  layout,
+  busy,
+  footer,
   all,
 }: {
   title: string
   toolbar?: ReactNode
   note?: string
   children: ReactNode
-  wide?: boolean
+  layout?: 'wide' | 'peaks'
+  busy?: boolean
+  footer?: ReactNode
   all?: Kind
 }) {
   const { tr, local } = useLocale()
 
+  const ranked = layout === 'peaks'
   const row = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState([true, false])
   useEffect(() => {
@@ -257,7 +263,7 @@ function Rail({
       observer.disconnect()
       el.removeEventListener('scroll', sync)
     }
-  }, [])
+  }, [busy])
   const scroll = (dir: number) => {
     const el = row.current!
     if (el.children.length < 2) return
@@ -266,7 +272,10 @@ function Rail({
     el.scrollBy({ left: dir * stride * Math.max(1, Math.round(el.clientWidth / stride)) })
   }
   return (
-    <section className={'homeBlock' + (toolbar ? ' trendingBlock' : '')}>
+    <section
+      id={ranked ? 'top-episodes' : undefined}
+      className={'homeBlock' + (toolbar ? ' trendingBlock' : '')}
+    >
       <div className="blockTitle">
         <h2>
           {toolbar && <TrendingUp />}
@@ -275,7 +284,7 @@ function Rail({
         {toolbar}
         {all && (
           <a href={local(categoryPath(all))} className="textLink">
-            {tr('Tout voir')} <ArrowRight />
+            {tr(ranked ? 'Séries' : 'Tout voir')} <ArrowRight />
           </a>
         )}
         <div className="railActions">
@@ -298,9 +307,15 @@ function Rail({
         </div>
       </div>
       {note && <p className="trendNote">{note}</p>}
-      <div className={'posterStrip' + (wide ? ' wide' : '')} ref={row}>
+      <div
+        className={'posterStrip' + (layout ? ' ' + layout : '')}
+        ref={row}
+        aria-busy={busy}
+        data-peek={ranked && !(edges[0] && edges[1]) ? (edges[1] ? 'left' : 'right') : undefined}
+      >
         {children}
       </div>
+      {footer}
     </section>
   )
 }
@@ -428,63 +443,62 @@ function Tile({ item, ...library }: Library & { item: Title }) {
     </article>
   )
 }
-function Peaks({
-  items,
-  editorial,
-  pending,
-}: {
-  items: Title[]
-  editorial: Editorial
-  pending: boolean
-}) {
+function Peaks({ items, pending }: { items: Title[]; pending: boolean }) {
   const { tr, local } = useLocale()
-
-  const list = items.filter((t) => editorial.items[t.id] && t.peak).slice(0, 6)
-  const expected = pending
-    ? Math.min(6, items.filter((t) => t.kind === 'series' && editorial.items[t.id]).length)
-    : 0
+  const list = items
+    .flatMap((t) => (t.peak ? [{ t, peak: t.peak }] : []))
+    .sort((a, b) => b.peak.score - a.peak.score)
+    .slice(0, peakLimit)
+  const expected = pending ? Math.min(peakLimit, items.length) : 0
   if (!list.length && !expected) return null
   return (
-    <section className="homeBlock">
-      <div className="blockTitle">
-        <h2>{tr('Les épisodes les mieux notés')}</h2>
-        <a className="textLink" href={local(categoryPath('series'))}>
-          {tr('Séries')} <ArrowRight />
-        </a>
-      </div>
-      <div className="peaks" aria-busy={pending && list.length < expected}>
-        {list.map((t) => {
-          const peak = t.peak
-          if (!peak) return null
-          const { season, episode, name, image, score, count } = peak
-          return (
-            <article key={t.id}>
-              <a className="peakLink" href={local(titlePath(t) + '?season=' + season)}>
-                <Artwork src={image} />
+    <Rail
+      title={tr('Les épisodes les mieux notés')}
+      layout="peaks"
+      all="series"
+      busy={pending && list.length < expected}
+      footer={
+        <small className="credit">
+          {tr('Un épisode en tête par série, ex æquo possibles. TVmaze ·')}{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+        </small>
+      }
+    >
+      {list.map(({ t, peak }, i) => {
+        const { season, episode, name, image, score, count } = peak
+        return (
+          <article key={t.id}>
+            <a className="peakLink" href={local(titlePath(t) + '?season=' + season)}>
+              <span className="sr-only">#{i + 1} </span>
+              <PeakRank index={i} />
+              <div className="peakVisual">
+                <Artwork src={image || t.background} fallback={peak.thumbnail} />
                 <strong className="ratingTile" style={{ color: scale(score).label }}>
                   {scoreText(score)}
+                  <span className="sr-only"> {tr('sur 10')}</span>
                 </strong>
-                <span>
-                  {shortTitle(t)} · S{season} E{episode}
+                <span className="peakSeries">
+                  <span>{shortTitle(t)}</span> · S{season} E{episode}
                 </span>
                 <b>{name}</b>
-              </a>
-              <small>
-                {tr('Sur')} {count} {tr('épisodes notés')} · {peak.sources}{' '}
-                {tr(peak.sources === 1 ? 'source' : 'sources')}
-              </small>
-            </article>
-          )
-        })}
-        {Array.from({ length: expected - list.length }, (_, i) => (
-          <article key={i} className="skeleton" aria-hidden="true" />
-        ))}
-      </div>
-      <small className="credit">
-        {tr('Un épisode en tête par série, ex æquo possibles. TVmaze ·')}{' '}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
-      </small>
-    </section>
+                <small>
+                  {tr('Sur')} {count} {tr('épisodes notés')} · {peak.sources}{' '}
+                  {tr(peak.sources === 1 ? 'source' : 'sources')}
+                </small>
+              </div>
+            </a>
+          </article>
+        )
+      })}
+      {Array.from({ length: expected - list.length }, (_, i) => (
+        <article key={i} aria-hidden="true">
+          <div className="peakLink">
+            <PeakRank index={list.length + i} />
+            <div className="peakVisual skeleton" />
+          </div>
+        </article>
+      ))}
+    </Rail>
   )
 }
 
@@ -566,14 +580,17 @@ export function Home({
   const [index, show] = useState(0)
   const [left, setLeft] = useState('movie-tt0816692')
   const [right, setRight] = useState('movie-tt15239678')
+  const series = Object.keys(editorial.items).filter((k) => k.startsWith('series-'))
   const live = useLivePicks(kind, true, seed, [
     frontIDs[index],
     left,
     right,
-    ...Object.keys(editorial.items).filter((k) => k.startsWith('series-')),
+    ...series,
     ...featuredPicks,
   ])
   const items = live.allItems
+  // Publish the ranked row together so that cards don't move under a tap as responses arrive.
+  const pendingPeaks = series.some(live.waitingFor)
   const find = (ids: string[]) => ids.map((id) => items.find((t) => t.id === id)!).filter(Boolean)
   const tiles = (list: Title[]) => list.map((t) => <Tile key={t.id} item={t} {...library} />)
   return (
@@ -585,7 +602,10 @@ export function Home({
       <Leaders kind={kind} pick={pick} live={live} />
       <Trends initial={trending} {...library} />
       <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
-      <Peaks pending={!live.complete} items={items} editorial={editorial} />
+      <Peaks
+        pending={pendingPeaks}
+        items={(pendingPeaks ? seed : items).filter((t) => series.includes(t.id))}
+      />
       <Versus
         pending={live.waitingFor(left) || live.waitingFor(right)}
         leftId={left}
@@ -595,7 +615,7 @@ export function Home({
         items={items}
       />
       <PlusPreview />
-      <Rail title={tr('Côté jeux vidéo')} all="game" wide>
+      <Rail title={tr('Côté jeux vidéo')} all="game" layout="wide">
         {tiles(items.filter((t) => t.kind === 'game'))}
       </Rail>
       <Rail title={tr('Animés à découvrir')} all="anime">

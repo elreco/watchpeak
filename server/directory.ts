@@ -26,7 +26,8 @@ export function summary(item: Title): Title {
         score: best.v!,
         sources: Object.keys(best.scores).length,
         votes: episodeVotes(best),
-        image: best.image,
+        image: best.originalImage ?? best.image,
+        thumbnail: best.originalImage && best.originalImage !== best.image ? best.image : undefined,
         count: rated.length,
       }
     : item.peak

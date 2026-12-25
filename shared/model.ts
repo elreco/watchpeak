@@ -28,6 +28,7 @@ export interface Episode {
   e: number
   name: string
   image?: string
+  originalImage?: string
   date?: string
   tvmazeUrl?: string
   imdbId?: string
@@ -58,6 +59,7 @@ export interface Title extends Card {
     episode: number
     name: string
     image?: string
+    thumbnail?: string
     score: number
     count: number
   }

@@ -1,5 +1,6 @@
 import { localMovie } from './movie-index.ts'
 import { existsSync } from 'node:fs'
+import { tvmazeEpisode, tvmazeVotes } from './tvmaze.ts'
 import { enrichEpisodes } from './episodes.ts'
 import { frenchId } from './allocine.ts'
 import { picks } from '../shared/picks.ts'
@@ -51,42 +52,34 @@ async function tvShow(key: string) {
   const show = await liveJson(tv + 'shows/' + id + '?embed[]=episodes&embed[]=images')
   if (show?.id !== Number(id) || (key.startsWith('tt') && show.externals?.imdb !== key))
     throw Error('Série différente')
-  return show
+  const cacheAt = cacheTime(show)
+  const episodes: Episode[] = (show._embedded?.episodes ?? [])
+    .filter((a: any) => Number.isInteger(a.season) && a.season > 0 && a.number > 0)
+    .map((a: any) => tvmazeEpisode(a, cacheAt))
+  // Fetch optional counts while the other providers are still loading.
+  return { data: show, episodes, votes: tvmazeVotes(show, episodes) }
 }
 export async function film(id: string): Promise<Title> {
   const [category, key] = id.split('-')
   const series = category !== 'movie',
     kind = series ? 'series' : 'movie'
   const show = series ? optional(tvShow(key)) : undefined
-  const external = category === 'tv' ? (await show)?.externals?.imdb : key
+  const external = category === 'tv' ? (await show)?.data.externals?.imdb : key
   const imdb = typeof external === 'string' && /^tt\d{7,10}$/.test(external) ? external : undefined
-  const [tmdb, d, graph, extra, trakt] = await Promise.all([
+  const [tmdb, tvData, graph, extra, trakt] = await Promise.all([
     imdb ? optional(tmdbTitle(imdb, series)) : undefined,
     show,
     imdb ? optional(imdbGraph(imdb, series)) : undefined,
     imdb ? optional(moreScores(imdb, series)) : undefined,
     imdb ? optional(traktTitle(imdb, series)) : undefined,
   ])
+  const d = tvData?.data
   const m = tmdb?.metadata
   const pick = picks.find((x) => x.id === id)
   const local = !series && !m?.title && !trakt?.name && !pick ? localMovie(key) : undefined
   const name = m?.title || m?.name || d?.name || trakt?.name || (!series && pick?.name) || local?.name
   if (typeof name !== 'string' || !name) throw Error('Titre indisponible')
-  const cacheAt = cacheTime(d)
-  const standard = (a: any) => Number.isInteger(a.season) && a.season > 0 && a.number > 0
-  const episodes: Episode[] = series
-    ? (d?._embedded?.episodes ?? []).filter(standard).map((a: any) => ({
-        s: a.season,
-        e: a.number,
-        name: a.name,
-        tvmazeUrl: a.url,
-        date: a.airdate,
-        image: a.image?.medium,
-        minutes: a.runtime,
-        scores: a.rating?.average ? { TVmaze: a.rating.average } : {},
-        cacheAt: cacheAt !== undefined && a.rating?.average ? { TVmaze: cacheAt } : undefined,
-      }))
-    : []
+  const episodes: Episode[] = tvData?.episodes ?? []
   if (series && imdb)
     await enrichEpisodes(
       episodes,
@@ -106,7 +99,7 @@ export async function film(id: string): Promise<Title> {
       graph?.ratingsSummary?.voteCount,
     ),
     ...(extra ?? []),
-    liveRating(d, 'TVmaze', 'TVmaze', d?.url, d?.rating?.average),
+    liveRating(d, 'TVmaze', 'TVmaze', d?.url, d?.rating?.average, 10, await tvData?.votes),
   ])
   const last = episodes.at(-1)?.date?.slice(0, 4)
   const year =
