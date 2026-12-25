@@ -560,6 +560,8 @@ a.metric:hover {
     font-size: 1.2rem;
   }
   .metricGroup {
+    /* Keep absolute screen-reader labels inside the horizontal source rail. */
+    position: relative;
     flex: 1;
     flex-direction: row;
     align-items: center;
