@@ -1,3 +1,4 @@
+import { Score } from './Hero.tsx'
 import { PeakRank } from './PeakRank.tsx'
 import { PlusPreview } from './PlusPreview.tsx'
 import { DuelChart } from './Compare.tsx'
@@ -7,6 +8,7 @@ import { useLocale } from './Locale.tsx'
 import { rankedTrends } from '../shared/trends.ts'
 import { allSources } from '../shared/analytics.ts'
 import { Source } from './ui/Source.tsx'
+import { useRail } from './ui/useRail.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react'
 import {
   aggregate,
+  communityName,
   isPress,
   labels,
   scoreText,
@@ -84,69 +87,136 @@ function Spotlight({
 }: Library & { items: Title[]; index: number; show: (v: number) => void }) {
   const { tr, local } = useLocale()
 
-  const item = items[index]
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const item = items[index] ?? items[0]
+  if (!item) return null
   const score = aggregate(item.ratings)
-  const ratings = item.ratings.filter((r) => r.source !== 'Watch Peak' && !isPress(r)).slice(0, 2)
-  const community = item.ratings.find((r) => r.source === 'Watch Peak')
+  const ratings = item.ratings.filter((r) => r.source !== communityName && !isPress(r)).slice(0, 4)
+  const community = item.ratings.find((r) => r.source === communityName)
   const move = (step: number) => show((index + items.length + step) % items.length)
+  const saved = library.saved.some((t) => t.id === item.id)
   return (
-    <section className="spot" aria-label={tr('À la une')} aria-roledescription={tr('carrousel')}>
-      <div className="spotArt" data-id={item.id} key={item.id}>
-        <Artwork src={item.background ?? item.poster} priority />
-      </div>
-      <div className="spotKicker">
-        <Clapperboard /> {tr('À la une')}
-      </div>
-      <div className="spotStory" aria-live="polite">
-        <h2>{shortTitle(item)}</h2>
-        <div className="spotMeta">
-          {[tr(singular[item.kind]), item.year.replace(/–$/, ''), tr(item.genres[0] ?? ''), item.runtime]
-            .filter(Boolean)
-            .join('  ·  ')}
-        </div>
-        <p>{tr(intros[item.id])}</p>
-        <div className="spotScores">
-          {score !== null && (
-            <span title={tr('Score global sur 10')} className="spotTotal">
-              <b style={{ color: scale(score).label }}>{scoreText(score)}</b>/10
-            </span>
-          )}
-          <span className="spotCommunity">
-            <Source name="Watch Peak" />
-            <b aria-label={community ? undefined : tr('Sans note')}>{scoreText(community?.value)}</b>
-          </span>
-          {ratings.map((r) => (
-            <span key={r.source}>
-              <Source name={r.source} />
-              <b>{r.positive ? r.raw : scoreText(r.value)}</b>
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="spotActions">
-        <a className="button" data-variant="primary" href={local(titlePath(item))}>
-          {tr('Voir les notes')} <ArrowRight />
-        </a>
-        <Mark item={item} {...library} />
-      </div>
-      <div className="spotControls">
-        {items.map((t, i) => (
-          <button
-            key={t.id}
-            className="dot"
-            aria-label={tr('Afficher') + ' ' + shortTitle(t)}
-            aria-pressed={index === i}
-            onClick={() => show(i)}
-          >
-            <i />
-          </button>
+    <section
+      className="spot"
+      aria-label={tr('À la une')}
+      aria-roledescription={tr('carrousel')}
+      onTouchStart={(e) => {
+        const pt = e.touches[0]
+        touch.current =
+          e.touches.length === 1 && !(e.target as Element).closest('a,button')
+            ? { x: pt.clientX, y: pt.clientY }
+            : null
+      }}
+      onTouchEnd={(e) => {
+        const start = touch.current
+        touch.current = null
+        if (!start) return
+        const dx = e.changedTouches[0].clientX - start.x
+        const dy = e.changedTouches[0].clientY - start.y
+        if (Math.abs(dx) > Math.max(52, Math.abs(dy) * 1.6)) move(dx < 0 ? 1 : -1)
+      }}
+    >
+      <div className="spotArt" aria-hidden="true">
+        {items.map((t) => (
+          <div key={t.id} data-id={t.id} data-active={t.id === item.id}>
+            <Artwork src={t.background ?? t.poster} fallback={t.poster} priority={t.id === item.id} />
+          </div>
         ))}
-        <IconButton size="sm" label={tr('Titre précédent')} onClick={() => move(-1)}>
-          <ChevronLeft />
-        </IconButton>
-        <IconButton size="sm" label={tr('Titre suivant')} onClick={() => move(1)}>
-          <ChevronRight />
-        </IconButton>
+      </div>
+      <div className="wrap spotInner">
+        <div className="spotStory">
+          <div className="spotKicker">
+            <Clapperboard aria-hidden="true" /> {tr('À la une')}
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <div className="spotCopy" key={item.id}>
+              <h2>{shortTitle(item)}</h2>
+              <div className="spotMeta">
+                {[
+                  tr(singular[item.kind]),
+                  item.year.replace(/–$/, ''),
+                  tr(item.genres[0] ?? ''),
+                  item.runtime,
+                ]
+                  .filter(Boolean)
+                  .map((text, i) => (
+                    <span key={i}>{text}</span>
+                  ))}
+              </div>
+              <p>{tr(intros[item.id])}</p>
+            </div>
+          </div>
+          <div className="spotScores">
+            <span className="spotTotal" title={tr('Score global sur 10')}>
+              <span className="sr-only">{tr('Score global')}</span>
+              <Score value={score} />
+            </span>
+            <span className="spotCommunity">
+              <Source name={communityName} />
+              <b aria-label={community ? undefined : tr('Sans note')}>{scoreText(community?.value)}</b>
+            </span>
+            {ratings.map((r) => (
+              <span key={r.source}>
+                <Source name={r.source} />
+                <b>{r.positive ? r.raw : scoreText(r.value)}</b>
+              </span>
+            ))}
+          </div>
+          <div className="spotActions">
+            <a className="button" data-variant="primary" data-size="lg" href={local(titlePath(item))}>
+              {tr('Voir les notes')} <ArrowRight />
+            </a>
+            <Button
+              size="lg"
+              aria-pressed={saved}
+              onClick={() => library.save(item)}
+              aria-label={
+                (saved ? tr('Retirer de ma liste ·') : tr('Ajouter à ma liste ·')) +
+                ' ' +
+                shortTitle(item)
+              }
+            >
+              {saved ? <BookmarkCheck /> : <Bookmark />}
+              {saved ? tr('Dans ma liste') : tr('Ma liste')}
+            </Button>
+          </div>
+        </div>
+        {items.length > 1 && (
+          <div
+            className="spotControls"
+            role="group"
+            aria-label={tr('À la une')}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+              e.preventDefault()
+              const idx = (index + items.length + (e.key === 'ArrowRight' ? 1 : -1)) % items.length
+              show(idx)
+              e.currentTarget
+                .querySelectorAll<HTMLButtonElement>('.spotThumb')
+                [idx]?.focus({ preventScroll: true })
+            }}
+          >
+            <IconButton label={tr('Titre précédent')} onClick={() => move(-1)}>
+              <ChevronLeft />
+            </IconButton>
+            {items.map((t, i) => (
+              <button
+                type="button"
+                key={t.id}
+                className="spotThumb"
+                aria-label={tr('Afficher') + ' ' + shortTitle(t)}
+                title={shortTitle(t)}
+                aria-pressed={item.id === t.id}
+                onClick={() => show(i)}
+              >
+                <Artwork src={t.background ?? t.poster} fallback={t.poster} />
+              </button>
+            ))}
+            <IconButton label={tr('Titre suivant')} onClick={() => move(1)}>
+              <ChevronRight />
+            </IconButton>
+          </div>
+        )}
       </div>
     </section>
   )
@@ -179,6 +249,9 @@ function Leaders({
           value={labels[kind]}
           onChange={(label) => pick(kinds.find((k) => labels[k] === label)!)}
         />
+        <a className="textLink" href={local(categoryPath(kind, true))}>
+          {tr('Tout le classement')} <ArrowRight />
+        </a>
       </div>
       {five.length || !live.complete ? (
         <ol aria-busy={!live.complete}>
@@ -221,9 +294,6 @@ function Leaders({
           {tr('Les sources n’ont renvoyé aucune note.')}
         </EmptyState>
       )}
-      <a className="textLink" href={local(categoryPath(kind, true))}>
-        {tr('Tout le classement')} <ArrowRight />
-      </a>
     </section>
   )
 }
@@ -250,28 +320,7 @@ function Rail({
   const { tr, local } = useLocale()
 
   const ranked = layout === 'peaks'
-  const row = useRef<HTMLDivElement>(null)
-  const [edges, setEdges] = useState([true, false])
-  useEffect(() => {
-    const el = row.current!
-    function sync() {
-      setEdges([el.scrollLeft < 2, el.scrollLeft + el.clientWidth >= el.scrollWidth - 2])
-    }
-    const observer = new ResizeObserver(sync)
-    observer.observe(el)
-    el.addEventListener('scroll', sync)
-    return () => {
-      observer.disconnect()
-      el.removeEventListener('scroll', sync)
-    }
-  }, [busy])
-  const scroll = (dir: number) => {
-    const el = row.current!
-    if (el.children.length < 2) return
-    const stride =
-      el.children[1].getBoundingClientRect().left - el.children[0].getBoundingClientRect().left
-    el.scrollBy({ left: dir * stride * Math.max(1, Math.round(el.clientWidth / stride)) })
-  }
+  const { row, edges, scroll } = useRail(busy)
   return (
     <section
       id={ranked ? 'top-episodes' : toolbar ? 'trending' : undefined}
@@ -593,58 +642,54 @@ export function Home({
   const [left, setLeft] = useState('movie-tt0816692')
   const [right, setRight] = useState('movie-tt15239678')
   const series = Object.keys(editorial.items).filter((k) => k.startsWith('series-'))
-  const live = useLivePicks(kind, true, seed, [
-    frontIDs[index],
-    left,
-    right,
-    ...series,
-    ...featuredPicks,
-  ])
+  const live = useLivePicks(kind, true, seed, [...frontIDs, left, right, ...series, ...featuredPicks])
   const items = live.allItems
   // Publish the ranked row together so that cards don't move under a tap as responses arrive.
   const pendingPeaks = series.some(live.waitingFor)
   const find = (ids: string[]) => ids.map((id) => items.find((t) => t.id === id)!).filter(Boolean)
   const tiles = (list: Title[]) => list.map((t) => <Tile key={t.id} item={t} {...library} />)
   return (
-    <main className="wrap home">
+    <main className="home">
       <h1 className="sr-only">
         {tr('Watch Peak — Notes et classements de séries, films, jeux vidéo et animés')}
       </h1>
       <Spotlight index={index} show={show} items={find(frontIDs)} {...library} />
-      <Leaders kind={kind} pick={pick} live={live} />
-      <Trends initial={trending} {...library} />
-      <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
-      <Peaks
-        pending={pendingPeaks}
-        items={(pendingPeaks ? seed : items).filter((t) => series.includes(t.id))}
-      />
-      <Versus
-        pending={live.waitingFor(left) || live.waitingFor(right)}
-        leftId={left}
-        rightId={right}
-        setLeft={setLeft}
-        setRight={setRight}
-        items={items}
-      />
-      <PlusPreview />
-      <Rail title={tr('Côté jeux vidéo')} all="game" layout="wide">
-        {tiles(items.filter((t) => t.kind === 'game'))}
-      </Rail>
-      <Rail title={tr('Animés à découvrir')} all="anime">
-        {tiles(items.filter((t) => t.kind === 'anime'))}
-      </Rail>
-      <section className="discover">
-        <div>
-          <h2>{tr('Compare les notes de tes titres préférés')}</h2>
-          <p>
-            {tr('Explore les notes par épisode, les avis de la presse et les notes de la communauté.')}
-          </p>
-        </div>
-        <Button onClick={search} variant="primary">
-          <Search />
-          {tr('Rechercher un titre')}
-        </Button>
-      </section>
+      <div className="wrap homeContent">
+        <Trends initial={trending} {...library} />
+        <Leaders kind={kind} pick={pick} live={live} />
+        <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
+        <Peaks
+          pending={pendingPeaks}
+          items={(pendingPeaks ? seed : items).filter((t) => series.includes(t.id))}
+        />
+        <Versus
+          pending={live.waitingFor(left) || live.waitingFor(right)}
+          leftId={left}
+          rightId={right}
+          setLeft={setLeft}
+          setRight={setRight}
+          items={items}
+        />
+        <PlusPreview />
+        <Rail title={tr('Côté jeux vidéo')} all="game" layout="wide">
+          {tiles(items.filter((t) => t.kind === 'game'))}
+        </Rail>
+        <Rail title={tr('Animés à découvrir')} all="anime">
+          {tiles(items.filter((t) => t.kind === 'anime'))}
+        </Rail>
+        <section className="discover">
+          <div>
+            <h2>{tr('Compare les notes de tes titres préférés')}</h2>
+            <p>
+              {tr('Explore les notes par épisode, les avis de la presse et les notes de la communauté.')}
+            </p>
+          </div>
+          <Button onClick={search} variant="primary">
+            <Search />
+            {tr('Rechercher un titre')}
+          </Button>
+        </section>
+      </div>
       {saveFailed && (
         <span className="saveIssue" role="alert">
           {tr('Impossible d’enregistrer la liste sur cet appareil.')}

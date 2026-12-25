@@ -20,6 +20,8 @@ import {
   type Title,
 } from '../shared/model.ts'
 import { discussionHash } from '../shared/social.ts'
+import { usePortrait } from './usePortrait.ts'
+import { Avatar } from './ui/Avatar.tsx'
 import { useWatchlist } from './useWatchlist.ts'
 import { ListShortcut } from './WatchlistPage.tsx'
 import {
@@ -170,8 +172,10 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
       })
       .catch(() => setCommunityError(true))
   }
+  const identity = usePortrait(db, userId)
   const list = useWatchlist(db, userId, !config || ready, page.path, listDialog)
   return {
+    ...identity,
     list,
     redirectTo: origin + '/auth/callback',
     appleServiceId: config?.appleServiceId,
@@ -459,9 +463,16 @@ export function Account({ account, close }: AccountProps) {
       <>
         <h2>{tr('Mon compte')}</h2>
         <div className="profileIdentity">
-          <span className="profileAvatar" aria-hidden="true">
-            {profileInitial(user)}
-          </span>
+          <a
+            className="profileAvatar"
+            href={local('/profile#avatar')}
+            onClick={close}
+            aria-label={tr('Changer mon avatar')}
+            title={tr('Changer mon avatar')}
+          >
+            <Avatar person={account.portrait ?? { handle: profileInitial(user), tint: 0 }} />
+            <Pencil aria-hidden="true" />
+          </a>
           <div className="profileDetails">
             <b>{profileName(user)}</b>
             <small>{user.email}</small>

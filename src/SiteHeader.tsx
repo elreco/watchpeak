@@ -17,6 +17,8 @@ import {
 import { categoryPath, pageKind } from '../shared/pages.ts'
 import type { Kind } from '../shared/model.ts'
 import { useLocale } from './Locale.tsx'
+import type { Portrait } from '../shared/avatars.ts'
+import { Avatar } from './ui/Avatar.tsx'
 import { Brand } from './ui/components.tsx'
 
 const shortcuts = [
@@ -29,12 +31,13 @@ type HeaderProps = {
   path: string
   kind?: Kind
   initial?: string
+  portrait?: Portrait
   resolving: boolean
   search: () => void
   account: () => void
 }
 
-export function SiteHeader({ path, kind, initial, resolving, search, account }: HeaderProps) {
+export function SiteHeader({ path, kind, initial, portrait, resolving, search, account }: HeaderProps) {
   const { local, tr } = useLocale()
   const start = useRef<HTMLDivElement>(null)
   const compact = useRef<HTMLDivElement>(null)
@@ -167,7 +170,7 @@ export function SiteHeader({ path, kind, initial, resolving, search, account }: 
             >
               {initial ? (
                 <>
-                  {initial}
+                  <Avatar person={portrait ?? { handle: initial, tint: 0 }} />
                   <span className="navTip" aria-hidden="true">
                     {tr('Mon compte')}
                   </span>

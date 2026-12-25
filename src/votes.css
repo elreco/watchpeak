@@ -19,8 +19,7 @@
 .communityMetric,
 .communityComparison,
 .episodeScores > [data-community='true'],
-.duelRow[data-community='true'],
-.spotCommunity {
+.duelRow[data-community='true'] {
   background: var(--tint);
   border-radius: var(--r-sm);
   box-shadow: inset 0 0 0 1px #b3a2ff32;
@@ -252,14 +251,6 @@
 .comparePage .duelBar .voteCount {
   font-size: var(--micro);
 }
-.spotScores .spotCommunity {
-  padding: 7px 11px;
-  background: #29233fd9;
-}
-.spotCommunity b {
-  color: var(--primary-hover);
-  font-size: 1.14rem;
-}
 .trendMarks {
   display: flex;
   align-items: center;
@@ -301,15 +292,7 @@
   font-size: var(--small);
   margin: -4px 0 16px;
 }
-@media (max-width: 980px) {
-  .spotScores > span:nth-child(n + 4):not(.spotTotal) {
-    display: none;
-  }
-}
 @media (max-width: 510px) {
-  .spotScores > span:nth-child(n + 3):not(.spotCommunity) {
-    display: none;
-  }
   .duelRow {
     padding-inline: 4px;
   }

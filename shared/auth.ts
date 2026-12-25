@@ -22,6 +22,8 @@ export function returnPathAfterLogin(raw: string | null) {
   )
     return '/'
   const params = new URLSearchParams(query)
+  if (path === '/profile' && raw.split('#')[1] === 'avatar')
+    return localURL('/profile#avatar', language(params.get('lang')))
   if (path === '/compare')
     return localURL(duelPath(...comparisonIds(params)), language(params.get('lang')))
   if (path === '/workspace' && raw.split('#')[1] === 'studio')

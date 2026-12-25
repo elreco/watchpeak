@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+export { Avatar } from './ui/Avatar.tsx'
 import { Check, ChevronDown, Copy, RefreshCw } from 'lucide-react'
 import { scoreText } from '../shared/model.ts'
 import type { Target } from '../shared/social.ts'
@@ -14,6 +15,7 @@ export type Member = {
   handle: string
   bio: string
   tint: number
+  avatar?: string
   listed: boolean
   sharing: 'all' | 'none' | 'reviews'
   mine: boolean
@@ -27,6 +29,7 @@ export type Message = Target & {
   id: string
   handle: string
   tint: number
+  avatar?: string
   mine: boolean
   body: string
   spoiler: boolean
@@ -43,7 +46,14 @@ export type Message = Target & {
   reported?: boolean
 }
 export type Rating = Target & { score: number }
-type Page<T> = { profile?: Member | null; handle?: string; tint?: number; items: T[]; total?: number }
+type Page<T> = {
+  profile?: Member | null
+  handle?: string
+  tint?: number
+  avatar?: string
+  items: T[]
+  total?: number
+}
 type Resource<T> = { data?: Page<T>; token: string; more: boolean; error: boolean; busy: boolean }
 function rowKey(row: Member | Rating | Message) {
   if ('id' in row) return row.id
@@ -153,13 +163,6 @@ export function PageEnd({
         </Button>
       )}
     </div>
-  )
-}
-export function Avatar({ person }: { person: Pick<Member, 'handle' | 'tint'> }) {
-  return (
-    <span className="socialAvatar" data-tone={person.tint} aria-hidden="true">
-      {person.handle.slice(0, 1).toUpperCase()}
-    </span>
   )
 }
 export function Mark({ value }: { value: number }) {

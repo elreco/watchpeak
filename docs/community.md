@@ -1,6 +1,8 @@
 # Profils, discussions et reprise des avis
 
-La [migration communautaire](../supabase/migrations/20261225211440_community_profiles_and_discussions.sql) s’applique après les migrations existantes. Une installation neuve fonctionne sans export de l’ancien site. Le navigateur utilise la clé publique Supabase et les fonctions `wp_community_page` et `wp_community_change`. Les tables de `wp_social` ne sont pas accessibles directement par les visiteurs.
+La [migration communautaire](../supabase/migrations/20261225211440_community_profiles_and_discussions.sql) s’applique après les migrations existantes. Appliquer ensuite la [migration des avatars](../supabase/migrations/20261225221758_community_avatars.sql) avant de déployer le sélecteur. Chaque membre peut choisir son initiale ou une illustration dans les six couleurs du profil depuis `/profile#avatar`. Seuls le nom du motif et la couleur sont enregistrés. Les images sont rendues en SVG dans l’application. Les anciens profils gardent leur initiale et leurs réglages de visibilité.
+
+Une installation neuve fonctionne sans export de l’ancien site. Le navigateur utilise la clé publique Supabase et les fonctions `wp_community_page` et `wp_community_change`. Les tables de `wp_social` ne sont pas accessibles directement par les visiteurs.
 
 ## Ce qui est visible
 

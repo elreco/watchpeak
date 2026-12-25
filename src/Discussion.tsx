@@ -499,7 +499,7 @@ function Thread({
           <>
             {active ? (
               <div className="newComment">
-                <Avatar person={{ handle: page.handle!, tint: page.tint ?? 0 }} />
+                <Avatar person={{ handle: page.handle!, tint: page.tint ?? 0, avatar: page.avatar }} />
                 <Composer
                   account={account}
                   context={context}

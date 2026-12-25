@@ -1,3 +1,4 @@
+import { avatars, avatarKey } from '../shared/avatars.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PGlite } from '@electric-sql/pglite'
@@ -60,7 +61,27 @@ grant usage on schema auth to authenticated;`)
   const root = await post('a')
   assert.equal(root.score, 7)
   assert.equal(root.spoiler, true)
+  assert.equal(root.avatar, 'initial')
+  const changeAvatar = (avatar: string) =>
+    write('save', { handle: 'First', listed: true, bio: 'hello', tint: 3, sharing: 'all', avatar })
+  for (const name of Object.keys(avatars)) {
+    await changeAvatar(name)
+    assert.equal((await read('identity')).avatar, name)
+  }
+  assert.equal(avatarKey('constructor'), 'initial')
+  await changeAvatar('orbit')
+  await assert.rejects(changeAvatar('https://example.com/avatar.png'), /constraint/)
+  assert.equal((await read('profile')).profile.avatar, 'orbit')
+  assert.deepEqual(await read('identity'), { avatar: 'orbit', tint: 3, initial: 'F' })
+  assert.equal((await read('thread', { title })).avatar, 'orbit')
+  await save('First') // Older clients omit the avatar key.
+  assert.equal((await read('identity')).avatar, 'orbit')
+  await as(0)
+  assert.equal(await read('identity', { handle: 'First' }), null)
+  assert.equal((await read('recent')).items[0].avatar, 'orbit')
+  assert.equal((await read('members')).items[0].avatar, 'orbit')
   await as(2)
+  assert.equal(await read('identity'), null)
   await assert.rejects(save('first'), /duplicate key/)
   await save('Second')
   await assert.rejects(write('edit', { id: root.id, body: 'bad' }), /missing/)
@@ -161,6 +182,9 @@ test('Profil et lien de discussion · retour de connexion sans paramètres étra
   assert(!isMemberPath('/members/a/../b'))
   assert.equal(returnPathAfterLogin(path + '?token=private'), path)
   assert.equal(returnPathAfterLogin('/profile'), '/profile')
+  assert.equal(returnPathAfterLogin('/profile?lang=en&secret=abc#avatar'), '/profile?lang=en#avatar')
+  assert.equal(returnPathAfterLogin('/profile#unknown'), '/profile')
+  assert.equal(returnPathAfterLogin(path + '#avatar'), path)
   assert.equal(returnPathAfterLogin('/community'), '/community')
   const hash = discussionHash({ season: 2, episode: 5 }, id(1))
   assert.deepEqual(discussionRoute(hash), { season: 2, episode: 5, focus: id(1) })

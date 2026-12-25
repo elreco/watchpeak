@@ -159,6 +159,7 @@ function Page({ page }: { page: PageData }) {
         path={path}
         kind={title?.kind}
         resolving={account.authPending}
+        portrait={account.portrait}
         initial={account.user ? profileInitial(account.user) : undefined}
         search={search}
         account={() => setScreen('user')}

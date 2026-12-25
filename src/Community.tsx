@@ -1,3 +1,5 @@
+import { avatars, avatarKey } from '../shared/avatars.ts'
+import { useRail } from './ui/useRail.ts'
 import { titlePath } from '../shared/pages.ts'
 import { useEffect, useState } from 'react'
 import {
@@ -6,6 +8,9 @@ import {
   Check,
   ChartNoAxesColumn,
   ChevronRight,
+  ChevronLeft,
+  UsersRound,
+  SmilePlus,
   Eye,
   EyeOff,
   LockKeyhole,
@@ -102,42 +107,113 @@ export function MemberSearch({ account, compact = false }: { account: Session; c
   const q = value.trim().replace(/^@/, '')
   const state = useSocial<Member>(account, 'members', { q })
   const members = state.data?.items
+  const [expanded, expand] = useState(false)
+  const strip = !compact && !expanded && !q
+  const { row, edges, scroll } = useRail(strip ? members?.length : -1)
+  const field = (
+    <Field
+      type="search"
+      autoComplete="off"
+      autoFocus={compact}
+      label={tr('Rechercher un membre')}
+      hideLabel
+      icon={Search}
+      maxLength={25}
+      placeholder={tr('Rechercher par pseudo…')}
+      value={value}
+      action={
+        value && (
+          <IconButton variant="ghost" label={tr('Effacer')} size="sm" onClick={() => setValue('')}>
+            <X />
+          </IconButton>
+        )
+      }
+      onChange={(ev) => setValue(ev.target.value)}
+    />
+  )
   return (
     <div className={'memberSearch' + (compact ? ' compact' : '')}>
-      <Field
-        type="search"
-        autoComplete="off"
-        autoFocus={compact}
-        label={tr('Rechercher un membre')}
-        hideLabel
-        icon={Search}
-        maxLength={25}
-        placeholder={tr('Rechercher par pseudo…')}
-        value={value}
-        action={
-          value && (
-            <IconButton variant="ghost" label={tr('Effacer')} size="sm" onClick={() => setValue('')}>
-              <X />
-            </IconButton>
-          )
-        }
-        onChange={(ev) => setValue(ev.target.value)}
-      />
-      {!compact && <h2>{tr(q ? 'Résultats' : 'Membres actifs')}</h2>}
-      <div className="membersGrid" aria-busy={state.pending}>
+      {compact ? (
+        field
+      ) : (
+        <>
+          <div className="socialHeading">
+            <h1>{tr('Communauté')}</h1>
+            {field}
+            <a
+              className="button"
+              href={local('/profile')}
+              aria-label={tr('Mon profil')}
+              title={tr('Mon profil')}
+            >
+              {account.portrait ? <Avatar person={account.portrait} /> : <UserRound />}
+              <span>{tr('Mon profil')}</span>
+            </a>
+          </div>
+          <div className="memberToolbar">
+            <h2>
+              <UsersRound />
+              {tr(q ? 'Résultats' : expanded ? 'Membres' : 'Membres actifs')}
+            </h2>
+            {!q && (
+              <>
+                <button
+                  type="button"
+                  className="socialLink"
+                  aria-expanded={expanded}
+                  aria-controls="member-list"
+                  onClick={() => expand(!expanded)}
+                >
+                  {tr(expanded ? 'Réduire' : 'Tous les membres')}
+                  <ChevronRight />
+                </button>
+                {strip && !(edges[0] && edges[1]) && (
+                  <div className="railActions">
+                    <IconButton
+                      size="sm"
+                      label={tr('Membres') + ' ' + tr('· Précédents')}
+                      disabled={edges[0]}
+                      onClick={() => scroll(-1)}
+                    >
+                      <ChevronLeft />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      label={tr('Membres') + ' ' + tr('· Suivants')}
+                      disabled={edges[1]}
+                      onClick={() => scroll(1)}
+                    >
+                      <ChevronRight />
+                    </IconButton>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
+      <div
+        className="membersGrid"
+        aria-busy={state.pending}
+        id={compact ? undefined : 'member-list'}
+        ref={strip ? row : undefined}
+        data-strip={strip}
+      >
         {members?.map((person) => (
           <MemberTile key={person.handle} person={person} compact={compact} />
         ))}
         {!members &&
           state.pending &&
-          Array.from({ length: compact ? 3 : 6 }, (_, i) => <div key={i} className="skeleton" />)}
+          Array.from({ length: compact || strip ? 3 : 6 }, (_, i) => (
+            <div key={i} className="skeleton" />
+          ))}
       </div>
       {members?.length === 0 && (
         <EmptyState kind="search" compact title={tr('Aucun membre trouvé')}>
           {tr('Vérifie le pseudo ou essaie avec moins de lettres.')}
         </EmptyState>
       )}
-      <PageEnd state={state} />
+      {(!strip || state.error) && <PageEnd state={state} />}
       {compact && (
         <a href={local('/community')} className="socialLink">
           {tr('Voir la communauté')}
@@ -210,17 +286,12 @@ function MediaGroup({
                 : ''),
         )
         const key = isComment ? item.id : [item.title, item.season, item.episode].join('-')
+        if (recent && isComment && !item.hidden)
+          return (
+            <FeedStory key={key} item={item} card={card} loading={lookup.pending && !card} link={link} />
+          )
         return (
           <article className={isComment ? 'socialStory' : 'ratedTitle'} key={key}>
-            {isComment && !item.hidden && recent && (
-              <div className="storyHead">
-                <a href={local(memberPath(item.handle))}>
-                  <Avatar person={item} />
-                  <b>@{item.handle}</b>
-                </a>
-                <When at={item.created} />
-              </div>
-            )}
             <a className="socialMedia" href={link}>
               <Artwork src={card?.poster} />
               <span>
@@ -245,7 +316,7 @@ function MediaGroup({
               <>
                 <TextPreview item={item} />
                 <div className="storyFoot">
-                  {!recent && <When at={item.created} />}
+                  <When at={item.created} />
                   {item.hidden ? (
                     confirm === item.id ? (
                       <>
@@ -299,53 +370,102 @@ function MediaList({
   account: Session
   onRemove?: () => void
 }) {
+  const pageSize = props.recent ? 8 : 12
   return (
     <>
-      {Array.from({ length: Math.ceil(items.length / 12) }, (_, index) => (
-        <MediaGroup key={index} rows={items.slice(index * 12, index * 12 + 12)} {...props} />
+      {Array.from({ length: Math.ceil(items.length / pageSize) }, (_, index) => (
+        <MediaGroup
+          key={index}
+          rows={items.slice(index * pageSize, (index + 1) * pageSize)}
+          {...props}
+        />
       ))}
     </>
   )
 }
-function Directory({ account }: SocialProps) {
+function FeedStory({
+  item,
+  card,
+  loading,
+  link,
+}: {
+  item: Message
+  card?: Card
+  loading: boolean
+  link: string
+}) {
   const { tr, local } = useLocale()
-  const state = useSocial<Message>(account, 'recent', {})
-  const [show, setShow] = useState('members')
+  const reactions = Object.values(item.reactions ?? {}).reduce((a, b) => a + b, 0)
   return (
-    <main className="wrap socialHub">
-      <div className="socialHeading">
-        <div>
-          <h1>{tr('Communauté')}</h1>
-          <p>{tr('Découvre les notes et les discussions de la communauté.')}</p>
-        </div>
-        <a className="button" href={local('/profile')}>
-          <UserRound />
-          {tr('Mon profil')}
+    <article className="feedStory" data-tone={item.tint}>
+      <a className="feedTitle" href={link}>
+        {loading ? <span className="artwork skeleton" /> : <Artwork src={card?.poster} />}
+        <span className="feedMeta">
+          {loading ? (
+            <span className="skeleton labelSkeleton" />
+          ) : (
+            <b>{card?.name ?? tr('Voir la fiche')}</b>
+          )}
+          <small>
+            {[
+              card ? tr(singular[card.kind]) : undefined,
+              item.season ? epLabel(item) : card?.year,
+              !card && !loading ? item.title : undefined,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </small>
+        </span>
+      </a>
+      {item.score ? <Mark value={item.score} /> : null}
+      <TextPreview item={item} />
+      <div className="feedByline">
+        <a href={local(memberPath(item.handle))}>
+          <Avatar person={item} />
+          <b>@{item.handle}</b>
         </a>
+        <When at={item.created} />
       </div>
-      <div className="socialMobileTabs">
-        <Segmented
-          label={tr('Communauté')}
-          options={[
-            ['members', 'Membres'],
-            ['feed', 'Discussions'],
-          ]}
-          value={show}
-          onChange={setShow}
-        />
-      </div>
-      <div className="communityColumns" data-show={show}>
-        <MemberSearch account={account} />
-        <aside className="panel recentFeed">
-          <h2>
-            <MessagesSquare />
-            {tr('Dernières discussions')}
-          </h2>
-          {state.data?.items.length === 0 && <p>{tr('Aucun commentaire pour le moment.')}</p>}
+      <a className="socialLink feedJoin" aria-label={tr('Voir la discussion')} href={link}>
+        {!!reactions && (
+          <span
+            className="feedReactions"
+            title={reactions + ' ' + tr(reactions === 1 ? 'réaction' : 'réactions')}
+          >
+            <SmilePlus /> {reactions}
+          </span>
+        )}
+        <MessageCircle />
+        <span>{tr('Voir la discussion')}</span>
+        <ChevronRight />
+      </a>
+    </article>
+  )
+}
+function Directory({ account }: SocialProps) {
+  const { tr } = useLocale()
+  const state = useSocial<Message>(account, 'recent', {})
+  return (
+    <main className="wrap socialHub directory">
+      <MemberSearch account={account} />
+      <section className="recentFeed">
+        <h2>
+          <MessagesSquare />
+          {tr('Dernières discussions')}
+        </h2>
+        {state.data?.items.length === 0 && (
+          <EmptyState compact kind="votes" title={tr('Aucun commentaire pour le moment.')}>
+            {tr('Explore les notes par épisode, les avis de la presse et les notes de la communauté.')}
+          </EmptyState>
+        )}
+        <div className="feedGrid" aria-busy={state.pending}>
+          {!state.data &&
+            state.pending &&
+            Array.from({ length: 4 }, (_, i) => <div className="skeleton" key={i} />)}
           <MediaList items={state.data?.items ?? []} recent account={account} />
-          <PageEnd state={state} />
-        </aside>
-      </div>
+        </div>
+        {(!state.pending || state.data) && <PageEnd state={state} />}
+      </section>
     </main>
   )
 }
@@ -359,10 +479,11 @@ export function EditMember({
   account: Session
   profile?: Member | null
   close?: () => void
-  saved: (handle: string) => void
+  saved: (changes: Pick<Member, 'handle' | 'tint' | 'avatar' | 'bio' | 'listed' | 'sharing'>) => void
 }) {
   const { tr } = useLocale()
   const [handle, setHandle] = useState(profile?.handle ?? '')
+  const [avatar, setAvatar] = useState(avatarKey(profile?.avatar))
   const [tint, setTint] = useState(profile?.tint ?? 0)
   const [bio, setBio] = useState(profile?.bio ?? '')
   const [listed, setListed] = useState(profile?.listed ?? true)
@@ -380,8 +501,10 @@ export function EditMember({
     setBusy(true)
     setError('')
     try {
-      await change(account, 'save', { handle, tint, bio, listed, sharing })
-      saved(handle)
+      const changes = { handle, tint, avatar, bio: bio.trim(), listed, sharing }
+      await change(account, 'save', changes)
+      account.savedPortrait(changes)
+      saved(changes)
     } catch (e) {
       setError(
         e instanceof Error && e.message === 'taken'
@@ -401,24 +524,47 @@ export function EditMember({
       }}
     >
       <h2>{tr(profile ? 'Modifier mon profil' : 'Créer mon profil')}</h2>
-      <div className="colorPicker">
-        <Avatar person={{ handle: handle || '?', tint }} />
-        <div role="group" aria-label={tr('Palette')}>
-          {colors.map((name, i) => (
-            <button
-              type="button"
-              key={name}
-              data-tone={i}
-              title={tr(name)}
-              aria-label={tr(name)}
-              aria-pressed={i === tint}
-              onClick={() => setTint(i)}
-            >
-              {i === tint && <Check />}
-            </button>
+      <fieldset className="avatarPicker" disabled={busy}>
+        <legend className="sr-only">{tr('Changer mon avatar')}</legend>
+        <div className="colorPicker">
+          <Avatar person={{ handle: handle || '?', tint, avatar }} />
+          <div className="portraitPalette">
+            <b aria-live="polite">
+              {tr(avatars[avatar])} · {tr(colors[tint])}
+            </b>
+            <div role="group" aria-label={tr('Palette')}>
+              {colors.map((name, i) => (
+                <button
+                  type="button"
+                  key={name}
+                  data-tone={i}
+                  title={tr(name)}
+                  aria-label={tr(name)}
+                  aria-pressed={i === tint}
+                  onClick={() => setTint(i)}
+                >
+                  {i === tint && <Check />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="avatarGallery">
+          {Object.entries(avatars).map(([key, label]) => (
+            <label key={key} title={tr(label)}>
+              <input
+                type="radio"
+                name="portrait"
+                value={key}
+                aria-label={tr(label)}
+                checked={avatar === key}
+                onChange={() => setAvatar(avatarKey(key))}
+              />
+              <Avatar person={{ handle: handle || '?', tint, avatar: key }} />
+            </label>
           ))}
         </div>
-      </div>
+      </fieldset>
       <Field
         label={tr('Ton pseudo')}
         value={handle}
@@ -496,7 +642,22 @@ function Profile({ account, signIn, handle }: { handle?: string } & SocialProps)
   const { local, tr } = useLocale()
   const [tab, setTab] = useState('ratings')
   const [filter, setFilter] = useState('all')
-  const [edit, setEdit] = useState(false)
+  const [edit, setEdit] = useState(
+    () => !handle && typeof window !== 'undefined' && location.hash === '#avatar',
+  )
+  useEffect(() => {
+    if (handle) return
+    const openFromAccount = () => {
+      if (location.hash === '#avatar') setEdit(true)
+    }
+    window.addEventListener('hashchange', openFromAccount)
+    return () => window.removeEventListener('hashchange', openFromAccount)
+  }, [handle])
+  function finishEditing() {
+    setEdit(false)
+    if (location.hash === '#avatar')
+      history.replaceState(history.state, '', location.pathname + location.search)
+  }
   const state = useSocial<Rating | Message>(
     account,
     'profile',
@@ -553,10 +714,10 @@ function Profile({ account, signIn, handle }: { handle?: string } & SocialProps)
         <EditMember
           account={account}
           profile={member}
-          close={member ? () => setEdit(false) : undefined}
-          saved={() => {
-            setEdit(false)
-            setLast(undefined)
+          close={member ? finishEditing : undefined}
+          saved={(changes) => {
+            finishEditing()
+            if (member) state.update((page) => ({ ...page, profile: { ...member, ...changes } }))
             state.retry()
           }}
         />
@@ -568,7 +729,20 @@ function Profile({ account, signIn, handle }: { handle?: string } & SocialProps)
       <section className="panel publicProfile" data-tone={member.tint}>
         <div className="memberInfo">
           <div className="memberIntro">
-            <Avatar person={member} />
+            {member.mine && !handle ? (
+              <button
+                type="button"
+                className="editPortrait"
+                title={tr('Changer mon avatar')}
+                aria-label={tr('Changer mon avatar')}
+                onClick={() => setEdit(true)}
+              >
+                <Avatar person={member} />
+                <Pencil aria-hidden="true" />
+              </button>
+            ) : (
+              <Avatar person={member} />
+            )}
             <div>
               <h1>@{member.handle}</h1>
               {!member.listed && (
