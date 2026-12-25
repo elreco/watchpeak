@@ -2,23 +2,31 @@
 
 Teste les appels dans la [console](https://www.watchpeak.app/api) ou importe la [spécification OpenAPI 3.0](https://www.watchpeak.app/openapi.json). La console propose cURL, JavaScript et Python. Pour voir le résultat de tes calculs sans envoyer de données, ouvre [la démo locale de Studio](https://www.watchpeak.app/api#analyze_ratings) et modifie les notes.
 
-Les réponses publiques portent sur la sélection du site et les votes agrégés des membres. Les notes des fournisseurs, les votes des campagnes et les identités des membres sont exclus. Un titre sans vote peut avoir une moyenne `null` et une liste d’épisodes vide.
+Recherche un titre puis consulte ses notes par plateforme avec `audience_ratings`. Pour obtenir uniquement les moyennes des membres Watch Peak, utilise `community_ratings`. Ces deux outils excluent les identités individuelles et les réponses aux sondages.
 
 ## Premier appel sans compte
 
 ```sh
 curl -sS 'https://www.watchpeak.app/v1/titles?q=Breaking%20Bad'
+curl -sS 'https://www.watchpeak.app/v1/audience/series-tt0903747'
+curl -sS 'https://www.watchpeak.app/v1/audience/series-tt0903747?season=1&source=IMDb'
 curl -sS 'https://www.watchpeak.app/v1/ratings/series-tt0903747'
 ```
 
-Le premier appel fournit notamment l’identifiant `series-tt0903747`. Le second renvoie la note globale dans `overall` et les épisodes notés dans `episodes`. Les notes sont sur 10. Les agrégats publics peuvent être mis en cache quelques minutes.
+Le premier appel donne l’identifiant `series-tt0903747`. Le deuxième liste les notes du titre dans `ratings` et les saisons dans `seasons`. Le troisième limite la réponse à IMDb et inclut les épisodes de la saison 1. Le dernier conserve le format historique des notes Watch Peak, avec `overall` et `episodes`.
+
+- `average` donne la moyenne des plateformes sélectionnées sur 10. Chaque plateforme compte une fois. `score` est sa note sur 10, `raw` sa valeur d’origine, `votes` le nombre de notes et `distribution` leur répartition si disponible. Les avis positifs de Steam sont exprimés dans `percent` et restent hors moyenne.
+- Une note absente vaut `null`. Un nombre de notes inconnu vaut également `null`. Une source sans données peut manquer dans la liste. Watch Peak figure dans la réponse globale même sans note.
+- Passe `season` pour lire jusqu’à 50 épisodes dans `episodes`. Si `nextOffset` est renseigné, reprends sa valeur dans `offset` en conservant la saison et la source. Une moyenne d’épisode ne tient compte que des sources qui ont noté cet épisode.
+- `url` ouvre la fiche. Si `watchUrl` est renseigné, il mène à la rubrique des offres en France. La disponibilité varie selon la plateforme et la saison.
 
 | REST | Outil MCP | Entrée | Accès |
 | --- | --- | --- | --- |
-| `GET /v1/titles` | `find_titles` | `q` de 1 à 100 caractères. En REST, omettre la requête liste la sélection. | Gratuit |
+| `GET /v1/titles` | `find_titles` | `q` de 1 à 100 caractères. La recherche distante commence à 2 caractères. Sans requête en REST, le site renvoie sa sélection. | Gratuit |
+| `GET /v1/audience/{id}` | `audience_ratings` | `id`, puis `source`, `season` et `offset` facultatifs | Gratuit |
 | `GET /v1/ratings/{id}` | `community_ratings` | `id` obtenu par la recherche | Gratuit |
 | `POST /v1/analyze` | `analyze_ratings` | `scores` de 1 à 500 notes de 1 à 10. Utiliser `null` pour une absence. Au moins une valeur numérique. | Studio |
-| `POST /v1/compare` | `compare_titles` | `ids` de 2 à 5 identifiants distincts | Studio |
+| `POST /v1/compare` | `compare_titles` | `ids` de 2 à 5 identifiants distincts et `includeAudience` facultatif | Studio |
 | `GET /v1/history/{id}` | `community_history` | `id` du titre | Studio |
 
 ## Installer MCP
@@ -43,7 +51,11 @@ Dans Codex, ajoute la section suivante à `~/.codex/config.toml`.
 url = "https://www.watchpeak.app/mcp"
 ```
 
-Relance le client et demande-lui de chercher Breaking Bad puis de consulter les votes de ses épisodes. Les deux outils publics suffisent. Pour Studio, le [configurateur MCP](https://www.watchpeak.app/api#mcp) fournit les variantes avec la variable d’environnement `WATCHPEAK_KEY`. Transmets la clé à chaque requête, y compris à la découverte des outils. Le serveur vérifie les droits à chaque exécution Studio.
+Relance le client et essaie cette demande.
+
+> Trouve Breaking Bad avec find_titles, puis appelle audience_ratings avec season=1. Compare les notes de chaque épisode sur IMDb et Watch Peak. Indique les valeurs manquantes.
+
+Pour Studio, le [configurateur MCP](https://www.watchpeak.app/api#mcp) fournit les variantes avec la variable d’environnement `WATCHPEAK_KEY`. Transmets la clé à chaque requête, y compris à la découverte des outils. Le serveur vérifie les droits à chaque exécution Studio.
 
 ## Intégrer Studio
 
@@ -58,7 +70,7 @@ curl -sS 'https://www.watchpeak.app/v1/analyze' \
 curl -sS 'https://www.watchpeak.app/v1/compare' \
   -H "Authorization: Bearer $WATCHPEAK_KEY" \
   -H 'Content-Type: application/json' \
-  --data '{"ids":["series-tt0903747","series-tt0944947"]}'
+  --data '{"ids":["series-tt0903747","series-tt0944947"],"includeAudience":true}'
 
 curl -sS 'https://www.watchpeak.app/v1/history/series-tt0903747' \
   -H "Authorization: Bearer $WATCHPEAK_KEY"
@@ -66,7 +78,7 @@ curl -sS 'https://www.watchpeak.app/v1/history/series-tt0903747' \
 
 L’analyse calcule la moyenne, la médiane, l’écart-type de population, le meilleur épisode, la plus longue suite à partir de 8 et le meilleur trio consécutif. Les positions commencent à 1. Une valeur manquante interrompt les suites sans entrer dans la moyenne. Les seuils de la grille s’appliquent après arrondi au dixième.
 
-La comparaison conserve l’ordre envoyé. Elle sépare note du titre, nombre de votes, nombre d’épisodes notés et meilleur épisode. L’historique renvoie au plus 365 relevés, du plus récent au plus ancien, pour les jours de modification avec au moins cinq votants. Il ne reconstitue pas les jours manquants.
+La comparaison conserve l’ordre envoyé. Avec `includeAudience` à `true`, chaque titre inclut aussi `audience.average` et `audience.ratings` pour comparer les plateformes. Elle sépare note du titre, nombre de votes, nombre d’épisodes notés et meilleur épisode. L’historique renvoie au plus 365 relevés, du plus récent au plus ancien, pour les jours de modification avec au moins cinq votants. Il ne reconstitue pas les jours manquants.
 
 ## Quotas et erreurs
 

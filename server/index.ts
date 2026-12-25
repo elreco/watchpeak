@@ -1,5 +1,7 @@
 import { language, localURL, languages, localTitle } from '../shared/locale.ts'
-import { trending } from './trending.ts'
+import { whereToWatch } from './whereToWatch.ts'
+import { watchableId } from '../shared/watch.ts'
+import { trending, isTrendingId } from './trending.ts'
 import express from 'express'
 import compression from 'compression'
 import { rateLimit } from 'express-rate-limit'
@@ -12,7 +14,8 @@ import { billing } from './billing.ts'
 import { openapi } from './openapi.ts'
 import { studioRoute } from './studio.ts'
 import { community, config } from './community.ts'
-import { findPicks, mcp, votes } from './mcp.ts'
+import { audienceRoute, findTitles } from './audience.ts'
+import { mcp, votes } from './mcp.ts'
 import { shareArt } from './shareArt.ts'
 import { pageNumber } from '../shared/shareData.ts'
 import { siteCard, renderCard } from './share.ts'
@@ -78,6 +81,17 @@ app.get(
 app.get('/ui/trending', async (_req, res) =>
   res.set('Cache-Control', 'no-store').json((await trending()) ?? null),
 )
+app.get(
+  '/ui/watch/:id',
+  rateLimit({ windowMs: 60000, limit: 30, standardHeaders: true, legacyHeaders: false }),
+  async (req, res) => {
+    const id = req.params.id
+    if (typeof id !== 'string' || !watchableId.test(id)) return res.sendStatus(400)
+    const data = await optional(whereToWatch(id))
+    if (!data) return res.status(503).json({ error: 'temporarily_unavailable' })
+    res.set('Cache-Control', 'private, max-age=300').json(data)
+  },
+)
 app.get('/ui/title/:id', async (req, res) => {
   const id = req.params.id
   if (!validId.test(id)) return res.sendStatus(400)
@@ -87,7 +101,7 @@ app.get('/ui/title/:id', async (req, res) => {
 })
 app.get('/ui/standing/:id', async (req, res) => {
   const id = req.params.id
-  if (!picks.some((p) => p.id === id)) return res.sendStatus(404)
+  if (!picks.some((p) => p.id === id) && !isTrendingId(id)) return res.sendStatus(404)
   res.json(await standing(id))
 })
 app.get('/ui/search', async (req, res) => {
@@ -184,11 +198,12 @@ app.use(
 app.get('/v1/history/:id', studioRoute('community_history'))
 app.post('/v1/compare', studioRoute('compare_titles'))
 app.post('/v1/analyze', studioRoute('analyze_ratings'))
-app.get('/v1/titles', (req, res) => {
+app.get('/v1/audience/:id', audienceRoute)
+app.get('/v1/titles', async (req, res) => {
   const q = req.query.q ?? ''
   if (typeof q !== 'string' || q.length > 100)
     return res.status(400).json({ error: 'invalid_parameters' })
-  res.json(findPicks(q.trim()))
+  res.json(await findTitles(q))
 })
 app.get('/v1/ratings/:id', async (req, res) => {
   if (!validId.test(req.params.id)) return res.sendStatus(400)

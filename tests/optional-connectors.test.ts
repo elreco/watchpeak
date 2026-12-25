@@ -61,6 +61,7 @@ test('Un seul jeton Twitch, un seul vote public IGDB, un lien RAWG sans clé', a
     }
     assert.equal(url.hostname, 'api.igdb.com')
     assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer fixture-token')
+    assert.doesNotMatch(String(init.body), /aggregated_rating/)
     assert.match(String(init.body), /external_game_source = 1 & uid = "1245620"; limit 2;/)
     return Response.json([match])
   })
@@ -72,12 +73,11 @@ test('Un seul jeton Twitch, un seul vote public IGDB, un lien RAWG sans clé', a
       ratings.map((r) => [r.source, r.value, r.count]),
       [
         ['IGDB', 9, 70],
-        ['IGDB presse', 9.5, 14],
         ['RAWG', 8, 123],
       ],
     )
     assert.equal(aggregate(ratings), 8.5)
-    assert.equal(aggregate([ratings[1]]), null)
+    assert.ok(!ratings.some((r) => r.source.includes('presse')))
     assert.doesNotMatch(JSON.stringify(rows), /fixture|demo|\?key=/)
   }
 })
@@ -109,7 +109,7 @@ test('Les jeux gardent les moyennes datées avec des votes et une édition véri
   age = '3601'
   assert.deepEqual(
     (await get()).map((r) => r.source),
-    ['IGDB', 'IGDB presse', 'RAWG'],
+    ['IGDB', 'RAWG'],
   )
 })
 
@@ -132,7 +132,10 @@ test('IGDB remplace une seule fois un jeton révoqué et conserve la date de la 
   assert.equal(tokens.length, 2)
   assert.notEqual(tokens[0], tokens[1])
   assert.equal(tokens[1], 'Bearer fresh-' + grants)
-  assert.equal(ratings.length, 2)
+  assert.deepEqual(
+    ratings.map((r) => r.source),
+    ['IGDB'],
+  )
   assert.ok(ratings.every((r) => r.cacheAt && r.cacheAt <= Date.now() - 42000))
   assert.doesNotMatch(JSON.stringify(ratings), /fresh-|fixture/)
 })

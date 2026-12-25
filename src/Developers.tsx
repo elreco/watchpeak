@@ -16,6 +16,10 @@ import {
   Terminal,
   Waypoints,
 } from 'lucide-react'
+import { audienceSources, type AudienceData } from '../shared/audience.ts'
+import { allSources } from '../shared/analytics.ts'
+import { Source } from './ui/Source.tsx'
+import { useResource } from './useResource.ts'
 import { useLocale } from './Locale.tsx'
 import { Button, Choice, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
 import { home, validId, scoreText } from '../shared/model.ts'
@@ -90,10 +94,6 @@ function EndpointCode({ text }: { text: string }) {
   )
 }
 type Result = { data: unknown; code: number; duration: number; remaining?: number }
-const ids = picks.map((x) => x.id)
-function titleName(id: string) {
-  return picks.find((x) => x.id === id)?.name ?? id
-}
 function Code({ value }: { value: string }) {
   return (
     <pre tabIndex={0}>
@@ -120,11 +120,112 @@ function Code({ value }: { value: string }) {
     </pre>
   )
 }
+function EpisodeStrip({ episodes }: { episodes: AudienceData['episodes'] }) {
+  return (
+    <div className="devEpisodes">
+      {episodes.map((ep) => {
+        const color = scale(ep.average)
+        return (
+          <div key={ep.episode} title={ep.name}>
+            <small>E{ep.episode}</small>
+            <span
+              className="ratingTile"
+              data-empty={ep.average == null}
+              style={{ backgroundColor: color.fill, color: color.ink }}
+            >
+              {scoreText(ep.average)}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+function LiveExample() {
+  const { tr, local } = useLocale()
+  const { data, error, loading, retry } = useResource<AudienceData>('/v1/audience/' + home + '?season=1')
+  return (
+    <figure className="devIllustration" aria-busy={loading}>
+      {import.meta.env.HAS_COVER && <img src="/breaking-bad.jpg" alt="" fetchPriority="high" />}
+      <figcaption>
+        <span>
+          <b data-action="GET">GET</b> /v1/audience/{home}?season=1
+        </span>
+        <div>
+          <small>{tr('Saison 1')}</small>
+          <a href={local('/title/' + home)}>
+            Breaking Bad <ArrowUpRight size={19} />
+          </a>
+        </div>
+      </figcaption>
+      <div className="devFilmData">
+        {loading ? (
+          <Loader label={tr('Chargement…')} />
+        ) : !data || error ? (
+          <Button size="sm" onClick={retry}>
+            <RotateCcw />
+            {tr('Réessayer')}
+          </Button>
+        ) : (
+          <>
+            <EpisodeStrip episodes={data.episodes} />
+            <div className="devFilmSources">
+              {data.ratings.map((r) => (
+                <span key={r.source}>
+                  <Source name={r.source} />
+                  <b>{scoreText(r.score)}</b>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </figure>
+  )
+}
+
+function ResponseSummary({ data, more }: { data: AudienceData; more: (offset: number) => void }) {
+  const { tr, tag } = useLocale()
+  return (
+    <div className="responseSummary">
+      <div>
+        <strong>{data.name}</strong>
+        <b>
+          {tr('Moyenne')} · {scoreText(data.average)}
+          {data.average !== null && '/10'}
+        </b>
+      </div>
+      {data.ratings.map((r) => (
+        <div key={r.source}>
+          <Source name={r.source} />
+          <small>
+            {r.votes != null
+              ? r.votes.toLocaleString(tag) + ' ' + tr(r.votes === 1 ? 'note' : 'notes')
+              : '—'}
+          </small>
+          <b>{r.metric === 'positive_percent' ? r.raw : scoreText(r.score)}</b>
+        </div>
+      ))}
+      {!data.ratings.length && <p>{tr('Aucun relevé disponible pour ce titre.')}</p>}
+      {!!data.episodes.length && <EpisodeStrip episodes={data.episodes} />}
+      {data.season !== null && !data.episodes.length && <p>{tr('Aucun épisode pour cette saison.')}</p>}
+      {data.nextOffset !== null && (
+        <Button size="sm" onClick={() => more(data.nextOffset!)}>
+          {tr('Épisodes suivants')} <ArrowRight />
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function Assistant({ origin }: { origin: string }) {
   const { tr } = useLocale()
   const [studio, select] = useState(false)
   const [client, setClient] = useState('Claude Code')
   const config = assistantConfig(origin, client, studio)
+  const prompt = tr(
+    'Utilise find_titles pour trouver Breaking Bad, puis audience_ratings avec season=1. Compare les épisodes sur IMDb et Watch Peak et indique les notes manquantes.',
+  )
   return (
     <section className="assistantSetup" id="mcp">
       <div>
@@ -137,10 +238,8 @@ function Assistant({ origin }: { origin: string }) {
         <EndpointCode text={origin + '/mcp'} />
         <div className="tryPrompt">
           <Waypoints />
-          <p>{tr('Quels épisodes de Breaking Bad les membres de Watch Peak préfèrent-ils ?')}</p>
-          <CopyText
-            value={tr('Quels épisodes de Breaking Bad les membres de Watch Peak préfèrent-ils ?')}
-          />
+          <p>{prompt}</p>
+          <CopyText value={prompt} />
         </div>
       </div>
       <div className="devCode">
@@ -174,7 +273,13 @@ function Assistant({ origin }: { origin: string }) {
 
 export function Developers({ origin }: { origin: string }) {
   const { tr, local, tag } = useLocale()
-  const [name, choose] = useState<ToolName>('find_titles')
+  const [name, choose] = useState<ToolName>('audience_ratings')
+  const [source, setSource] = useState(allSources)
+  const [season, setSeason] = useState('1')
+  const [offset, setOffset] = useState(0)
+  const [found, setFound] = useState<Record<string, string>>({})
+  const titleName = (id: string) => found[id] ?? picks.find((x) => x.id === id)?.name ?? id
+  const ids = [...new Set([...Object.keys(found), ...picks.map((x) => x.id)])]
   const [mode, setMode] = useState('rest')
   const [lang, setLang] = useState('cURL')
   const [query, search] = useState('Breaking Bad')
@@ -198,14 +303,21 @@ export function Developers({ origin }: { origin: string }) {
   const item = tools[name]
   const mcp = mode === 'mcp'
   const scores = parseScores(series)
+  const useSeason = name === 'audience_ratings' && !/^(movie|game)-/.test(id) && !!season
   const input =
-    name === 'find_titles'
-      ? { q: query.trim() }
-      : name === 'compare_titles'
-        ? { ids: [id, ...others] }
-        : name === 'analyze_ratings'
-          ? { scores: scores ?? [] }
-          : { id }
+    name === 'audience_ratings'
+      ? {
+          id,
+          ...(source !== allSources ? { source } : {}),
+          ...(useSeason ? { season: Number(season), ...(offset ? { offset } : {}) } : {}),
+        }
+      : name === 'find_titles'
+        ? { q: query.trim() }
+        : name === 'compare_titles'
+          ? { ids: [id, ...others], includeAudience: true }
+          : name === 'analyze_ratings'
+            ? { scores: scores ?? [] }
+            : { id }
   const req = makeRequest(origin, name, input, mcp)
   const code = snippet(lang, req)
   const invalid =
@@ -215,11 +327,12 @@ export function Developers({ origin }: { origin: string }) {
         ? !isList([id, ...others])
         : name === 'analyze_ratings'
           ? !scores
-          : !validId.test(id)
+          : !validId.test(id) || (useSeason && !/^[1-9]\d{0,3}$/.test(season))
   const analysis = name === 'analyze_ratings' && scores ? sequenceStats(scores) : undefined
   const preview = !key ? analysis : undefined
   const raw = error ? '' : JSON.stringify(result?.data ?? preview, null, 2)
   const clear = () => {
+    setOffset(0)
     active.current?.abort()
     working(false)
     setResult(undefined)
@@ -238,8 +351,7 @@ export function Developers({ origin }: { origin: string }) {
       const hash = location.hash.slice(1)
       if (toolNames.includes(hash as ToolName)) {
         select(hash as ToolName)
-        if (hash === 'analyze_ratings')
-          document.querySelector('.workbench')?.scrollIntoView({ block: 'start' })
+        document.querySelector('.workbench')?.scrollIntoView({ block: 'start' })
       }
       if (hash === 'mcp') {
         clear()
@@ -253,8 +365,13 @@ export function Developers({ origin }: { origin: string }) {
       active.current?.abort()
     }
   }, [])
-  async function run() {
+  async function run(pageOffset?: number) {
+    const next =
+      typeof pageOffset === 'number'
+        ? makeRequest(origin, name, { ...input, offset: pageOffset }, mcp)
+        : req
     if (invalid || busy) return
+    if (typeof pageOffset === 'number') setOffset(pageOffset)
     // Each input change clears the result. A rerun of the same request can
     // keep the previous response visible until the replacement arrives.
     setError('')
@@ -268,10 +385,10 @@ export function Developers({ origin }: { origin: string }) {
     working(true)
     const start = performance.now()
     try {
-      const response = await fetch(req.url, {
-        method: req.method,
-        body: req.body,
-        headers: { ...req.headers, ...(item.paid ? { Authorization: 'Bearer ' + key } : {}) },
+      const response = await fetch(next.url, {
+        method: next.method,
+        body: next.body,
+        headers: { ...next.headers, ...(item.paid ? { Authorization: 'Bearer ' + key } : {}) },
         redirect: 'error',
         cache: 'no-store',
         credentials: 'omit',
@@ -336,30 +453,45 @@ export function Developers({ origin }: { origin: string }) {
   return (
     <main className="wrap devHub">
       <div className="devHero">
-        <div>
+        <div className="devIntro">
           <h1>{tr('API et MCP')}</h1>
           <p>
             {tr(
-              'Intègre les notes de la communauté dans ton application ou interroge-les depuis ton assistant IA.',
+              'Récupère les notes du public, plateforme par plateforme. Utilise l’API dans ton code ou laisse ton assistant IA interroger Watch Peak avec le MCP.',
             )}
           </p>
+          <div className="actions">
+            <a
+              href="#console"
+              className="button"
+              data-variant="primary"
+              onClick={() => {
+                setMode('rest')
+                select('audience_ratings')
+              }}
+            >
+              <Terminal />
+              {tr('Tester l’API')}
+            </a>
+            <a href="#mcp" className="button">
+              <Waypoints />
+              {tr('Connecter mon assistant')}
+            </a>
+          </div>
+          <div className="devShortcuts">
+            <a href="/openapi.json" download="watchpeak-openapi.json">
+              <FileJson />
+              OpenAPI
+            </a>
+            <a href={local('/workspace#studio')}>
+              <KeyRound />
+              {tr('Ma clé API')}
+            </a>
+          </div>
         </div>
-        <div className="actions">
-          <a href="#mcp" className="button">
-            <Waypoints />
-            {tr('Configurer MCP')}
-          </a>
-          <a href="/openapi.json" download="watchpeak-openapi.json" className="button">
-            <FileJson />
-            OpenAPI
-          </a>
-          <a href={local('/workspace#studio')} className="button" data-variant="primary">
-            <KeyRound />
-            {tr('Ma clé API')}
-          </a>
-        </div>
+        <LiveExample />
       </div>
-      <section className="workbench" aria-label={tr('Console interactive')}>
+      <section id="console" className="workbench" aria-label={tr('Console interactive')}>
         <aside className="devMenu">
           <strong>{tr('Console interactive')}</strong>
           {[false, true].map((paid) => (
@@ -454,6 +586,37 @@ export function Developers({ origin }: { origin: string }) {
             ) : (
               <>
                 {titleSelect(id, pick, tr('Titre') + (name === 'compare_titles' ? ' 1' : ''))}
+                {name === 'audience_ratings' && (
+                  <>
+                    <div className="devTitleSelect">
+                      <strong>{tr('Source des notes')}</strong>
+                      <Choice
+                        label={tr('Source des notes')}
+                        value={source}
+                        options={[allSources, ...audienceSources]}
+                        sources
+                        onChange={(v) => {
+                          clear()
+                          setSource(v)
+                        }}
+                      />
+                    </div>
+                    {!/^(movie|game)-/.test(id) && (
+                      <Field
+                        type="number"
+                        min={1}
+                        max={9999}
+                        label={tr('Saison')}
+                        placeholder={tr('Aucune')}
+                        value={season}
+                        onChange={(e) => {
+                          clear()
+                          setSeason(e.target.value)
+                        }}
+                      />
+                    )}
+                  </>
+                )}
                 {name === 'compare_titles' && (
                   <>
                     {others.map((other, i) => (
@@ -497,7 +660,7 @@ export function Developers({ origin }: { origin: string }) {
                 variant="primary"
                 busy={busy ? tr('Chargement…') : undefined}
                 disabled={invalid}
-                onClick={run}
+                onClick={() => void run()}
               >
                 <Play />
                 {tr('Exécuter')}
@@ -559,7 +722,7 @@ export function Developers({ origin }: { origin: string }) {
                 variant="primary"
                 busy={busy ? tr('Chargement…') : undefined}
                 disabled={invalid || !key}
-                onClick={run}
+                onClick={() => void run()}
               >
                 <Play />
                 {tr('Exécuter')}
@@ -626,6 +789,9 @@ export function Developers({ origin }: { origin: string }) {
               </div>
             ) : raw ? (
               <>
+                {name === 'audience_ratings' && rows != null && (
+                  <ResponseSummary data={rows as AudienceData} more={(v) => void run(v)} />
+                )}
                 {analysis && scores && (
                   <div className="devSample">
                     {preview && <small>{tr('Simulation dans le navigateur, sans appel API.')}</small>}
@@ -666,11 +832,15 @@ export function Developers({ origin }: { origin: string }) {
                         key={row.id}
                         className="useFound"
                         onClick={() => {
+                          setFound((old) => ({ ...old, [row.id]: row.name }))
                           pick(row.id)
-                          select('community_ratings')
+                          setSource(allSources)
+                          setSeason('')
+                          select('audience_ratings')
+                          document.getElementById('console')?.scrollIntoView()
                         }}
                       >
-                        {tr('Notes des membres')} · {row.name} <ChevronRight />
+                        {row.name} {row.year} · {tr('Notes du public')} <ChevronRight />
                       </button>
                     ))}
                   </div>
@@ -696,11 +866,7 @@ export function Developers({ origin }: { origin: string }) {
         </div>
       </section>
       <div className="devFoot">
-        <small>
-          {tr(
-            '60 requêtes par minute par adresse IP. Les notes des plateformes tierces restent sur le site.',
-          )}
-        </small>
+        <small>{tr('60 requêtes par minute par adresse IP, API et MCP confondus.')}</small>
         <a className="textLink" href={local('/pricing?plan=studio&from=console#studio')}>
           {tr('Comparer les offres')} <ArrowUpRight />
         </a>
@@ -709,10 +875,21 @@ export function Developers({ origin }: { origin: string }) {
       <section className="devGuide">
         <h2>{tr('Référence rapide')}</h2>
         <div>
+          <h3>{tr('Lire une réponse')}</h3>
+          <p>
+            {tr(
+              'average est la moyenne des plateformes sur 10. ratings détaille chaque source avec sa note d’origine (raw) et son nombre de notes (votes). Une valeur null indique une donnée absente.',
+            )}
+          </p>
+          <p>
+            {tr(
+              'Sans saison, tu obtiens la fiche et les saisons disponibles. Pour la suite des épisodes, passe nextOffset dans offset avec les mêmes filtres.',
+            )}
+          </p>
           <h3>{tr('Authentification')}</h3>
           <p>
             {tr(
-              'La recherche et les notes des membres fonctionnent sans clé. Pour Studio, crée une clé dans ton espace et envoie-la dans cet en-tête.',
+              'La recherche et les notes sont accessibles sans clé. Pour Studio, crée une clé dans ton espace et envoie-la dans cet en-tête.',
             )}
           </p>
           <EndpointCode text="Authorization: Bearer $WATCHPEAK_KEY" />

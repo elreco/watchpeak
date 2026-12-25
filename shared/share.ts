@@ -1,4 +1,4 @@
-import type { Title } from './model.ts'
+import { retiredSource, type Title } from './model.ts'
 
 // Separate live exports from older URLs that browsers may have cached for hours.
 export const cardPath = (id: string) => '/ui/card/live/' + id + '.png'
@@ -16,6 +16,7 @@ export function scope(query: URLSearchParams, title?: Title) {
     season <= 9999 &&
     (!title || title.episodes.some((p) => p.s === season))
   const validSource =
+    !retiredSource(source) &&
     /^[\p{L}0-9 .-]{1,32}$/u.test(source) &&
     (!title ||
       source === 'Watch Peak' ||

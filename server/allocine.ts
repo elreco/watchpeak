@@ -47,23 +47,6 @@ function mainTitle(html: string, url: string, series: boolean) {
   return title
 }
 
-// Keep press scores scoped to the labelled block at the top of the fiche.
-// Individual critic reviews and ratings for related titles are also present.
-function pressScore(html: string, observedAt: string) {
-  const start = html.indexOf('<div class="rating-holder ')
-  if (start < 0) return
-  const blocks = html
-    .slice(start, start + 8192)
-    .split('<div class="rating-item">')
-    .slice(1, 4)
-  const press = blocks.filter((block) => /\brating-title">\s*Presse\s*</.test(block))
-  if (press.length !== 1) return
-  const row = press[0].split('</span></div>', 1)[0]
-  const value = /class="stareval-note">\s*(\d(?:[.,]\d+)?)\s*</.exec(row)
-  const n = /class="stareval-review light">\s*(\d+)\s+critiques?\s*(?:<|$)/.exec(row)
-  if (value && n) return { score: Number(value[1].replace(',', '.')), count: Number(n[1]), observedAt }
-}
-
 export function allocinePage(imdbId: string, series: boolean, allocineId: number) {
   const url = allocineUrl(allocineId, series)
   return cached('allocine-page:' + url, refreshMs, async () => {
@@ -82,7 +65,6 @@ export function allocinePage(imdbId: string, series: boolean, allocineId: number
       type: series ? 'series' : 'movie',
       allocineId,
       audience,
-      press: pressScore(page.html, observedAt),
     }
   })
 }

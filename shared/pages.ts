@@ -43,19 +43,24 @@ export const featuredPicks = [
 export const topics = {
   series:
     'Découvrez les séries saison par saison. Explorez la grille des épisodes et comparez la régularité des notes.',
-  movie:
-    'Comparez les notes du public et les critiques de films, avec le nombre de notes et la source de chaque résultat.',
-  game: 'Retrouvez les notes de la presse et les avis des joueurs sur Steam, avec leurs échelles respectives.',
+  movie: 'Comparez les notes des spectateurs par film et par plateforme.',
+  game: 'Comparez les notes des joueurs et le pourcentage d’avis positifs sur Steam.',
   anime: 'Comparez les animés par saison, de la note globale aux épisodes les mieux notés.',
 }
 export type Editorial = {
   date: string
   items: Record<string, { poster?: string; url: string }>
 }
-export type DailyItem = Card & { votes?: number }
+export type DailyItem = Card & {
+  votes?: number
+  background?: string
+  synopsis?: string
+  englishSynopsis?: string
+}
 export type TrendingItem = DailyItem & { watchers: number }
-export type Trending = { at: number; items: TrendingItem[]; daily?: DailyItem[] }
+export type Trending = { at: number; items: TrendingItem[]; daily?: DailyItem[]; lead?: Title }
 export type PageData = {
+  watchEnabled?: boolean
   trending?: Trending
   locale?: Locale
   path: string

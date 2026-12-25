@@ -1,5 +1,5 @@
 import { isSocialPath } from '../shared/social.ts'
-import { refreshMs } from '../shared/freshness.ts'
+import { spotlightTrends } from '../shared/trends.ts'
 import { comparisonIds, duelPath } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
@@ -7,6 +7,7 @@ import { type PageData, pageKind, otherPaths, titleIdFromPath, frontIDs } from '
 import { mergeCommunity } from '../shared/model.ts'
 import { scope } from '../shared/share.ts'
 import { detail, selection } from './catalog.ts'
+import { watchEnabled } from './whereToWatch.ts'
 import { config, community } from './community.ts'
 import { directory, remember, editorial, standing } from './directory.ts'
 import { cacheTime, optional } from './network.ts'
@@ -62,15 +63,15 @@ async function resolveContent(
     return { ...base, selection: directory(), query: duelPath(...ids).split('?')[1] }
   }
   if (path === '/') {
-    const cached = directory()
-    const lead = cached.find((t) => t.id === frontIDs[0])
-    const [popular] = await Promise.all([
-      within(optional(trending()), 650),
-      lead && (lead.cached || Date.now() - Date.parse(lead.fetchedAt) >= refreshMs)
-        ? within(optional(standing(lead.id)), 650)
-        : undefined,
-    ])
-    return { ...base, editorial, selection: directory(), trending: popular }
+    const deadline = Date.now() + 650
+    const popular = await within(optional(trending()), 650)
+    const first = popular && spotlightTrends(popular)[0]
+    // Keep the entire first paint within one budget, including the first score strip.
+    const lead = await within(
+      optional(standing(first?.id ?? frontIDs[0])),
+      Math.max(0, deadline - Date.now()),
+    )
+    return { ...base, editorial, selection: directory(), trending: popular && { ...popular, lead } }
   }
   const kind = pageKind(path)
   if (kind) {
@@ -100,6 +101,7 @@ async function resolveContent(
     ...base,
     title,
     community: votes,
+    watchEnabled: watchEnabled() && !title.imdbDaily?.personal,
     communityAt: cacheTime(votes),
     query: scope(params, complete).query,
     selection: directory()

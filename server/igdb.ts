@@ -38,8 +38,6 @@ type Game = {
   url: string
   rating?: number
   rating_count?: number
-  aggregated_rating?: number
-  aggregated_rating_count?: number
 }
 
 // One Fly process shares the IGDB application quota. Bound waiters as well as
@@ -73,7 +71,7 @@ async function request(client: string, token: string, steam: string) {
           'Content-Type': 'text/plain',
         },
         body:
-          'fields uid,external_game_source,game.url,game.rating,game.rating_count,game.aggregated_rating,game.aggregated_rating_count; where external_game_source = 1 & uid = "' +
+          'fields uid,external_game_source,game.url,game.rating,game.rating_count; where external_game_source = 1 & uid = "' +
           steam +
           '"; limit 2;',
       },

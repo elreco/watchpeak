@@ -17,13 +17,14 @@ import { Method, Footer, TitleOverview } from './Reference.tsx'
 import { type PageData, titleIdFromPath } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
 import { SiteHeader } from './SiteHeader.tsx'
-import { type Episode, keyOf, mergeCommunity, isPress } from '../shared/model.ts'
+import { type Episode, keyOf, mergeCommunity } from '../shared/model.ts'
 import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
 import { Charts, Comparisons } from './Charts.tsx'
 import { Catalog, Finder, Shelf } from './Catalog.tsx'
 import { Button, Loader, Modal, Segmented } from './ui/components.tsx'
 import { EmptyState, PanelLoading, TitleLoading } from './ui/feedback.tsx'
+import { WhereToWatch } from './WhereToWatch.tsx'
 import { Hero } from './Hero.tsx'
 import { useTitle } from './useResource.ts'
 
@@ -230,6 +231,7 @@ function Page({ page }: { page: PageData }) {
             share={() => setScreen('share')}
           />
           <div className="details">
+            {page.watchEnabled && <WhereToWatch key={id} title={title} />}
             {daily?.personal && (
               <div className="dailyFile">
                 <Source name="IMDb" />
@@ -456,13 +458,6 @@ function Page({ page }: { page: PageData }) {
                   </p>
                 ))}
               </div>
-              {title?.ratings.some(isPress) && (
-                <p>
-                  {tr(
-                    'Les notes de la presse sont affichées séparément et restent hors du score global.',
-                  )}
-                </p>
-              )}
               {daily && (
                 <p>
                   {tr(

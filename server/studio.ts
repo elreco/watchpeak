@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Request, Response } from 'express'
 import { comparisonRow, isList, sequenceStats, monthlyLimit } from '../shared/studio.ts'
 import { validId } from '../shared/model.ts'
+import { audience } from './audience.ts'
 import { community } from './community.ts'
 import { consume, history } from './billing.ts'
 
@@ -16,7 +17,13 @@ export const paidSchemas = {
     })
     .strict(),
   compare_titles: z
-    .object({ ids: z.array(z.string().regex(validId)).min(2).max(5).refine(isList) })
+    .object({
+      ids: z.array(z.string().regex(validId)).min(2).max(5).refine(isList),
+      includeAudience: z
+        .boolean()
+        .optional()
+        .describe('Include separate multi-source public ratings for each title.'),
+    })
     .strict(),
   community_history: z.object({ id: z.string().regex(validId) }).strict(),
 }
@@ -39,8 +46,20 @@ export async function studio(req: Request, name: PaidName, input: unknown) {
     const access = await consume(req)
     if (access.remaining === undefined) return { status: access.status, error: errors[access.status] }
     if ('scores' in args.data) return { ...access, ...sequenceStats(args.data.scores) }
+    const { ids, includeAudience } = args.data
     const titles = await Promise.all(
-      args.data.ids.map(async (id) => comparisonRow(id, await community(id))),
+      ids.map(async (id) => {
+        const [members, external] = await Promise.all([
+          community(id),
+          includeAudience ? audience({ id }) : undefined,
+        ])
+        const row = comparisonRow(id, members)
+        if (!includeAudience) return row
+        return {
+          ...row,
+          audience: external ? { average: external.average, ratings: external.ratings } : null,
+        }
+      }),
     )
     return { ...access, scale: 10, source: 'Watch Peak', titles }
   } catch {

@@ -67,10 +67,12 @@ export function EmptyState({
 
 export function Artwork({
   src,
+  srcSet,
   fallback,
   priority = false,
 }: {
   src?: string
+  srcSet?: string
   fallback?: string
   priority?: boolean
 }) {
@@ -91,6 +93,7 @@ export function Artwork({
         ref={(node) => {
           if (node?.complete && !done) setResult({ src, ok: node.naturalWidth > 0 })
         }}
+        srcSet={srcSet}
         src={src}
         alt=""
         loading={priority ? 'eager' : 'lazy'}
@@ -119,18 +122,17 @@ export function PanelLoading({ label }: { label: string }) {
     </div>
   )
 }
-export function RankingRows({ count, compact = false }: { count: number; compact?: boolean }) {
+export function RankingRows({ count }: { count: number }) {
   const visible = useDelayedFeedback()
-  const Row = compact ? 'li' : 'div'
   return (
     <>
       {Array.from({ length: count }, (_, i) => (
-        <Row key={i} className="rankGhost loadingFrame" aria-hidden="true" data-visible={visible}>
+        <div key={i} className="rankGhost loadingFrame" aria-hidden="true" data-visible={visible}>
           <i className="skeleton" />
           <span className="artwork skeleton" />
           <Bars />
           <i className="skeleton" />
-        </Row>
+        </div>
       ))}
     </>
   )

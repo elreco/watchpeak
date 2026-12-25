@@ -29,7 +29,6 @@ if (titles.some((id) => !validId.test(id)) || base.username || base.password)
 const providers = [
   'IMDb',
   'AlloCiné',
-  'AlloCiné presse',
   'TMDB',
   'Trakt',
   'TVmaze',
@@ -38,7 +37,6 @@ const providers = [
   'Kitsu',
   'MyAnimeList',
   'IGDB',
-  'IGDB presse',
   'RAWG',
 ]
 const observed = new Set<string>()

@@ -180,21 +180,19 @@ export async function allocineFeed(id: string, series: boolean) {
     (known && data.allocineId !== known)
   )
     return []
-  return (['audience', 'press'] as const).flatMap((key) => {
-    const rating = frenchScore.safeParse(data[key])
-    if (!rating.success) return []
-    const time = observation(data, rating.data.observedAt)
-    if (time === undefined) return []
-    return [
-      dated(
-        {
-          source: key === 'audience' ? 'AlloCiné' : 'AlloCiné presse',
-          url: allocineUrl(data.allocineId, series),
-          value: rating.data.score,
-          count: rating.data.count,
-        },
-        time,
-      ),
-    ]
-  })
+  const rating = frenchScore.safeParse(data.audience)
+  if (!rating.success) return []
+  const time = observation(data, rating.data.observedAt)
+  if (time === undefined) return []
+  return [
+    dated(
+      {
+        source: 'AlloCiné',
+        url: allocineUrl(data.allocineId, series),
+        value: rating.data.score,
+        count: rating.data.count,
+      },
+      time,
+    ),
+  ]
 }

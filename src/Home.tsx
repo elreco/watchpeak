@@ -5,7 +5,9 @@ import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
 import { refreshMs } from '../shared/freshness.ts'
 import { useLocale } from './Locale.tsx'
-import { rankedTrends } from '../shared/trends.ts'
+import { useResource } from './useResource.ts'
+import { localTitle } from '../shared/locale.ts'
+import { rankedTrends, spotlightTrends } from '../shared/trends.ts'
 import { allSources } from '../shared/analytics.ts'
 import { Source } from './ui/Source.tsx'
 import { useRail } from './ui/useRail.ts'
@@ -14,14 +16,13 @@ import {
   ArrowRight,
   Bookmark,
   BookmarkCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
   Search,
   Clapperboard,
   Eye,
   TrendingUp,
-  Trophy,
 } from 'lucide-react'
 import {
   aggregate,
@@ -38,16 +39,15 @@ import {
   categoryPath,
   featuredPicks,
   frontIDs,
-  kinds,
-  ordered,
   shortTitle,
   titlePath,
+  type DailyItem,
   type Editorial,
   type Trending,
 } from '../shared/pages.ts'
 import { useLivePicks } from './Catalog.tsx'
-import { Button, IconButton, Choice, Loader } from './ui/components.tsx'
-import { Artwork, EmptyState, RankingRows } from './ui/feedback.tsx'
+import { Button, IconButton, Choice } from './ui/components.tsx'
+import { Artwork } from './ui/feedback.tsx'
 import { scale } from './ui/scale.ts'
 
 type Library = { saved: Card[]; save: (item: Card) => void }
@@ -79,20 +79,48 @@ const intros: Record<string, string> = {
   'series-tt0903747':
     'De professeur de chimie à baron de la drogue, suivez la transformation de Walter White en cinq saisons.',
 }
+type Slide = DailyItem & Partial<Pick<Title, 'ratings' | 'runtime' | 'genres'>> & { rank?: number }
+function previewImage(item: Slide) {
+  return (
+    item.background?.replace('https://image.tmdb.org/t/p/w1280/', 'https://image.tmdb.org/t/p/w300/') ??
+    item.poster
+  )
+}
+
+// Only the active slide can request original artwork for large displays.
+function backdropSet(src?: string) {
+  const base = 'https://image.tmdb.org/t/p/w1280/'
+  if (!src?.startsWith(base)) return
+  return `${src} 1280w, https://image.tmdb.org/t/p/original/${src.slice(base.length)} 1920w`
+}
+
 function Spotlight({
   items,
+  initial,
   index,
   show,
   ...library
-}: Library & { items: Title[]; index: number; show: (v: number) => void }) {
-  const { tr, local } = useLocale()
+}: Library & { items: Slide[]; initial?: Title; index: number; show: (v: number) => void }) {
+  const { tr, local, locale } = useLocale()
 
   const touch = useRef<{ x: number; y: number } | null>(null)
   const item = items[index] ?? items[0]
+  const seeded = item?.rank && initial?.id === item.id ? initial : undefined
+  const { data, loading } = useResource<Title>(item?.rank ? '/ui/standing/' + item.id : '', {
+    interval: refreshMs,
+    delay: 120,
+    initial: seeded,
+    revalidate: seeded?.cached,
+  })
   if (!item) return null
-  const score = aggregate(item.ratings)
-  const ratings = item.ratings.filter((r) => r.source !== communityName && !isPress(r)).slice(0, 4)
-  const community = item.ratings.find((r) => r.source === communityName)
+  const details = data ?? seeded ?? item
+  const synopsis =
+    (locale === 'fr' ? item.synopsis : locale === 'en' ? item.englishSynopsis : undefined) ||
+    tr(intros[item.id] ?? '')
+  const scores = details.ratings ?? []
+  const score = aggregate(scores)
+  const ratings = scores.filter((r) => r.source !== communityName && !isPress(r)).slice(0, 4)
+  const community = scores.find((r) => r.source === communityName)
   const move = (step: number) => show((index + items.length + step) % items.length)
   const saved = library.saved.some((t) => t.id === item.id)
   return (
@@ -119,34 +147,50 @@ function Spotlight({
       <div className="spotArt" aria-hidden="true">
         {items.map((t) => (
           <div key={t.id} data-id={t.id} data-active={t.id === item.id}>
-            <Artwork src={t.background ?? t.poster} fallback={t.poster} priority={t.id === item.id} />
+            <Artwork
+              src={t.id === item.id ? (t.background ?? details.background ?? t.poster) : previewImage(t)}
+              srcSet={t.id === item.id ? backdropSet(t.background ?? details.background) : undefined}
+              fallback={t.poster}
+              priority={t.id === item.id}
+            />
           </div>
         ))}
       </div>
       <div className="wrap spotInner">
         <div className="spotStory">
           <div className="spotKicker">
-            <Clapperboard aria-hidden="true" /> {tr('À la une')}
+            {item.rank ? (
+              <>
+                <TrendingUp aria-hidden="true" />
+                {tr('Tendances du moment')} · #{item.rank}
+              </>
+            ) : (
+              <>
+                <Clapperboard aria-hidden="true" /> {tr('À la une')}
+              </>
+            )}
           </div>
           <div aria-live="polite" aria-atomic="true">
             <div className="spotCopy" key={item.id}>
-              <h2>{shortTitle(item)}</h2>
+              <h2 data-long={shortTitle(item).length > 22} title={shortTitle(item)}>
+                {shortTitle(item)}
+              </h2>
               <div className="spotMeta">
                 {[
                   tr(singular[item.kind]),
                   item.year.replace(/–$/, ''),
-                  tr(item.genres[0] ?? ''),
-                  item.runtime,
+                  tr(details.genres?.[0] ?? ''),
+                  details.runtime,
                 ]
                   .filter(Boolean)
                   .map((text, i) => (
                     <span key={i}>{text}</span>
                   ))}
               </div>
-              <p>{tr(intros[item.id])}</p>
+              {synopsis && <p>{synopsis}</p>}
             </div>
           </div>
-          <div className="spotScores">
+          <div className="spotScores" aria-busy={loading && !seeded}>
             <span className="spotTotal" title={tr('Score global sur 10')}>
               <span className="sr-only">{tr('Score global')}</span>
               <Score value={score} />
@@ -181,6 +225,12 @@ function Spotlight({
             </Button>
           </div>
         </div>
+        {item.rank && (
+          <a className="spotMore" href="#trending">
+            <ChevronDown aria-hidden="true" />
+            {tr('Toutes les tendances')}
+          </a>
+        )}
         {items.length > 1 && (
           <div
             className="spotControls"
@@ -209,7 +259,7 @@ function Spotlight({
                 aria-pressed={item.id === t.id}
                 onClick={() => show(i)}
               >
-                <Artwork src={t.background ?? t.poster} fallback={t.poster} />
+                <Artwork src={previewImage(t)} fallback={t.poster} />
               </button>
             ))}
             <IconButton label={tr('Titre suivant')} onClick={() => move(1)}>
@@ -218,82 +268,6 @@ function Spotlight({
           </div>
         )}
       </div>
-    </section>
-  )
-}
-
-function Leaders({
-  kind,
-  pick,
-  live,
-}: {
-  kind: Kind
-  pick: (k: Kind) => void
-  live: ReturnType<typeof useLivePicks>
-}) {
-  const { tr, local } = useLocale()
-
-  const five = ordered(live.rankItems, kind).slice(0, 5)
-  return (
-    <section className="homeLeaders">
-      <div className="blockTitle">
-        <h2>
-          <Trophy /> Top 5
-        </h2>
-        {!live.complete && five.length < 5 ? (
-          <Loader compact label={tr('Actualisation des scores')} />
-        ) : null}
-        <Choice
-          label={tr('Classement par catégorie')}
-          options={Object.values(labels)}
-          value={labels[kind]}
-          onChange={(label) => pick(kinds.find((k) => labels[k] === label)!)}
-        />
-        <a className="textLink" href={local(categoryPath(kind, true))}>
-          {tr('Tout le classement')} <ArrowRight />
-        </a>
-      </div>
-      {five.length || !live.complete ? (
-        <ol aria-busy={!live.complete}>
-          {five.map((t, i) => {
-            const steam = kind === 'game' ? t.ratings.find((r) => r.source === 'Steam') : undefined
-            const score = steam?.value ?? aggregate(t.ratings)
-            return (
-              <li key={t.id}>
-                <a href={local(titlePath(t))}>
-                  <span className="position">{i + 1}</span>
-                  <Artwork src={t.poster} />
-                  <span>
-                    <b>{shortTitle(t)}</b>
-                    <small>
-                      {steam ? (
-                        <Source name="Steam" />
-                      ) : (
-                        [t.year.slice(0, 4), tr(t.genres[0] ?? '')].filter(Boolean).join(' · ')
-                      )}
-                    </small>
-                  </span>
-                  <strong style={{ color: scale(score).label }}>{steam?.raw ?? scoreText(score)}</strong>
-                </a>
-              </li>
-            )
-          })}
-          {!live.complete && <RankingRows compact count={5 - five.length} />}
-        </ol>
-      ) : (
-        <EmptyState
-          kind="rank"
-          compact
-          title={tr('Classement indisponible')}
-          actions={
-            <Button size="sm" onClick={live.retry}>
-              <RefreshCw /> Réessayer
-            </Button>
-          }
-        >
-          {tr('Les sources n’ont renvoyé aucune note.')}
-        </EmptyState>
-      )}
     </section>
   )
 }
@@ -369,11 +343,8 @@ function Rail({
     </section>
   )
 }
-function Trends({ initial, ...library }: Library & { initial?: Trending }) {
-  const { tr, local, tag, locale } = useLocale()
-  const [provider, setProvider] = useState(allSources)
+function useTrendFeed(initial?: Trending) {
   const [feed, setFeed] = useState(initial)
-  const [filter, choose] = useState('Tout')
   useEffect(() => {
     const controller = new AbortController()
     async function update() {
@@ -398,6 +369,13 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       document.removeEventListener('visibilitychange', update)
     }
   }, [initial])
+  return feed
+}
+
+function Trends({ feed, ...library }: Library & { feed?: Trending }) {
+  const { tr, local, tag, locale } = useLocale()
+  const [provider, setProvider] = useState(allSources)
+  const [filter, choose] = useState('Tout')
   const hasTrends = !!(feed?.items.length || feed?.daily?.length)
   useEffect(() => {
     // The rankings can arrive after the initial HTML on a cold start.
@@ -635,28 +613,46 @@ export function Home({
   search: () => void
   saveFailed: boolean
 }) {
-  const { tr } = useLocale()
-
-  const [kind, pick] = useState<Kind>('series')
-  const [index, show] = useState(0)
+  const { tr, locale } = useLocale()
+  const feed = useTrendFeed(trending)
+  const trendingSlides = feed ? spotlightTrends(feed) : []
+  const [selectedId, select] = useState('')
   const [left, setLeft] = useState('movie-tt0816692')
   const [right, setRight] = useState('movie-tt15239678')
   const series = Object.keys(editorial.items).filter((k) => k.startsWith('series-'))
-  const live = useLivePicks(kind, true, seed, [...frontIDs, left, right, ...series, ...featuredPicks])
+  const live = useLivePicks('home', true, seed, [
+    ...(trendingSlides.length ? [] : frontIDs),
+    left,
+    right,
+    ...series,
+    ...featuredPicks,
+  ])
   const items = live.allItems
   // Publish the ranked row together so that cards don't move under a tap as responses arrive.
   const pendingPeaks = series.some(live.waitingFor)
   const find = (ids: string[]) => ids.map((id) => items.find((t) => t.id === id)!).filter(Boolean)
+  const slides = trendingSlides.length
+    ? trendingSlides.map((card, i) => ({ ...localTitle(card, locale), rank: i + 1 }))
+    : find(frontIDs)
+  const index = Math.max(
+    0,
+    slides.findIndex((t) => t.id === selectedId),
+  )
   const tiles = (list: Title[]) => list.map((t) => <Tile key={t.id} item={t} {...library} />)
   return (
     <main className="home">
       <h1 className="sr-only">
         {tr('Watch Peak — Notes et classements de séries, films, jeux vidéo et animés')}
       </h1>
-      <Spotlight index={index} show={show} items={find(frontIDs)} {...library} />
+      <Spotlight
+        index={index}
+        show={(i) => select(slides[i].id)}
+        items={slides}
+        initial={trending?.lead}
+        {...library}
+      />
       <div className="wrap homeContent">
-        <Trends initial={trending} {...library} />
-        <Leaders kind={kind} pick={pick} live={live} />
+        <Trends feed={feed} {...library} />
         <Rail title={tr('La sélection Watch Peak')}>{tiles(find(featuredPicks))}</Rail>
         <Peaks
           pending={pendingPeaks}
@@ -681,7 +677,9 @@ export function Home({
           <div>
             <h2>{tr('Compare les notes de tes titres préférés')}</h2>
             <p>
-              {tr('Explore les notes par épisode, les avis de la presse et les notes de la communauté.')}
+              {tr(
+                'Compare les notes du public par plateforme et découvre les épisodes préférés de la communauté.',
+              )}
             </p>
           </div>
           <Button onClick={search} variant="primary">

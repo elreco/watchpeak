@@ -35,7 +35,7 @@ export const serialized = (data: unknown) =>
 const copy: Record<string, [string, string]> = {
   '/': [
     'Watch Peak — Notes de séries, films, jeux vidéo et animés',
-    'Comparez les notes du public et de la presse. Visualisez les épisodes par saison, trouvez les meilleurs titres et partagez vos graphiques avec Watch Peak.',
+    'Comparez les notes du public. Visualisez les épisodes par saison, trouvez les meilleurs titres et partagez vos graphiques avec Watch Peak.',
   ],
   '/compare': [
     'Comparer deux titres | Watch Peak',
@@ -46,7 +46,7 @@ const copy: Record<string, [string, string]> = {
     'Sources, moyenne sur 10, pourcentages, notes de la communauté et lecture des heatmaps. Comprenez les calculs de Watch Peak avec des exemples.',
   ],
   '/api': [
-    'API et MCP des notes de la communauté | Watch Peak',
+    'API et MCP des notes du public | Watch Peak',
     'Utilisez les notes agrégées de Watch Peak depuis votre application ou votre assistant IA. Découvrez les outils MCP et les routes de l’API REST.',
   ],
   '/pricing': [
@@ -88,8 +88,8 @@ function metadata(page: PageData) {
         t.episodes.length
           ? 'notes par épisode et par saison'
           : t.kind === 'game'
-            ? 'notes de la presse et avis des joueurs'
-            : 'notes du public et de la presse',
+            ? 'notes des joueurs'
+            : 'notes du public',
       )
       return [
         branded(headline + ' — ' + label),
@@ -140,8 +140,8 @@ function metadata(page: PageData) {
     const label = t.episodes.length
       ? 'notes par épisode et par saison'
       : t.kind === 'game'
-        ? 'notes de la presse et avis des joueurs'
-        : 'notes du public et de la presse'
+        ? 'notes des joueurs'
+        : 'notes du public'
     return [
       t.name + (t.year ? ' (' + t.year.slice(0, 4) + ')' : '') + ' — ' + label + ' | Watch Peak',
       snippet(t),
@@ -408,7 +408,8 @@ export function guide(origin: string) {
     '## Méthode et attribution',
     '',
     link('Sources, calcul des scores et limites', '/methodology'),
-    link('API et MCP des notes communautaires', '/api'),
+    link('API REST et MCP des notes du public', '/api'),
+    link('Exemple de notes IMDb par épisode', '/v1/audience/series-tt0903747?source=IMDb&season=1'),
     link('Schéma OpenAPI', '/openapi.json'),
     link('Offres et tarifs', '/pricing'),
     link('Comparer deux titres', '/compare'),

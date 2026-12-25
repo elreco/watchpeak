@@ -12,7 +12,7 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | --- | --- | --- |
 | Configurées | TMDB, Trakt, TVmaze, Steam, IGDB, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
 | Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/title/series-tt0903747?source=IMDb). Le flux GraphQL reste facultatif. |
-| Fiches directes | [AlloCiné](#allociné) | Notes des spectateurs et de la presse pour les films et séries identifiés. Chaque installation doit disposer de sa propre autorisation. |
+| Fiches directes | [AlloCiné](#allociné) | Notes des spectateurs pour les films et séries identifiés. Chaque installation doit disposer de sa propre autorisation. |
 | En attente d’identifiants | MyAnimeList | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
 
@@ -26,7 +26,7 @@ flowchart TD
     cache --> jeux["Steam · RAWG"]
     cache -->|Identifiant Steam| igdb["IGDB · édition unique"]
     twitch["Twitch · jeton applicatif"] --> igdb
-    igdb -->|joueurs et presse| valid
+    igdb -->|joueurs| valid
     imdb["IMDb · fichiers quotidiens"] -->|contrôle toutes les 5 min puis chaque minute après 22 h| idx[("SQLite privé sur Fly")]
     idx --> valid["Titre, édition, saison, épisode et provenance"]
     media --> valid
@@ -35,19 +35,21 @@ flowchart TD
     partners["Optionnels · MyAnimeList, AlloCiné et IMDb GraphQL"] -.-> valid
     valid --> keep[("Dernières notes externes validées sur Fly")]
     keep --> score["Moyenne des notes du public sur 10"]
-    keep --> sep["Presse et recommandations Steam à part"]
+    keep --> sep["Recommandations Steam à part"]
     votes["Votes des membres"] --> db[("Supabase · agrégats par titre et épisode")]
     db -->|lecture mutualisée 2 min| score
-    db --> rest["API et MCP · notes Watch Peak uniquement"]
+    db --> rest["API et MCP · communauté"]
+    score --> publicApi["API et MCP · notes du public par plateforme"]
+    sep --> publicApi
     score --> site["Fiches · heatmaps · comparaisons · partages"]
     sep --> site
 ```
 
 Le serveur interroge les plateformes **à la demande**. Seul l’import IMDb surveille une publication en arrière-plan pendant que la machine tourne. Il n’y a pas de balayage permanent du catalogue. Les fichiers IMDb, le compteur RAWG et les caches externes n’occupent aucune table Supabase.
 
-**Comment lire une note.** Une plateforme compte une fois, quel que soit le nombre de votes. Les notes sur 5 sont multipliées par deux, celles sur 100 divisées par dix. Une note RAWG de 4,25/5 et une moyenne Watch Peak de 8/10 donnent 8,25/10, affiché 8,3. Les avis positifs Steam et les notes presse ne changent pas cette moyenne. Un titre sans note comparable reste sans score. Chaque case de la grille utilise les notes disponibles pour cet épisode uniquement. Les cases absentes ne comptent jamais comme des zéros.
+**Comment lire une note.** Une plateforme compte une fois, quel que soit le nombre de votes. Les notes sur 5 sont multipliées par deux, celles sur 100 divisées par dix. Une note RAWG de 4,25/5 et une moyenne Watch Peak de 8/10 donnent 8,25/10, affiché 8,3. Le pourcentage d’avis positifs sur Steam est présenté à part. Un titre sans note comparable reste sans score. Chaque case de la grille utilise les notes disponibles pour cet épisode uniquement. Les cases absentes ne comptent jamais comme des zéros.
 
-**Votes et tendances.** Les totaux additionnent les votes publiés par les sources incluses. Ils ne mesurent pas une audience unique. Les avis Steam et les critiques de presse sont comptés séparément. La répartition des votes affiche uniquement les sources qui fournissent les dix classes de notes. Watch Peak la calcule dès cinq votes publics sur le titre, en excluant les épisodes. Les demi-points sont regroupés avec la note entière inférieure.
+**Votes et tendances.** Les totaux additionnent les votes publiés par les sources incluses. Ils ne mesurent pas une audience unique. Les avis Steam sont comptés séparément. La répartition des votes affiche uniquement les sources qui fournissent les dix classes de notes. Watch Peak la calcule dès cinq votes publics sur le titre, en excluant les épisodes. Les demi-points sont regroupés avec la note entière inférieure.
 
 Les [tendances quotidiennes TMDB](https://developer.themoviedb.org/reference/trending-all) sont relues à la demande toutes les dix minutes et les spectateurs en cours de visionnage sur [Trakt](https://developer.trakt.tv/docs/extended-info) toutes les deux minutes. Le classement commun rapproche les identifiants IMDb pour un même type de média. Il privilégie les titres présents dans les deux listes, puis la somme des rangs la plus basse. Chaque plateforme conserve son propre classement. Le serveur mémorise les identifiants en mémoire vive. Aucune écriture dans Supabase.
 
@@ -105,7 +107,7 @@ Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 Sur Watch Peak, les notes [des épisodes de Breaking Bad](https://www.watchpeak.app/title/series-tt0903747?source=IMDb) et [du film Interstellar](https://www.watchpeak.app/title/movie-tt0816692) proviennent de la dernière livraison quotidienne valide. La fréquence de publication est celle [annoncée par IMDb](https://data.imdb.com/non-commercial-datasets/). Une nouvelle note peut donc apparaître sur IMDb avant d’apparaître ici.
 
-Pour une autre instance, les droits sur les données sont distincts de la licence du code. L’affichage hébergé est désactivé par défaut. Avec les droits couvrant la diffusion, les moyennes et les cartes de partage, régler `IMDB_DAILY_DISPLAY=licensed` côté serveur et lancer la version de production. Les routes de consultation brute restent locales. Les produits REST et MCP ne distribuent que les notes de la communauté.
+Pour une autre instance, les droits sur les données sont distincts de la licence du code. L’affichage hébergé est désactivé par défaut. Avec les droits couvrant la diffusion, les moyennes et les cartes de partage, régler `IMDB_DAILY_DISPLAY=licensed` côté serveur et lancer la version de production. Les routes de consultation brute restent locales. Configurer `AUDIENCE_SOURCES` pour sélectionner les plateformes diffusées en REST et MCP.
 
 Le serveur ouvre un index SQLite en lecture seule. Au premier démarrage, il commence à servir les autres sources pendant la construction de l’index. Un processus séparé lit directement les deux fichiers IMDb et remplace l’index après validation. Si une réponse GraphQL validée est disponible pour le titre ou ses épisodes, elle a priorité sur le fichier pour toute la fiche. IMDb ne compte jamais deux fois.
 
@@ -140,11 +142,17 @@ Les [conditions d’AlloCiné](https://www.allocine.fr/service/conditions.html) 
 
 - **Fichiers locaux**. Définir `ALLOCINE_RATINGS_DIR` sur un dossier privé hors de la racine publique, monté en lecture seule. Déposer les relevés autorisés dans des fichiers `movie-tt0816692.json` ou `series-tt0903747.json` au [format du flux](#format-des-flux-partenaires), par remplacement atomique. Le connecteur lit le seul fichier demandé, au maximum 16 Kio. Le relevé doit indiquer sa provenance et son horodatage. Watch Peak ne génère pas ces relevés.
 - **Flux direct**. Définir `ALLOCINE_FEED_URL` et, si nécessaire, `ALLOCINE_FEED_TOKEN` selon le [format documenté](#format-des-flux-partenaires). Si le dossier local est configuré, le serveur n’appelle jamais le flux, même quand un fichier manque.
-- **Fiches du site**. Activer `ALLOCINE_DIRECT=1` pour lire les fiches publiques autorisées. Seuls les identifiants connus sont interrogés, sans recherche par nom. Le serveur vérifie l’URL canonique et le type de titre. Il lit la note et le nombre de votes des spectateurs dans les données structurées du titre, et la note et le nombre de critiques dans le bloc Presse. Une seule requête est partagée par fiche pendant deux minutes. Le cache d’AlloCiné peut ajouter un délai. Les pages HTML ne sont pas stockées. Une erreur de lecture laisse les autres sources disponibles.
+- **Fiches du site**. Activer `ALLOCINE_DIRECT=1` pour lire les fiches publiques autorisées. Seuls les identifiants connus sont interrogés, sans recherche par nom. Le serveur vérifie l’URL canonique et le type de titre. Il lit la note et le nombre de votes des spectateurs dans les données structurées du titre. Une seule requête est partagée par fiche pendant deux minutes. Le cache d’AlloCiné peut ajouter un délai. Les pages HTML ne sont pas stockées. Une erreur de lecture laisse les autres sources disponibles.
 
-Les identifiants connus sont vérifiés avant affichage. Seule la moyenne des spectateurs ramenée sur 10 entre dans le score global. La presse reste séparée. Les notes ne sont pas recopiées sur les épisodes. L’ancienne variable `MAVI_API_KEY` est ignorée et peut être retirée des installations existantes.
+Les identifiants connus sont vérifiés avant affichage. Seule la moyenne des spectateurs ramenée sur 10 entre dans le score global. Les notes ne sont pas recopiées sur les épisodes. L’ancienne variable `MAVI_API_KEY` est ignorée et peut être retirée des installations existantes.
 
 Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le logo PNG est facultatif dans `public/sources/allocine.png`. Par défaut le nom est accompagné d’un pictogramme de billet.
+
+## Où regarder
+
+Le [connecteur JustWatch](../server/whereToWatch.ts) fournit les offres disponibles en France. Définir côté serveur `JUSTWATCH_WIDGET_KEY`, `JUSTWATCH_IFRAME_KEY` et `JUSTWATCH_WEBPAGE` avec les paramètres de l’intégration partenaire et l’adresse HTTPS du site. La rubrique reste masquée sans configuration.
+
+La recherche utilise l’identifiant IMDb du film ou de la série. Les offres des animés reliés à une série concernent la série entière. Watch Peak conserve les liens de suivi JustWatch, regroupe les plateformes par type d’offre et indique les prix de location et d’achat des films quand ils sont connus. Les réponses sont partagées en mémoire pendant quinze minutes. L’API publique renvoie un lien vers la rubrique de la fiche.
 
 ## Accès à configurer
 
@@ -160,7 +168,7 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 | [Trakt](https://developer.trakt.tv/docs/create-an-app) | `TRAKT_CLIENT_ID`. Films, séries et épisodes. L’histogramme nécessite dix effectifs. Les [conditions d’utilisation](https://developer.trakt.tv/docs/api-use-policy) encadrent la redistribution. |
 | [TVmaze](https://www.tvmaze.com/api#licensing) | L’API fournit les moyennes et les images. Pour les votes, Watch Peak consulte la [fiche](https://www.tvmaze.com/shows/169/breaking-bad) et une [liste groupée des épisodes](https://www.tvmaze.com/shows/169/breaking-bad/episodes) par série. Le compteur est retenu uniquement si l’identifiant TVmaze et la moyenne concordent. Les échecs laissent la note intacte. Cache en mémoire de deux minutes. Accès public avec attribution CC BY-SA. |
 | [Steam](https://partner.steamgames.com/doc/webapi/IUserReviewsService) | Pourcentage de recommandations positives sur les avis renvoyés, toutes langues. Affiché séparément des moyennes sur 10. |
-| [IGDB](https://api-docs.igdb.com/) | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` sur le serveur. [Configurer Twitch](#igdb-et-twitch) et vérifier les notes des joueurs et de la presse sur [Elden Ring](https://www.watchpeak.app/title/game-1245620). |
+| [IGDB](https://api-docs.igdb.com/) | `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET` sur le serveur. [Configurer Twitch](#igdb-et-twitch) et vérifier les notes des joueurs sur [Elden Ring](https://www.watchpeak.app/title/game-1245620). |
 | [RAWG](https://rawg.io/apidocs) | `RAWG_KEY`. Pour huit jeux, l’identifiant Steam sélectionne une fiche précise. Le serveur vérifie son identifiant textuel et l’effectif avant de convertir la note sur 5. Lien actif vers RAWG. Aucun score d’un autre éditeur n’est importé depuis RAWG. |
 | [AniList](https://anilist.gitbook.io/anilist-apiv2-docs/docs/guide/terms-of-use) | GraphQL public, `idMal` puis `averageScore` sur 100. Vérifier les conditions applicables aux services de suivi et le seuil de revenus de 150 USD par mois. |
 | [Kitsu](https://hummingbird-me.github.io/api-docs/) | API publique, édition vérifiée par correspondance MyAnimeList puis `averageRating` sur 100. Les métadonnées des épisodes peuvent être disponibles sans leurs notes. |
@@ -170,10 +178,10 @@ Relancer le serveur et [contrôler les réponses](#contrôler-les-réponses). Le
 
 1. Activer la double authentification sur un compte Twitch avec une adresse vérifiée. Enregistrer une [application confidentielle](https://dev.twitch.tv/console/apps) et conserver son secret côté serveur. Les visiteurs n’ont pas besoin de compte Twitch.
 2. Configurer les deux variables ci-dessus. Le [connecteur](../server/igdb.ts) utilise le flux [client credentials](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#client-credentials-grant-flow) et partage le jeton en mémoire. Si IGDB refuse un jeton avec le statut 401, il en demande un nouveau et réessaie une fois. Avec `IGDB_TOKEN` à la place du secret, le renouvellement est manuel.
-3. Vérifier la correspondance par identifiant Steam dans `external_games`. Le serveur exige une seule fiche IGDB pour cet identifiant et une note avec au moins un vote. Il divise les valeurs sur 100 par dix. Seule la moyenne des joueurs (`rating`) compte dans le score global. La presse (`aggregated_rating`) est affichée séparément.
+3. Vérifier la correspondance par identifiant Steam dans `external_games`. Le serveur exige une seule fiche IGDB pour cet identifiant et une note avec au moins un vote. Il divise les valeurs sur 100 par dix. Les champs `rating` et `rating_count` correspondent aux joueurs.
 4. Le serveur partage la collecte du jeu pendant 45 secondes. Il applique les [limites IGDB](https://api-docs.igdb.com/#rate-limits) par processus, quatre départs par seconde et huit requêtes simultanées au maximum. Mutualiser ce quota avant de multiplier les machines utilisant les mêmes identifiants. Le connecteur ne crée aucune table Supabase.
 
-Les crédits apparaissent dans le pied de page, sur les fiches et dans la méthode. Pour un produit monétisé, vérifier le [partenariat IGDB](https://api-docs.igdb.com/#partnership) auprès de partner@igdb.com. Les endpoints REST et MCP de Watch Peak ne redistribuent pas les notes IGDB.
+Les crédits apparaissent dans le pied de page, sur les fiches et dans la méthode. Pour un produit monétisé, vérifier le [partenariat IGDB](https://api-docs.igdb.com/#partnership) auprès de partner@igdb.com.
 
 ### RAWG
 
@@ -197,7 +205,7 @@ Quand le cache d’un lot d’épisodes indique au moins une heure, Watch Peak e
 Ces formats sont **ceux attendus par Watch Peak**. Ils ne constituent pas une documentation officielle des fournisseurs. Si le schéma livré diffère, adapter [server/partners.ts](../server/partners.ts) avant activation. Utiliser une URL HTTPS sans identifiants, paramètres ni fragment. Les redirections sont refusées.
 
 - **IMDb** — POST GraphQL, variables `id` et `after` pour une série, `id` seul pour un film. La réponse doit contenir `data.title.id`, `ratingsSummary.aggregateRating`, `ratingsSummary.voteCount` et une extension `extensions.observedAt` au format ISO 8601 avec fuseau. Elle date la plus ancienne vérification du lot auprès de la source. Pour les épisodes, suivre la sélection exacte de la requête dans le code. Jusqu’à 12 pages de 100, les plus récentes d’abord, avec un budget total de 5,5 secondes. Un épisode manquant ou ambigu reste vide.
-- **AlloCiné** — GET avec `imdbId` et `type` (`movie` ou `series`). La réponse JSON reprend les deux champs, un entier positif `allocineId`, puis des blocs indépendants `audience` et `press`. Chaque bloc comporte `score` sur 5, `count` entier positif et `observedAt` ISO 8601 avec fuseau. Omettre le bloc absent.
+- **AlloCiné** — GET avec `imdbId` et `type` (`movie` ou `series`). La réponse JSON reprend les deux champs, un entier positif `allocineId`, puis un bloc `audience` qui comporte `score` sur 5, `count` entier positif et `observedAt` ISO 8601 avec fuseau.
 - Pour les deux sources, utiliser une observation vérifiée chez l’éditeur. Ne jamais fabriquer une date à partir de l’heure de réception. Les [tests avec données fictives](../tests/partners.test.ts) donnent des exemples de réponses acceptées et refusées.
 
 ## Contrôler les réponses
@@ -206,7 +214,7 @@ Pour comparer les connecteurs d’une installation, lancer le bilan depuis le d�
 
 ```sh
 npm run connectors -- https://www.watchpeak.app --bilan
-npm run connectors -- https://www.watchpeak.app game-1245620 '--require=IGDB,IGDB presse,Steam'
+npm run connectors -- https://www.watchpeak.app game-1245620 '--require=IGDB,Steam'
 npm run connectors -- https://www.watchpeak.app game-1245620 --require=RAWG,Steam
 ```
 
@@ -219,7 +227,7 @@ Sur une instance de test, configurer uniquement les variables nécessaires dans 
 ```sh
 npm run connectors -- https://www.watchpeak.app
 npm run connectors -- https://www.watchpeak.app series-tt0903747 --require=IMDb,IMDb:episodes
-npm run connectors -- http://127.0.0.1:8080 movie-tt0816692 '--require=AlloCiné,AlloCiné presse'
+npm run connectors -- http://127.0.0.1:8080 movie-tt0816692 '--require=AlloCiné'
 npm test
 npm run build
 ```
@@ -236,4 +244,4 @@ npm run connectors -- https://www.watchpeak.app
 npm run smoke -- https://www.watchpeak.app
 ```
 
-Les interfaces publiques **REST et MCP** distribuent uniquement les notes de la communauté Watch Peak. Un droit d’affichage ne suffit pas pour autoriser une redistribution par API.
+Les interfaces publiques [REST et MCP](api.md) proposent les agrégats Watch Peak et le détail des notes du public par plateforme. Les droits de diffusion par API sont à vérifier pour chaque source. Par défaut, `audience_ratings` et les comparaisons enrichies incluent les sources actives. Pour les limiter, définir `AUDIENCE_SOURCES` avec leurs noms séparés par des virgules. La valeur `Watch Peak` limite ces réponses à la communauté. Le mode personnel exclut IMDb de ces réponses.

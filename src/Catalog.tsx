@@ -218,7 +218,7 @@ export function Finder({
 }
 
 export function useLivePicks(
-  kind: Kind,
+  kind: Kind | 'home',
   enabled: boolean,
   initial: Title[] = [],
   priorityIds: string[] = [],
@@ -291,7 +291,7 @@ export function useLivePicks(
       }),
     ).then(() => {
       if (cancel.signal.aborted) return
-      publishRanking(new Map(cache.current))
+      if (kind !== 'home') publishRanking(new Map(cache.current))
       setSettled((previous) => new Set([...previous, ...pinned]))
       finish(kind)
     })

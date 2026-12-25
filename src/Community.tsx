@@ -455,7 +455,9 @@ function Directory({ account }: SocialProps) {
         </h2>
         {state.data?.items.length === 0 && (
           <EmptyState compact kind="votes" title={tr('Aucun commentaire pour le moment.')}>
-            {tr('Explore les notes par épisode, les avis de la presse et les notes de la communauté.')}
+            {tr(
+              'Compare les notes du public par plateforme et découvre les épisodes préférés de la communauté.',
+            )}
           </EmptyState>
         )}
         <div className="feedGrid" aria-busy={state.pending}>

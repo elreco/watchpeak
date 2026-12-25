@@ -56,12 +56,19 @@ export function comparisonRow(id: string, rows: Community[]) {
   }
 }
 export const tools = {
+  audience_ratings: {
+    title: 'Notes du public',
+    path: '/v1/audience/',
+    paid: false,
+    method: 'GET',
+    hint: 'Compare les plateformes sur 10. Choisis une saison pour obtenir les notes par épisode.',
+  },
   find_titles: {
     title: 'Rechercher un titre',
     path: '/v1/titles',
     paid: false,
     method: 'GET',
-    hint: 'Trouve un identifiant dans la sélection Watch Peak.',
+    hint: 'Cherche un film, une série, un jeu ou un animé. Clique sur un résultat pour consulter ses notes.',
   },
   community_ratings: {
     title: 'Notes des membres',
@@ -82,7 +89,7 @@ export const tools = {
     path: '/v1/compare',
     paid: true,
     method: 'POST',
-    hint: 'Compare de deux à cinq titres en une requête.',
+    hint: 'Compare de deux à cinq titres. Ajoute includeAudience pour obtenir le détail par plateforme.',
   },
   community_history: {
     title: 'Historique des notes',

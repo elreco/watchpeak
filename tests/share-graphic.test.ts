@@ -185,7 +185,7 @@ test('La source du partage reste locale, respecte la saison et accompagne le lie
   }
 })
 
-test('Le partage d’un titre sans grille respecte la source, les pourcentages et la presse', () => {
+test('Le partage d’un titre sans grille respecte la source, les pourcentages et retire les anciens avis de presse', () => {
   const film: Title = {
     ...title,
     kind: 'movie',
@@ -205,8 +205,9 @@ test('Le partage d’un titre sans grille respecte la source, les pourcentages e
     ],
   }
   const press = shareSelection(film, '?axes=seasons&season=3', 'AlloCiné presse')
-  assert.equal(press.query, '?source=AlloCin%C3%A9+presse')
-  assert.equal(shareModel(film, press.query, 'fr').score, 8.6)
+  assert.equal(press.query, '')
+  assert.equal(press.hints.has('AlloCiné presse'), false)
+  assert.equal(shareModel(film, press.query, 'fr').score, 9.1)
   assert.equal(shareModel(film, '', 'fr').score, 9.1)
   const rt = shareSelection(film, press.query, 'Rotten Tomatoes')
   assert.equal(rt.hints.get(rt.selected), '93 %')

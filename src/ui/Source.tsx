@@ -11,9 +11,9 @@ const ink: Record<string, string> = {
 }
 export function Source({ name, compact = false }: { name: string; compact?: boolean }) {
   const { tr } = useLocale()
-  const key = name.split(' ')[0] === 'IGDB' ? 'IGDB' : name
+  const key = name
   const icon = marks[key]
-  if (name === 'AlloCiné' || name === 'AlloCiné presse')
+  if (name === 'AlloCiné')
     return (
       <span className="source" data-source="AlloCiné">
         {import.meta.env.HAS_ALLOCINE_LOGO ? (

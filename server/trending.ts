@@ -4,6 +4,12 @@ import type { Trending, TrendingItem, DailyItem } from '../shared/pages.ts'
 import { cacheTime, cached, liveJson, optional } from './network.ts'
 import { traktHeaders, hasTmdb, tmdb, tmdbImage } from './screen.ts'
 
+function excerpt(value: unknown) {
+  if (typeof value !== 'string') return
+  const text = value.trim()
+  return text.length > 420 ? text.slice(0, 420).replace(/\s+\S*$/, '') + '…' : text || undefined
+}
+
 export function parseTrending(payload: unknown, kind: 'movie' | 'series'): TrendingItem[] {
   if (!Array.isArray(payload)) return []
   const type = kind === 'movie' ? 'movie' : 'show'
@@ -25,7 +31,14 @@ export function parseTrending(payload: unknown, kind: 'movie' | 'series'): Trend
       /^media\.trakt\.tv\/(shows|movies)\/\d+\/[a-z]+\/poster\.(webp|jpg)$/.test(src)
         ? 'https://' + src
         : undefined
+    const art = item.images?.fanart?.[0]
+    const englishSynopsis = excerpt(item.overview)
     out.push({
+      ...(typeof art === 'string' &&
+      /^media\.trakt\.tv\/(shows|movies)\/\d+\/[a-z]+\/fanart\.(webp|jpg)$/.test(art)
+        ? { background: 'https://' + art }
+        : {}),
+      ...(englishSynopsis ? { englishSynopsis } : {}),
       id: kind + '-' + imdb,
       kind,
       name: item.title.trim().slice(0, 200),
@@ -79,6 +92,14 @@ export async function trending(): Promise<Trending | undefined> {
 // A chart refresh normally needs only one TMDB request plus any new identifiers.
 const links = new Map<string, string>()
 let lastDaily: Pick<Trending, 'daily' | 'at'> | undefined
+// The homepage may refresh summaries only for titles in our current charts or directory.
+export function isTrendingId(id: string) {
+  return (
+    !!lastDaily?.daily?.some((t) => t.id === id) ||
+    [...previous.values()].some((chart) => chart.items.some((t) => t.id === id))
+  )
+}
+
 // Do not hold up the Trakt results if reverse lookups time out on a cold machine.
 // The shared refresh continues for subsequent visitors.
 async function dailyWithFallback() {
@@ -124,6 +145,8 @@ export async function dailyChart(
         originalName: typeof original === 'string' ? original.trim().slice(0, 200) : undefined,
         year: typeof year === 'string' ? (year.match(/^\d{4}/)?.[0] ?? '') : '',
         poster: tmdbImage(row.poster_path, 'w342'),
+        background: tmdbImage(row.backdrop_path, 'w1280'),
+        synopsis: excerpt(row.overview),
         votes: validCount(row.vote_count) ? row.vote_count : undefined,
       }
     }

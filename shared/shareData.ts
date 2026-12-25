@@ -1,5 +1,13 @@
 import { voteText } from './votes.ts'
-import { aggregate, communityFirst, episodeVotes, scoreText, singular, type Title } from './model.ts'
+import {
+  isPress,
+  aggregate,
+  communityFirst,
+  episodeVotes,
+  scoreText,
+  singular,
+  type Title,
+} from './model.ts'
 import { allSources, episodeCoverage, code, points, analyze } from './analytics.ts'
 import { translator, type Locale } from './locale.ts'
 import { scope } from './share.ts'
@@ -89,7 +97,8 @@ export function shareSelection(title: Title, search: string, choice?: string) {
     for (const [name, count] of coverage) hints.set(name, count + ' / ' + episodes.length)
   } else {
     for (const rating of title.ratings)
-      hints.set(rating.source, rating.positive ? rating.raw : scoreText(rating.value) + '/10')
+      if (!isPress(rating))
+        hints.set(rating.source, rating.positive ? rating.raw : scoreText(rating.value) + '/10')
   }
   const options = [
     allSources,
@@ -109,7 +118,7 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
   const { avg, median, rated, seasons } = analyze(data)
   const top = rated.length ? rated.reduce((a, b) => (a.v >= b.v ? a : b)) : null
   const rows = seasons.map((s) => s.row.map(({ s, e, v }) => ({ s, e, v })))
-  const selected = source ? title.ratings.filter((r) => r.source === source) : title.ratings
+  const selected = title.ratings.filter((r) => !isPress(r) && (!source || r.source === source))
   const global = source ? (selected.find((r) => !r.positive)?.value ?? null) : aggregate(selected)
   const stats = !!top || !!season || (!!rows.length && !title.ratings.length)
   const score = stats ? avg : global

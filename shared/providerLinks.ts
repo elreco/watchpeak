@@ -75,7 +75,7 @@ export function ratingLinks(
   const links = []
   if (!title.ratings.some((r) => r.source === 'IMDb'))
     links.push({ source: 'IMDb', href: imdbUrl(match[2]) + 'ratings/', search: false })
-  if (french && !title.ratings.some((r) => r.source === 'AlloCiné' || r.source === 'AlloCiné presse')) {
+  if (french && !title.ratings.some((r) => r.source === 'AlloCiné')) {
     const id = allocineIds[title.id] ?? title.allocineId
     links.push({
       source: 'AlloCiné',

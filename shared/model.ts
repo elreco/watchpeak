@@ -68,8 +68,9 @@ export const home = 'series-tt0903747'
 export const keyOf = (ep: Pick<Episode, 's' | 'e'>) => ep.s + 'x' + ep.e
 export const mean = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
-// A provider's critic panel must not give it a second vote in the audience average.
-export const isPress = (r: Rating) => r.source === 'AlloCiné presse' || r.source === 'IGDB presse'
+// Old observations and shared links can still contain retired sources.
+export const retiredSource = (name: string) => name === 'AlloCiné presse' || name === 'IGDB presse'
+export const isPress = (r: Rating) => retiredSource(r.source)
 export const inAverage = (r: Rating) => !r.positive && !isPress(r)
 export const communityName = 'Watch Peak'
 export const communityFirst = (a: string, b: string) =>

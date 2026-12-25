@@ -168,7 +168,7 @@ test('IMDb refuse les titres différents, les erreurs, les dates inconnues et le
   await assert.rejects(imdbGraph(id, false), /URL/)
 })
 
-test('AlloCiné sépare les notes presse et public, vérifie les identifiants et conserve les deux notes datées', async (t) => {
+test('AlloCiné ignore la presse, vérifie les identifiants et conserve la note du public', async (t) => {
   configure(t, {
     ALLOCINE_FEED_URL: 'https://partner.example/ratings',
     ALLOCINE_FEED_TOKEN: 'test',
@@ -193,19 +193,15 @@ test('AlloCiné sépare les notes presse et public, vérifie les identifiants et
   assert.equal(calls[0], 'https://partner.example/ratings?imdbId=tt0903747&type=series')
   assert.deepEqual(
     ratings.map((r) => [r.source, r.raw, r.count]),
-    [
-      ['AlloCiné', '4.2/5', 132],
-      ['AlloCiné presse', '3.1/5', 8],
-    ],
+    [['AlloCiné', '4.2/5', 132]],
   )
   assert.equal(aggregate(ratings), 8.4)
-  assert.equal(aggregate([ratings[1]]), null)
-  assert.equal(currentTitle({ ...sample, ratings }, Date.now() + 86400000).ratings.length, 2)
+  assert.equal(currentTitle({ ...sample, ratings }, Date.now() + 86400000).ratings.length, 1)
   data.press.observedAt = secondsAgo(302)
   data.audience.score = 5.1
   assert.deepEqual(
     unique(await moreScores(id, true)).map((r) => r.source),
-    ['AlloCiné presse'],
+    [],
   )
   data.audience.score = 4.2
   data.allocineId = 3518
@@ -268,10 +264,7 @@ test('AlloCiné direct · une seule fiche par titre, votes et critiques distinct
     const ratings = unique(rows)
     assert.deepEqual(
       ratings.map((r) => [r.source, r.count, r.value]),
-      [
-        ['AlloCiné', 158, 8.2],
-        ['AlloCiné presse', 17, 7.4],
-      ],
+      [['AlloCiné', 158, 8.2]],
     )
     assert.ok(ratings.every((r) => r.cacheAt! <= Date.now() - 600000))
     assert.equal(aggregate(ratings), 8.2)
@@ -306,7 +299,7 @@ test('AlloCiné direct · aucune confusion entre titres, compteurs, échelles et
     const result = await allocineFeed(imdb, true)
     assert.deepEqual(
       result.map((r) => r.source),
-      ['AlloCiné presse'],
+      [],
     )
   }
   assert.equal(req.mock.callCount(), 5)
@@ -400,15 +393,12 @@ test('AlloCiné local lit le relevé autorisé sans réseau, sans exposer de fic
   const results = await allocineFeed(id, true)
   assert.deepEqual(
     results.map((r) => [r.source, r.value, r.count]),
-    [
-      ['AlloCiné', 4.4, 19],
-      ['AlloCiné presse', 3.2, 11],
-    ],
+    [['AlloCiné', 4.4, 19]],
   )
   assert.deepEqual(await allocineFeed('../' + id, true), [])
   assert.deepEqual(await allocineFeed(id, false), [])
   await utimes(filename, new Date(), new Date(Date.now() - 86400000))
-  assert.equal((await allocineFeed(id, true)).length, 2)
+  assert.equal((await allocineFeed(id, true)).length, 1)
   await writeFile(filename, JSON.stringify({ ...record, extra: 'a'.repeat(16500) }))
   assert.deepEqual(await allocineFeed(id, true), [])
   await writeFile(filename, '{')

@@ -236,11 +236,6 @@
   max-width: 260px;
   margin-top: 0;
 }
-.homeLeaders .rankGhost {
-  grid-template-columns: 16px auto 1fr 32px;
-  padding: 7px 0;
-}
-
 dialog:has(.shareOpening) {
   width: min(820px, 96vw);
   max-height: 95dvh;

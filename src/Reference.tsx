@@ -75,7 +75,7 @@ export function Method() {
       </p>
       <p>
         {tr(
-          'IGDB distingue les joueurs et la presse. Seule la moyenne des joueurs entre dans le score global. Les deux notes sont converties de 100 à 10.',
+          'Les notes des joueurs sur IGDB sont divisées par dix. Les notes des spectateurs sur AlloCiné sont multipliées par deux.',
         )}
       </p>
       <h2>{tr('Que montre la heatmap des épisodes ?')}</h2>

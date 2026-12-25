@@ -6,14 +6,8 @@ import { studio, paidSchemas, type PaidName } from './studio.ts'
 import { tools } from '../shared/studio.ts'
 import { community } from './community.ts'
 import { validId } from '../shared/model.ts'
-import { picks } from '../shared/picks.ts'
-import { fold } from './catalog.ts'
-
-export function findPicks(q: string) {
-  return picks
-    .filter((p) => fold(p.name).includes(fold(q)))
-    .map(({ id, name, kind, year }) => ({ id, name, kind, year }))
-}
+import { audience, audienceInput, findTitles } from './audience.ts'
+export { findPicks } from './audience.ts'
 export async function votes(id: string) {
   // Keep the published REST and MCP response contract independent of UI histograms.
   const rows = (await community(id)).map(({ season, episode, score, votes }) => ({
@@ -34,15 +28,16 @@ function respond(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data) }] }
 }
 export async function mcp(req: Request, res: Response) {
-  const server = new McpServer({ name: 'watchpeak', version: '1.0.0' })
+  const server = new McpServer({ name: 'watchpeak', version: '1.2.0' })
   server.registerTool(
     'find_titles',
     {
-      description: 'Chercher un titre dans la sélection de Watch Peak.',
+      description:
+        'Search Watch Peak and its connected film, TV, anime and game catalogues. Use the returned id with audience_ratings.',
       inputSchema: { q: z.string().min(1).max(100) },
       annotations: { readOnlyHint: true },
     },
-    async ({ q }) => respond(findPicks(q)),
+    async ({ q }) => respond(await findTitles(q)),
   )
   server.registerTool(
     'community_ratings',
@@ -53,6 +48,21 @@ export async function mcp(req: Request, res: Response) {
       annotations: { readOnlyHint: true },
     },
     async ({ id }) => respond(await votes(id)),
+  )
+  server.registerTool(
+    'audience_ratings',
+    {
+      description:
+        'Audience ratings by provider (including IMDb when available), original scores, vote counts and unweighted average out of 10. Steam positive percent is separate. Omit season for a summary. Set season to include episodes, follow nextOffset until null. Missing scores are not zero.',
+      inputSchema: audienceInput,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      const data = await audience(args)
+      return data
+        ? { ...respond(data), structuredContent: data }
+        : { ...respond({ error: 'temporarily_unavailable' }), isError: true }
+    },
   )
   if (req.get('authorization')?.startsWith('Bearer wp_')) {
     for (const name of Object.keys(paidSchemas) as PaidName[]) {

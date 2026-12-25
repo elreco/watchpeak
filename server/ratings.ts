@@ -161,14 +161,8 @@ export async function moreGameScores(steam: string) {
     jobs.push(
       igdbGame(steam).then((g) => {
         if (!g) return []
-        const score = (name: string, value?: number, votes?: number) =>
-          votes && Number.isSafeInteger(votes) && votes > 0 && Number.isFinite(value)
-            ? liveRating(g, name, 'IGDB', g.url, value, 100, votes)
-            : undefined
-        return [
-          score('IGDB', g.rating, g.rating_count),
-          score('IGDB presse', g.aggregated_rating, g.aggregated_rating_count),
-        ]
+        if (!validCount(g.rating_count) || !Number.isFinite(g.rating)) return []
+        return [liveRating(g, 'IGDB', 'IGDB', g.url, g.rating, 100, g.rating_count)]
       }),
     )
   }

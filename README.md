@@ -37,13 +37,15 @@ The interface supports English, French, Spanish, German, Italian and Brazilian P
 
 ## Build with Watch Peak
 
-[Try the console](https://www.watchpeak.app/api?lang=en) or [download OpenAPI](https://www.watchpeak.app/openapi.json). Search and community ratings work without a key.
+[Try the console](https://www.watchpeak.app/api?lang=en) or [download OpenAPI](https://www.watchpeak.app/openapi.json). Search and audience ratings work without a key. Look up a title, then request the first season across sources or filter it to IMDb.
 
 ```sh
 curl -sS 'https://www.watchpeak.app/v1/titles?q=Breaking%20Bad'
+curl -sS 'https://www.watchpeak.app/v1/audience/series-tt0903747?season=1'
+curl -sS 'https://www.watchpeak.app/v1/audience/series-tt0903747?season=1&source=IMDb'
 ```
 
-Connect an assistant to `https://www.watchpeak.app/mcp` over Streamable HTTP. Studio adds comparison, community rating history and analysis of your own scores. [Preview the analysis locally in your browser](https://www.watchpeak.app/api?lang=en#analyze_ratings) or [read the API guide in French](docs/api.md).
+Connect an assistant to `https://www.watchpeak.app/mcp` over Streamable HTTP. Ask it to run `find_titles`, then `audience_ratings` with `season=1`. Each source includes its original rating, a normalized score and a count when published. Steam's percentage of positive reviews is reported separately. Studio adds comparison, community rating history and analysis of your own scores. [Preview the analysis locally in your browser](https://www.watchpeak.app/api?lang=en#analyze_ratings) or [read the API guide in French](docs/api.md).
 
 ## Run locally
 
@@ -71,7 +73,7 @@ For [personal, non-commercial use](https://help.imdb.com/article/imdb/general-in
 
 The personal server runs on loopback, keeps the index in SQLite and does not connect to Supabase. While running it checks for a new release every five minutes and every minute once the current publication is 22 hours old. An unchanged file requires only a conditional HEAD request. Its [lookup endpoints](docs/connecteurs.md#imdb-en-local) are local only.
 
-[Watch Peak’s hosted episode grid](https://www.watchpeak.app/title/series-tt0903747?source=IMDb&lang=en) uses the latest verified release until its replacement passes validation. Hosted display is disabled by default and requires [separate rights and configuration](docs/connecteurs.md#imdb). The repository and Docker image contain no IMDb files. The public REST and MCP interfaces serve community ratings only.
+[Watch Peak’s hosted episode grid](https://www.watchpeak.app/title/series-tt0903747?source=IMDb&lang=en) uses the latest verified release until its replacement passes validation. Hosted display is disabled by default and requires [separate rights and configuration](docs/connecteurs.md#imdb). The repository and Docker image contain no IMDb files. The personal dataset is excluded from audience responses. On hosted instances, set `AUDIENCE_SOURCES` to the comma-separated list of providers you can include in REST and MCP. Without this setting, the audience tools use all active providers.
 
 <details>
 <summary><strong>Set up accounts, voting and deployment</strong></summary>
@@ -90,14 +92,11 @@ Stripe is optional. Payments are off by default. See the [self-hosting guide in 
 
 [Explore member profiles](https://www.watchpeak.app/community?lang=en) or [choose which ratings to share](https://www.watchpeak.app/profile?lang=en). Each title and episode has its own discussion with replies, spoiler controls and reactions. See the [community guide](docs/community.md) for visibility, moderation and optional review imports.
 
-Find a title, then request its community ratings. The API returns Watch Peak averages and rating counts. Third-party scores stay on the website.
+Use [community_ratings](https://www.watchpeak.app/api?lang=en#community_ratings) for Watch Peak members’ scores and counts. This endpoint remains available for existing clients.
 
 ```sh
-curl -fsS 'https://www.watchpeak.app/v1/titles?q=breaking'
 curl -fsS 'https://www.watchpeak.app/v1/ratings/series-tt0903747'
 ```
-
-For an AI assistant, add `https://www.watchpeak.app/mcp` as a Streamable HTTP server. The tools `find_titles` and `community_ratings` cover the same two steps.
 
 ## Contribute
 

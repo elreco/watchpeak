@@ -573,7 +573,7 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
             ],
             [
               'Les notes IMDb sont-elles dans l’API ?',
-              'L’API et le MCP donnent accès aux notes de la communauté et aux analyses de tes propres notes. Les données tierces restent sur les fiches du site.',
+              'Oui. Avec audience_ratings, sélectionne IMDb pour consulter les notes disponibles par titre et par épisode. Le fichier IMDb est actualisé chaque jour.',
             ],
             [
               'Comment fonctionne le quota Studio ?',

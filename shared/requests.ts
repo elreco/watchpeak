@@ -7,11 +7,16 @@ export function makeRequest(
   mcp: boolean,
 ) {
   const tool = tools[name]
+  const params = new URLSearchParams()
+  if (name === 'audience_ratings') {
+    for (const key of ['source', 'season', 'offset'])
+      if (input[key] !== undefined) params.set(key, String(input[key]))
+  }
   const suffix =
     name === 'find_titles'
       ? '?q=' + encodeURIComponent(String(input.q))
       : tool.method === 'GET'
-        ? String(input.id)
+        ? encodeURIComponent(String(input.id)) + (params.size ? '?' + params : '')
         : ''
   const url = origin + (mcp ? '/mcp' : tool.path + suffix)
   const method = mcp ? 'POST' : tool.method

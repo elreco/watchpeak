@@ -59,17 +59,28 @@ function responseTime(headers: Headers, now = Date.now()) {
   return Math.min(origin ?? now, now - seconds * 1000)
 }
 
-// Only the TVmaze and AlloCiné adapters request public HTML. Bound the decoded
+// Adapters request HTML from specific providers only. Bound the decoded
 // size and share provider backoff, while keeping only parsed scores in cache.
 const pageBackoff = new Map<string, number>()
 export async function providerPage(url: string, timeout: number) {
   const { origin } = new URL(url)
-  if (origin !== 'https://www.tvmaze.com' && origin !== 'https://www.allocine.fr') return
+  if (
+    !['https://www.tvmaze.com', 'https://www.allocine.fr', 'https://widget.justwatch.com'].includes(
+      origin,
+    )
+  )
+    return
   if (Date.now() < (pageBackoff.get(origin) ?? 0)) return
   const response = await fetch(url, {
     signal: AbortSignal.timeout(timeout),
     redirect: 'error',
-    headers: { 'User-Agent': 'WatchPeak/1.0 (+https://www.watchpeak.app)', Accept: 'text/html' },
+    headers: {
+      'User-Agent': 'WatchPeak/1.0 (+https://www.watchpeak.app)',
+      Accept: 'text/html',
+      ...(origin === 'https://widget.justwatch.com'
+        ? { 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8' }
+        : {}),
+    },
   })
   if (response.status === 429 || response.status === 503) {
     const retry = response.headers.get('retry-after') ?? ''

@@ -1,11 +1,11 @@
-import { keyOf, type Episode, type Title } from './model.ts'
+import { retiredSource, keyOf, type Episode, type Title } from './model.ts'
 
 // These are polling intervals. A timer never invalidates a score.
 export const refreshMs = 120000
 export const detailRefreshMs = 60000
 export const detailCacheMs = 45000
 export function needsObservation(source: string) {
-  return source === 'IMDb' || source === 'AlloCiné' || source === 'AlloCiné presse'
+  return source === 'IMDb' || source === 'AlloCiné'
 }
 export function validObservation(stamp: unknown, now = Date.now()) {
   const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN
@@ -27,6 +27,7 @@ export function currentTitle(t: Title, now: number) {
   const missingFile =
     !t.imdbDaily && t.ratings.some((r) => r.source === 'IMDb' && r.via === 'IMDb Datasets')
   function valid(source: string, time?: number) {
+    if (retiredSource(source)) return false
     if (source === 'IMDb' && missingFile) return false
     if (source === 'IMDb' && t.imdbDaily && time !== t.imdbDaily.publishedAt) return false
     return time === undefined
@@ -75,7 +76,7 @@ export function mergeObservations(previous: Title, next: Title): Title {
     !next.ratings.some((r) => r.source === 'IMDb') &&
     !next.episodes.some((e) => e.scores.IMDb !== undefined)
   const retain = (source: string, old?: number, incoming?: number, missing = false) => {
-    if (source === 'Watch Peak') return false
+    if (source === 'Watch Peak' || retiredSource(source)) return false
     if (source === 'IMDb' && (next.imdbDaily || previous.imdbDaily)) return !!keepDaily
     return missing || (old ?? priorTime) > (incoming ?? incomingTime)
   }

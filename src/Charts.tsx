@@ -33,7 +33,6 @@ import {
   communityName,
   episodeVotes,
   validCount,
-  isPress,
   type Episode,
   type Title,
 } from '../shared/model.ts'
@@ -630,11 +629,6 @@ export function Comparisons({ title, rate, vote }: { title: Title; rate: () => v
             'Une personne peut noter le même titre sur plusieurs plateformes. Chaque note compte dans le total.',
           )}
         </p>
-        {title.ratings.some(isPress) && (
-          <p>
-            {tr('Les notes de la presse sont affichées séparément et restent hors du score global.')}
-          </p>
-        )}
         {title.ratings.some((r) => r.positive) && (
           <p>{tr('Les pourcentages d’avis positifs sont exclus de la moyenne.')}</p>
         )}

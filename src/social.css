@@ -27,6 +27,7 @@
   margin: 0;
 }
 .socialHub a,
+.memberSearch a,
 .discussion a {
   text-decoration: none;
 }
@@ -105,6 +106,7 @@
   overflow-wrap: anywhere;
 }
 .socialHub .socialLink,
+.memberSearch .socialLink,
 .discussion .socialLink,
 .fresh .socialLink {
   display: inline-flex;
@@ -244,6 +246,26 @@
   padding: 10px;
   min-height: 68px;
   border-color: transparent;
+}
+.memberSearch.compact .personCard {
+  transition:
+    background var(--fast),
+    border-color var(--fast);
+}
+.memberSearch.compact .personCard:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  background: var(--raised);
+}
+@media (hover: hover) {
+  .memberSearch.compact .personCard:hover {
+    transform: none;
+    background: var(--raised);
+    border-color: var(--stroke);
+  }
+  .memberSearch.compact .personCard:is(:hover, :focus-visible) > svg {
+    color: var(--primary);
+  }
 }
 .memberSearch.compact .field {
   margin-bottom: 12px;

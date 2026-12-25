@@ -37,20 +37,30 @@ assert.equal((await request('/v1/titles?q=breaking'))[0].id, home)
 const scores = await request('/v1/ratings/' + home)
 assert.equal(scores.source, 'Watch Peak')
 assert.ok(!JSON.stringify(scores).includes('user_id'))
+const audience = await request('/v1/audience/' + home + '?season=1')
+assert.equal(audience.episodes.length, 7)
+assert.equal(audience.ratings[0].source, 'Watch Peak')
+assert.doesNotMatch(JSON.stringify(audience), /presse|user_id/i)
 const mcp = new Client({ name: 'watchpeak-smoke', version: '1.0' })
 await mcp.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
 try {
   const { tools } = await mcp.listTools()
   assert.deepEqual(
     tools.map((t) => t.name),
-    ['find_titles', 'community_ratings'],
+    ['find_titles', 'community_ratings', 'audience_ratings'],
   )
   for (const [name, args] of [
     ['find_titles', { q: 'breaking' }],
     ['community_ratings', { id: home }],
+    ['audience_ratings', { id: home, season: 1 }],
   ] as const) {
     const result = await mcp.callTool({ name, arguments: args })
     assert.ok(!result.isError)
+    if (name === 'audience_ratings') {
+      const data = result.structuredContent as Record<string, unknown>
+      assert.equal(data.id, home)
+      assert.deepEqual(data.seasons, audience.seasons)
+    }
     const content = result.content as Array<{ text: string }>
     assert.equal(
       JSON.parse(content[0].text)[name === 'find_titles' ? 0 : 'id']?.id ??

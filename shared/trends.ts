@@ -1,12 +1,15 @@
 import { allSources } from './analytics.ts'
-import { labels, type Card } from './model.ts'
-import type { Trending } from './pages.ts'
+import { labels } from './model.ts'
+import type { DailyItem, Trending } from './pages.ts'
 
-type Ranked = Card & {
+type Ranked = DailyItem & {
   charts: { name: 'TMDB' | 'Trakt'; rank: number }[]
   ranks: number
-  votes?: number
   watchers?: number
+}
+
+export function spotlightTrends(feed: Trending) {
+  return rankedTrends(feed).slice(0, 4)
 }
 
 // Each provider has its own popularity signal. Combine rank positions only,
@@ -28,6 +31,7 @@ export function rankedTrends(feed: Trending, category = 'Tout', source = allSour
         ...card,
         ...prior,
         poster: prior?.poster ?? card.poster,
+        background: prior?.background ?? card.background,
         charts: [...(prior?.charts ?? []), { name: provider, rank }],
         ranks: (prior?.ranks ?? 0) + rank,
         votes: (prior?.votes ?? 0) + (card.votes ?? 0) || undefined,

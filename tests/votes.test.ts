@@ -13,7 +13,7 @@ import {
   scoreSources,
 } from '../shared/model.ts'
 import { voteText } from '../shared/votes.ts'
-import { rankedTrends } from '../shared/trends.ts'
+import { rankedTrends, spotlightTrends } from '../shared/trends.ts'
 import { currentTitle, mergeObservations, withoutScores } from '../shared/freshness.ts'
 import { shareModel } from '../shared/shareData.ts'
 import { episodeSourceUrl } from '../shared/providerLinks.ts'
@@ -117,7 +117,14 @@ test('Only complete anime histograms provide vote totals', () => {
 })
 test('Daily trends match exact ids, filter by medium and never count live viewers as votes', async () => {
   const movie = { id: 1, title: 'Film', media_type: 'movie', vote_count: 90 }
-  const tv = { id: 2, name: 'Show', media_type: 'tv', vote_count: 27 }
+  const tv = {
+    id: 2,
+    name: 'Show',
+    media_type: 'tv',
+    vote_count: 27,
+    backdrop_path: '/show.jpg',
+    overview: '  Résumé  ',
+  }
   const hits: string[] = []
   const daily = await dailyChart(
     [movie, { ...movie, adult: true }, tv, { ...tv, media_type: 'person' }, { ...tv, id: 3 }],
@@ -132,12 +139,34 @@ test('Daily trends match exact ids, filter by medium and never count live viewer
     ['movie-tt1234567', 'series-tt1234567'],
   )
   const items = parseTrending(
-    [{ watchers: 350, show: { title: 'Show', ids: { imdb: 'tt1234567' }, votes: 8 } }],
+    [
+      {
+        watchers: 350,
+        show: {
+          title: 'Show',
+          ids: { imdb: 'tt1234567' },
+          votes: 8,
+          overview: 'Summary',
+          images: { fanart: ['media.trakt.tv/shows/123/large/fanart.webp'] },
+        },
+      },
+    ],
     'series',
   )
   const feed = { items, daily, at: 1 }
   const top = rankedTrends(feed)[0]
   assert.equal(top.id, 'series-tt1234567')
+  assert.equal(top.background, 'https://image.tmdb.org/t/p/w1280/show.jpg')
+  assert.equal(top.synopsis, 'Résumé')
+  assert.equal(top.englishSynopsis, 'Summary')
+  assert.equal(items[0].background, 'https://media.trakt.tv/shows/123/large/fanart.webp')
+  const longFeed = {
+    ...feed,
+    daily: [...daily, ...[3, 4, 5, 6].map((i) => ({ ...daily[1], id: 'series-tt123456' + i }))],
+  }
+  assert.deepEqual(spotlightTrends(longFeed), rankedTrends(longFeed).slice(0, 4))
+  assert.equal(spotlightTrends(longFeed)[0].id, top.id)
+  assert.equal(rankedTrends(longFeed).length, 6)
   assert.equal(top.votes, 35)
   assert.equal(top.watchers, 350)
   assert.deepEqual(top.charts, [

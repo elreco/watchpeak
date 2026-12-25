@@ -44,10 +44,32 @@ test('REST et MCP partagent droits et compteur Studio, sans appel à un service 
   process.env.SUPABASE_SECRET_KEY = 'local-server'
   process.env.SUPABASE_PUBLISHABLE_KEY = 'local-browser'
   delete process.env.STRIPE_RESTRICTED_KEY
+  const { cached } = await import('../server/network.ts')
+  const { picks } = await import('../shared/picks.ts')
+  await cached('search:breaking', 60000, async () => picks.filter((p) => p.id === home))
+  const { audienceRoute } = await import('../server/audience.ts')
+  for (const id of [home, 'game-1']) {
+    const stamp = Date.now()
+    await cached('detail:' + id, 60000, async () => ({
+      id,
+      name: 'Title',
+      kind: id === home ? 'series' : 'game',
+      year: '2008',
+      genres: [],
+      fetchedAt: new Date(stamp).toISOString(),
+      ratings: [
+        { source: 'IMDb', value: 9, raw: '9/10', count: 450, url: '', via: 'GraphQL', cacheAt: stamp },
+      ],
+      episodes: [
+        { s: 1, e: 1, name: 'Pilot', scores: { IMDb: 8 }, imdbVotes: 41, cacheAt: { IMDb: stamp } },
+      ],
+    }))
+  }
   const { studioRoute } = await import('../server/studio.ts')
   const { mcp } = await import('../server/mcp.ts')
   const app = express()
   app.use(express.json())
+  app.get('/v1/audience/:id', audienceRoute)
   app.post('/v1/analyze', studioRoute('analyze_ratings'))
   app.post('/v1/compare', studioRoute('compare_titles'))
   app.get('/v1/history/:id', studioRoute('community_history'))
@@ -70,8 +92,8 @@ test('REST et MCP partagent droits et compteur Studio, sans appel à un service 
     ...makeRequest(origin, 'find_titles', { q: 'breaking' }, true),
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
   }
-  assert.equal((await run(list, '')).data.result.tools.length, 2)
-  assert.equal((await run(list)).data.result.tools.length, 5)
+  assert.equal((await run(list, '')).data.result.tools.length, 3)
+  assert.equal((await run(list)).data.result.tools.length, 6)
   assert.equal((await run(analysis, '')).status, 401)
   for (const scores of [[], [null], [0], [11], Array(501).fill(5)]) {
     assert.equal((await run(makeRequest(origin, 'analyze_ratings', { scores }, false))).status, 400)
@@ -85,6 +107,25 @@ test('REST et MCP partagent droits et compteur Studio, sans appel à un service 
       .map((_, i) => 'game-' + (i + 1)),
   ])
     assert.equal((await run(comparison(ids))).status, 400)
+  const options = { id: home, season: 1, source: 'IMDb' }
+  const rest = await run(makeRequest(origin, 'audience_ratings', options, false), '')
+  const mcpAudience = await run(makeRequest(origin, 'audience_ratings', options, true), '')
+  assert.equal(rest.data.average, 9)
+  assert.equal(rest.data.episodes[0].ratings[0].votes, 41)
+  assert.deepEqual(rest.data, mcpAudience.data.result.structuredContent)
+  assert.deepEqual(rest.data, JSON.parse(mcpAudience.data.result.content[0].text))
+  for (const query of [
+    'source=IGDB+presse',
+    'season=1&season=2',
+    'offset=1',
+    'season=1.5',
+    'id=game-1',
+    'season=-1',
+    'unexpected=true',
+  ]) {
+    const r = await fetch(origin + '/v1/audience/' + home + '?' + query)
+    assert.equal(r.status, 400, query)
+  }
   assert.equal(checks, 0)
   assert.equal((await run(analysis, 'wp_' + 'c'.repeat(64))).status, 403)
   assert.equal(
@@ -110,6 +151,12 @@ test('REST et MCP partagent droits et compteur Studio, sans appel à un service 
   assert.equal(data.remaining, monthlyLimit - 3)
   assert.deepEqual(data.observations, obs)
   assert.equal(checks, 4)
+  const withPlatforms = await run(
+    makeRequest(origin, 'compare_titles', { ids: [home, 'game-1'], includeAudience: true }, false),
+  )
+  assert.equal(withPlatforms.data.titles[0].score, 8.5)
+  assert.equal(withPlatforms.data.titles[0].audience.average, 8.75)
+  assert.equal(withPlatforms.data.remaining, monthlyLimit - 4)
   remaining = 0
   assert.equal((await run(analysis)).status, 429)
   const refusal = await run(h)

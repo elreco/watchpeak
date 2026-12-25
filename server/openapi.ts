@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { validId } from '../shared/model.ts'
 import { monthlyLimit, tools, toolNames } from '../shared/studio.ts'
+import { audienceSources, episodePageSize } from '../shared/audience.ts'
+import { audienceInput } from './audience.ts'
 import { paidSchemas } from './studio.ts'
 
 const id = z.string().regex(validId)
@@ -9,7 +11,59 @@ const score = z.number().min(1).max(10)
 const rating = z.object({ season: count, episode: count, score, votes: count })
 const community = { scale: z.literal(10), source: z.literal('Watch Peak') }
 const paidResult = { status: z.literal(200), remaining: z.int().min(0).max(monthlyLimit) }
+const audienceScore = z.number().min(0).max(10)
+const titleScores = z.object({
+  average: audienceScore
+    .nullable()
+    .describe('Arithmetic mean of available rating scores, excluding percentages.'),
+  ratings: z.array(
+    z.object({
+      source: z.enum(audienceSources),
+      metric: z.enum(['rating', 'positive_percent']),
+      score: audienceScore.nullable(),
+      percent: z.number().min(0).max(100).nullable(),
+      raw: z.string().nullable(),
+      votes: count.nullable(),
+      via: z.string(),
+      url: z.string().nullable(),
+      distribution: z
+        .array(count)
+        .length(10)
+        .nullable()
+        .describe('Counts for scores 1 through 10, if published.'),
+    }),
+  ),
+})
 const responses = {
+  audience_ratings: titleScores.extend({
+    url: z.string().describe('Watch Peak title page'),
+    watchUrl: z
+      .string()
+      .nullable()
+      .describe('Watch Peak streaming section for France when supported. Availability varies.'),
+    id,
+    name: z.string(),
+    kind: z.enum(['movie', 'series', 'game', 'anime']),
+    year: z.string(),
+    scale: z.literal(10),
+    seasons: z.array(count),
+    season: count.nullable(),
+    nextOffset: count.nullable(),
+    episodes: z
+      .array(
+        z.object({
+          season: count,
+          episode: count,
+          name: z.string(),
+          imdbId: z.string().nullable(),
+          average: audienceScore.nullable(),
+          ratings: z.array(
+            z.object({ source: z.enum(audienceSources), score: audienceScore, votes: count.nullable() }),
+          ),
+        }),
+      )
+      .max(episodePageSize),
+  }),
   find_titles: z.array(z.object({ id, name: z.string(), kind: z.string(), year: z.string() })),
   community_ratings: z.object({
     id,
@@ -34,6 +88,7 @@ const responses = {
           votes: count,
           episodesRated: count,
           bestEpisode: rating.nullable(),
+          audience: titleScores.nullable().optional(),
         }),
       )
       .min(2)
@@ -61,11 +116,23 @@ function request(name: keyof typeof tools) {
     const example =
       name === 'analyze_ratings'
         ? { scores: [9, 7.5, null, 8, 9, 10] }
-        : { ids: ['series-tt0903747', 'series-tt0944947'] }
+        : { ids: ['series-tt0903747', 'series-tt0944947'], includeAudience: true }
     return {
       requestBody: { required: true, content: { 'application/json': { schema: body, example } } },
     }
   }
+  if (name === 'audience_ratings')
+    return {
+      parameters: Object.entries(audienceInput.shape).map(([name, value]) => ({
+        name,
+        in: name === 'id' ? 'path' : 'query',
+        required: name === 'id',
+        schema: schema(value),
+        example: (
+          { id: 'series-tt0903747', source: 'IMDb', season: 1, offset: 0 } as Record<string, unknown>
+        )[name],
+      })),
+    }
   const search = name === 'find_titles'
   return {
     parameters: [
@@ -124,8 +191,9 @@ export function openapi(origin: string) {
     openapi: '3.0.3',
     info: {
       title: 'Watch Peak',
-      version: '1.1.0',
-      description: 'Community ratings and user-supplied scores. 60 requests per minute per IP.',
+      version: '1.2.0',
+      description:
+        'Audience ratings by source, episodes, community ratings and analysis. 60 requests per minute per IP.',
     },
     externalDocs: { url: origin + '/api' },
     servers: [{ url: origin }],

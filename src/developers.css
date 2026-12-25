@@ -25,8 +25,10 @@
   flex-wrap: wrap;
 }
 .devHero {
-  margin-bottom: 32px;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(390px, 1fr);
+  margin: 0 0 clamp(28px, 4vw, 48px);
+  gap: clamp(24px, 4.4vw, 64px);
 }
 .devHero p {
   max-width: 560px;
@@ -47,7 +49,7 @@
   gap: 10px;
 }
 .workbench {
-  scroll-margin-top: 10px;
+  scroll-margin-top: 90px;
   display: grid;
   grid-template-columns: minmax(232px, 25%) minmax(0, 1fr);
   background: var(--surface);
@@ -302,7 +304,7 @@
   margin-top: 55px;
   padding-top: 48px;
   border-top: 1px solid var(--stroke);
-  scroll-margin-top: 12px;
+  scroll-margin-top: 65px;
 }
 .assistantSetup > div:first-child,
 .devGuide > div {
@@ -460,11 +462,9 @@
 }
 .devHub .devHero .actions {
   flex-wrap: wrap;
+  margin: 24px 0 18px;
 }
 @media (max-width: 620px) {
-  .devHero .actions a:first-child {
-    order: 3;
-  }
   .devStats {
     grid-template-columns: 1fr 1fr;
   }
@@ -508,4 +508,250 @@
 }
 .devHub .showKey svg {
   width: 16px;
+}
+
+.devIntro h1 {
+  font-size: var(--display);
+  letter-spacing: -0.048em;
+}
+.devIntro p {
+  max-width: 48ch;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.devShortcuts,
+.devShortcuts a,
+.devFilmSources,
+.devFilmSources > span,
+.devIllustration figcaption a,
+.responseSummary > div:not(.devEpisodes) {
+  display: flex;
+  align-items: center;
+}
+.devShortcuts {
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.devShortcuts a {
+  gap: 7px;
+  font-size: var(--label);
+  color: var(--muted);
+  font-weight: 600;
+}
+.devShortcuts svg {
+  width: 17px;
+}
+.devShortcuts a:hover,
+.devIllustration figcaption a:hover {
+  color: var(--primary-hover);
+}
+.devIllustration {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--stroke);
+  background: linear-gradient(145deg, #283341, #292043 46%, var(--surface) 72%);
+  min-width: 0;
+  container-type: inline-size;
+}
+.devIllustration > img,
+.devIllustration:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 23%;
+  z-index: -2;
+}
+.devIllustration:before {
+  content: '';
+  z-index: -1;
+  background:
+    linear-gradient(to top, var(--surface) 0%, var(--surface) 47%, #15161f44 82%),
+    linear-gradient(to right, #121321eb, #12132111 82%);
+}
+.devIllustration figcaption {
+  min-height: clamp(128px, 31cqi, 166px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 26px;
+  padding: clamp(14px, 4cqi, 22px) 5cqi 0;
+}
+.devIllustration figcaption > span {
+  padding: 5px 9px;
+  border-radius: 6px;
+  max-width: 100%;
+  font:
+    500 clamp(0.64rem, 2.55cqi, 0.78rem)/1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: #0d0e15d9;
+  border: 1px solid #ffffff20;
+}
+.devIllustration figcaption small {
+  font-weight: 600;
+  color: #ddd5ff;
+}
+.devIllustration figcaption a {
+  margin-top: 5px;
+  gap: 10px;
+  font: var(--title-weight) clamp(1.45rem, 6.1cqi, 2rem)/1.1 var(--font-display);
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+.devFilmData {
+  min-height: clamp(158px, 32cqi, 200px);
+  padding: 16px 5cqi 20px;
+  display: grid;
+  align-content: center;
+  gap: 17px;
+}
+.devFilmData > .loader,
+.devFilmData > .button {
+  justify-self: center;
+}
+.devEpisodes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1.25cqi, 8px);
+  container-type: inline-size;
+}
+.devEpisodes small {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 550;
+  margin-bottom: 6px;
+  font-size: clamp(0.65rem, 3cqi, 0.8rem);
+}
+.devEpisodes .ratingTile {
+  border-radius: clamp(4px, 1.55cqi, 8px);
+  font-size: clamp(0.73rem, 5.25cqi, 1.5rem);
+}
+.devFilmSources {
+  border-top: 1px solid var(--stroke);
+  padding-top: 13px;
+  gap: 10px 19px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.devFilmSources > span {
+  gap: 7px;
+}
+.devFilmSources .source {
+  font-size: 0.77rem;
+}
+.devFilmSources > span:first-child {
+  color: var(--primary-hover);
+}
+.devInputs > .field:has(input[type='number']) {
+  flex: 0 1 98px;
+}
+.responseSummary {
+  padding: 10px 20px 16px;
+  display: grid;
+  gap: 7px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--stroke);
+}
+.responseSummary > div:not(.devEpisodes) {
+  gap: 14px;
+  min-height: 25px;
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+.responseSummary > div:first-child {
+  justify-content: space-between;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--stroke);
+}
+.responseSummary b {
+  flex: none;
+  color: var(--text);
+}
+.responseSummary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.responseSummary small {
+  margin-left: auto;
+}
+.responseSummary .devEpisodes {
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  max-width: 610px;
+  gap: 5px;
+  margin-top: 8px;
+}
+.responseSummary .ratingTile {
+  font-size: 1rem;
+}
+.responseSummary .button {
+  justify-self: start;
+}
+.devHub .foundList {
+  overflow: auto;
+  max-height: 300px;
+}
+.devHub .devTitleSelect .choiceTrigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+@media (max-width: 860px) {
+  .devHero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .devIntro p {
+    max-width: 60ch;
+  }
+  .devIllustration {
+    max-width: 600px;
+    width: 100%;
+    justify-self: center;
+  }
+  .devFilmData {
+    min-height: 148px;
+  }
+}
+@media (max-width: 620px) {
+  .devHero p {
+    font-size: var(--body);
+  }
+  .devHub .devHero .actions {
+    margin: 18px 0 12px;
+    gap: 8px;
+  }
+  .devHero .button {
+    flex: auto;
+  }
+  .devInputs > .field:has(input[type='number']) {
+    flex: 1 1 86px;
+  }
+  .responseSummary {
+    padding: 10px;
+  }
+  .responseSummary > div:first-child {
+    flex-wrap: wrap;
+  }
+  .responseSummary > div:not(.devEpisodes) {
+    gap: 7px;
+    font-size: var(--small);
+  }
+  .devFilmSources {
+    gap: 10px 14px;
+  }
+  .devFilmData {
+    gap: 14px;
+    padding-block: 12px 16px;
+  }
 }
