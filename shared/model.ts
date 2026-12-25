@@ -32,6 +32,7 @@ export interface Episode {
   tvmazeUrl?: string
   imdbId?: string
   imdbVotes?: number
+  voteCounts?: Record<string, number>
   minutes?: number
   scores: Record<string, number>
   cacheAt?: Record<string, number>
@@ -51,8 +52,8 @@ export interface Title extends Card {
   // The personal reader has local lookup links, and never generates share cards.
   imdbDaily?: { runDate: string; publishedAt: number; personal: boolean }
   peak?: {
-    cacheAt?: number
-    url: string
+    sources: number
+    votes?: number
     season: number
     episode: number
     name: string
@@ -68,6 +69,28 @@ export const mean = (values: number[]) =>
 // A provider's critic panel must not give it a second vote in the audience average.
 export const isPress = (r: Rating) => r.source === 'AlloCiné presse' || r.source === 'IGDB presse'
 export const inAverage = (r: Rating) => !r.positive && !isPress(r)
+export const communityName = 'Watch Peak'
+export const communityFirst = (a: string, b: string) =>
+  Number(b === communityName) - Number(a === communityName)
+export function validCount(n: unknown): n is number {
+  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0
+}
+// Totals refer to votes, never unique people. Only include sources used in the score.
+export function titleVotes(ratings: Rating[], source?: string) {
+  let total = 0
+  for (const r of ratings)
+    if ((source ? r.source === source : inAverage(r)) && validCount(r.count)) total += r.count
+  return total || undefined
+}
+export function episodeVotes(ep: Episode, source?: string) {
+  let total = 0
+  for (const key of Object.keys(ep.scores)) {
+    if (source && key !== source) continue
+    const n = key === 'IMDb' ? ep.imdbVotes : ep.voteCounts?.[key]
+    if (validCount(n)) total += n
+  }
+  return total || undefined
+}
 export function aggregate(ratings: Rating[]) {
   const values = ratings.filter(inAverage).map((r) => r.value)
   return mean(values)
@@ -79,13 +102,20 @@ export const scoreText = (n?: number | null) => {
   return rounded === 10 ? '10' : rounded.toFixed(1)
 }
 export const num = (n: number) => n.toLocaleString('fr-FR')
-export type Community = { season: number; episode: number; score: number; votes: number }
+export type Community = {
+  season: number
+  episode: number
+  score: number
+  votes: number
+  distribution?: number[] | null
+}
 export type UserVotes = Record<string, number>
 // UI placeholders never enter the numeric model, stats, averages or API.
 export function scoreSources(scores: Episode['scores']) {
-  const rows: [string, number | undefined][] = Object.entries(scores)
-  if (!Object.hasOwn(scores, 'Watch Peak')) rows.push(['Watch Peak', undefined])
-  return rows
+  return [
+    [communityName, scores[communityName]],
+    ...Object.entries(scores).filter(([k]) => k !== communityName),
+  ] as [string, number | undefined][]
 }
 export function mergeCommunity(title: Title, community: Community[]): Title {
   const votes = new Map(community.map((v) => [v.season + 'x' + v.episode, v]))
@@ -93,24 +123,33 @@ export function mergeCommunity(title: Title, community: Community[]): Title {
   // Catalogue previews may already have the community average.
   const ratings = title.ratings.filter((r) => r.source !== 'Watch Peak')
   if (overall)
-    ratings.push({
+    ratings.unshift({
       source: 'Watch Peak',
       via: 'Watch Peak',
       value: overall.score,
       raw: scoreText(overall.score) + '/10',
-      url: '/titre/' + title.id,
+      url: '',
       count: overall.votes,
+      distribution: overall.distribution ?? undefined,
     })
   return {
     ...title,
     ratings,
     episodes: title.episodes.map((e) => {
       const vote = votes.get(keyOf(e))
-      if (vote) return { ...e, scores: { ...e.scores, 'Watch Peak': vote.score } }
+      if (vote)
+        return {
+          ...e,
+          scores: { ...e.scores, 'Watch Peak': vote.score },
+          voteCounts: { ...e.voteCounts, 'Watch Peak': vote.votes },
+        }
       if (!Object.hasOwn(e.scores, 'Watch Peak')) return e
+      const { voteCounts, ...rest } = e
+      const counts = { ...voteCounts }
+      delete counts['Watch Peak']
       const scores = { ...e.scores }
       delete scores['Watch Peak']
-      return { ...e, scores }
+      return Object.keys(counts).length ? { ...rest, scores, voteCounts: counts } : { ...rest, scores }
     }),
   }
 }

@@ -152,7 +152,7 @@ test('La source du partage reste locale, respecte la saison et accompagne le lie
   const original = '?season=2&source=IMDb&axes=seasons&view=curve&token_hash=secret'
   const initial = shareSelection(series, original)
   assert.equal(initial.selected, 'IMDb')
-  assert.deepEqual(initial.options, [allSources, 'IMDb', 'Watch Peak'])
+  assert.deepEqual(initial.options, [allSources, 'Watch Peak', 'IMDb'])
   assert.equal(initial.hints.get(allSources), '2 / 3')
   assert.equal(initial.hints.get('Watch Peak'), '1 / 3')
   const shared = shareSelection(series, original, 'Watch Peak')

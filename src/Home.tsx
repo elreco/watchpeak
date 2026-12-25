@@ -3,6 +3,9 @@ import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
 import { refreshMs } from '../shared/freshness.ts'
 import { useLocale } from './Locale.tsx'
+import { rankedTrends } from '../shared/trends.ts'
+import { allSources } from '../shared/analytics.ts'
+import { VoteCount } from './ui/VoteCount.tsx'
 import { Source } from './ui/Source.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -20,6 +23,7 @@ import {
 } from 'lucide-react'
 import {
   aggregate,
+  titleVotes,
   labels,
   scoreText,
   singular,
@@ -109,12 +113,14 @@ function Spotlight({
           )}
           <span className="spotCommunity">
             <Source name="Watch Peak" />
-            {scoreText(community?.value)}
+            <b>{scoreText(community?.value)}</b>
+            {community ? <VoteCount rating={community} compact /> : <small>{tr('Sans note')}</small>}
           </span>
           {ratings.map((r) => (
             <span key={r.source}>
               <Source name={r.source} />
-              {r.positive ? r.raw : scoreText(r.value)}
+              <b>{r.positive ? r.raw : scoreText(r.value)}</b>
+              <VoteCount rating={r} compact />
             </span>
           ))}
         </div>
@@ -196,7 +202,15 @@ function Leaders({
                       )}
                     </small>
                   </span>
-                  <strong style={{ color: scale(score).label }}>{steam?.raw ?? scoreText(score)}</strong>
+                  <strong className="ratingVolume" style={{ color: scale(score).label }}>
+                    {steam?.raw ?? scoreText(score)}
+                    <VoteCount
+                      count={steam ? steam.count : titleVotes(t.ratings)}
+                      rating={steam}
+                      compact
+                      icon
+                    />
+                  </strong>
                 </a>
               </li>
             )
@@ -227,12 +241,14 @@ function Leaders({
 function Rail({
   title,
   toolbar,
+  note,
   children,
   wide = false,
   all,
 }: {
   title: string
   toolbar?: ReactNode
+  note?: string
   children: ReactNode
   wide?: boolean
   all?: Kind
@@ -293,6 +309,7 @@ function Rail({
           </IconButton>
         </div>
       </div>
+      {note && <p className="trendNote">{note}</p>}
       <div className={'posterStrip' + (wide ? ' wide' : '')} ref={row}>
         {children}
       </div>
@@ -300,7 +317,8 @@ function Rail({
   )
 }
 function Trends({ initial, ...library }: Library & { initial?: Trending }) {
-  const { tr, local, tag } = useLocale()
+  const { tr, local, tag, locale } = useLocale()
+  const [provider, setProvider] = useState(allSources)
   const [feed, setFeed] = useState(initial)
   const [filter, choose] = useState('Tout')
   useEffect(() => {
@@ -327,19 +345,37 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
       document.removeEventListener('visibilitychange', update)
     }
   }, [initial])
-  if (!feed?.items.length) return null
-  const options = ['Tout', ...new Set(feed.items.map((t) => labels[t.kind]))]
+  if (!feed || (!feed.items.length && !feed.daily?.length)) return null
+  const providers = [...(feed.daily?.length ? ['TMDB'] : []), ...(feed.items.length ? ['Trakt'] : [])]
+  if (providers.length > 1) providers.unshift(allSources)
+  const active = providers.includes(provider) ? provider : providers[0]
+  const options = ['Tout', ...new Set(rankedTrends(feed, 'Tout', active).map((t) => labels[t.kind]))]
   const selected = options.includes(filter) ? filter : 'Tout'
-  const items = feed.items.filter((t) => selected === 'Tout' || labels[t.kind] === selected).slice(0, 12)
+  const items = rankedTrends(feed, selected, active).slice(0, 12)
   return (
     <Rail
-      key={selected}
+      key={active + selected}
       title={tr('Tendances du moment')}
+      note={tr(
+        active === allSources
+          ? 'Les titres présents dans les deux classements passent en tête, puis la somme de leurs rangs les départage.'
+          : active === 'Trakt'
+            ? 'Classement par nombre de spectateurs en ce moment.'
+            : 'Classement des tendances du jour sur TMDB.',
+      )}
       toolbar={
         <>
-          <small className="trendSource">
-            <Source name="Trakt" />
-          </small>
+          {providers.length > 1 ? (
+            <Choice
+              sources
+              label={tr('Source des tendances')}
+              options={providers}
+              value={active}
+              onChange={setProvider}
+            />
+          ) : (
+            <Source name={active} />
+          )}
           {options.length > 2 && (
             <Choice
               label={tr('Classement par catégorie')}
@@ -358,12 +394,20 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
               <Artwork src={item.poster} />
               <span className="trendRank">#{i + 1}</span>
             </div>
-            <b>{item.name}</b>
-            <small>
-              <Eye aria-hidden="true" />
-              {item.watchers.toLocaleString(tag)}{' '}
-              {tr(item.watchers === 1 ? 'spectateur' : 'spectateurs')}
-            </small>
+            <b>{locale === 'fr' ? item.name : item.originalName || item.name}</b>
+            <div className="trendMarks">
+              {item.charts.map((name) => (
+                <Source key={name} name={name} />
+              ))}
+            </div>
+            {active === 'Trakt' && item.watchers && (
+              <small>
+                <Eye aria-hidden="true" />
+                {item.watchers.toLocaleString(tag)}{' '}
+                {tr(item.watchers === 1 ? 'spectateur' : 'spectateurs')}
+              </small>
+            )}
+            <VoteCount count={item.votes} compact />
           </a>
           <Mark small item={item} {...library} />
         </article>
@@ -388,10 +432,15 @@ function Tile({ item, ...library }: Library & { item: Title }) {
         )}
         <b>{shortTitle(item)}</b>
         <small>
-          {steam
+          {steam && score === null
             ? steam.raw + ' ' + tr('d’avis positifs sur Steam')
             : [tr(singular[item.kind]), item.year.slice(0, 4)].filter(Boolean).join(' · ')}
         </small>
+        <VoteCount
+          count={score === null ? steam?.count : titleVotes(item.ratings)}
+          rating={score === null ? steam : undefined}
+          compact
+        />
       </a>
       <Mark item={item} small {...library} />
     </article>
@@ -428,10 +477,7 @@ function Peaks({
           const { season, episode, name, image, score, count } = peak
           return (
             <article key={t.id}>
-              <a
-                className="peakLink"
-                href={local(titlePath(t) + '?season=' + season + '&source=TVmaze')}
-              >
+              <a className="peakLink" href={local(titlePath(t) + '?season=' + season)}>
                 <Artwork src={image} />
                 <strong className="ratingTile" style={{ color: scale(score).label }}>
                   {scoreText(score)}
@@ -442,10 +488,9 @@ function Peaks({
                 <b>{name}</b>
               </a>
               <small>
-                {tr('Sur')} {count} {tr('épisodes notés par')}{' '}
-                <a href={peak.url}>
-                  <Source name="TVmaze" />
-                </a>
+                {tr('Sur')} {count} {tr('épisodes notés')} · {peak.sources}{' '}
+                {tr(peak.sources === 1 ? 'source' : 'sources')}
+                <VoteCount count={peak.votes} compact icon />
               </small>
             </article>
           )

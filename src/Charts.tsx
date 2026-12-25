@@ -1,4 +1,5 @@
 import { useLocale } from './Locale.tsx'
+import { VoteCount } from './ui/VoteCount.tsx'
 import { Source } from './ui/Source.tsx'
 import { useRef, useState, useEffect, type SyntheticEvent, type CSSProperties } from 'react'
 import {
@@ -12,13 +13,17 @@ import {
   Star,
   ExternalLink,
   Trophy,
+  UsersRound,
 } from 'lucide-react'
 import {
   keyOf,
   scoreText,
   scoreSources,
   mean,
-  num,
+  communityFirst,
+  communityName,
+  episodeVotes,
+  validCount,
   isPress,
   type Episode,
   type Title,
@@ -69,8 +74,8 @@ function useTooltip(data: Point[]) {
       const topEdge = event.currentTarget.closest('dialog')
         ? 0
         : (document.querySelector('.siteHeader')?.getBoundingClientRect().bottom ?? 0)
-      const below = box.top - topEdge < 170 && innerHeight - box.bottom > box.top - topEdge
-      const left = Math.max(121, Math.min(innerWidth - 121, box.left + box.width / 2))
+      const below = box.top - topEdge < 245 && innerHeight - box.bottom > box.top - topEdge
+      const left = Math.max(136, Math.min(innerWidth - 136, box.left + box.width / 2))
       setTip({ key: keyOf(p), below, left, top: below ? box.bottom + 8 : box.top - 8 })
     }
     return { onMouseEnter: show, onMouseLeave: hide, onFocus: show, onBlur: hide }
@@ -89,9 +94,10 @@ function useTooltip(data: Point[]) {
       <b>{point.name}</b>
       <span>
         {scoreSources(point.scores).map(([k, v]) => (
-          <span key={k}>
+          <span key={k} data-community={k === communityName}>
             <Source name={k} />
-            {scoreText(v)}
+            <VoteCount count={episodeVotes(point, k)} compact icon />
+            <strong>{scoreText(v)}</strong>
           </span>
         ))}
       </span>
@@ -273,7 +279,17 @@ function Curve({ data, open }: { data: Point[]; open: Open }) {
     </>
   )
 }
-function EpisodeList({ data, open, top = false }: { data: Point[]; open: Open; top?: boolean }) {
+function EpisodeList({
+  data,
+  open,
+  source,
+  top = false,
+}: {
+  data: Point[]
+  open: Open
+  source?: string
+  top?: boolean
+}) {
   return (
     <div className={top ? 'leaders' : 'epList'}>
       {data.map((p, i) => (
@@ -281,7 +297,9 @@ function EpisodeList({ data, open, top = false }: { data: Point[]; open: Open; t
           {top && <em>{i + 1}</em>}
           <Artwork src={p.image} />
           <span>
-            <small>{code(p)}</small>
+            <small className="episodeMeta">
+              {code(p)} <VoteCount count={episodeVotes(p, source)} icon compact />
+            </small>
             <b>{p.name}</b>
           </span>
           <strong style={{ color: scale(p.v).label }}>{scoreText(p.v)}</strong>
@@ -332,7 +350,9 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
   const sources = [
     allSources,
     ...new Set(
-      [...all.flatMap((a) => Object.keys(a.scores)), 'Watch Peak'].sort((a, b) => a.localeCompare(b)),
+      [...all.flatMap((a) => Object.keys(a.scores)), 'Watch Peak'].sort(
+        (a, b) => communityFirst(a, b) || a.localeCompare(b),
+      ),
     ),
   ]
   const chosen = sources.includes(source) ? source : sources[0]
@@ -460,7 +480,7 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
       ) : view === 'Courbe' ? (
         <Curve data={data} open={open} />
       ) : (
-        <EpisodeList data={data} open={open} />
+        <EpisodeList source={chosen === allSources ? undefined : chosen} data={data} open={open} />
       )}
     </figure>
   )
@@ -489,7 +509,12 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
                 onChange={setRank}
               />
             </div>
-            <EpisodeList top data={top} open={open} />
+            <EpisodeList
+              source={chosen === allSources ? undefined : chosen}
+              top
+              data={top}
+              open={open}
+            />
           </section>
           <StatsPanels
             stats={stats}
@@ -504,73 +529,80 @@ export function Charts({ title, open, queryString }: { title: Title; open: Open;
     </>
   )
 }
-export function Comparisons({ title, rate }: { title: Title; rate: () => void }) {
-  const { tr, local } = useLocale()
-
-  const [table, setTable] = useState(false)
+export function Comparisons({ title, rate, vote }: { title: Title; rate: () => void; vote?: number }) {
+  const { tr } = useLocale()
+  const [view, setView] = useState('notes')
+  const own = title.ratings.find((r) => r.source === communityName)
+  const others = title.ratings.filter((r) => r.source !== communityName)
+  const volumes = view === 'votes'
+  const max = Math.max(1, ...title.ratings.map((r) => r.count ?? 0))
+  if (volumes) others.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
   return (
     <>
       <section className="comparisons panel">
         <div className="tools">
           <h2>{tr('Notes par source')}</h2>
-          {!!title.ratings.length && (
+          {!!others.length && (
             <Segmented
               label={tr('Vue par source')}
-              value={table ? 'table' : 'chart'}
-              onChange={(s) => setTable(s === 'table')}
+              value={view}
+              onChange={setView}
               options={[
-                ['chart', 'Graphique', ChartNoAxesColumn],
+                ['notes', 'Notes', ChartNoAxesColumn],
+                ['votes', 'Votes', UsersRound],
                 ['table', 'Détail', List],
               ]}
             />
           )}
         </div>
         <SourceStats ratings={title.ratings} />
-        {!title.ratings.length && (
-          <EmptyState
-            kind="votes"
-            compact
-            title={tr('Aucune note pour ce titre')}
-            actions={
-              <Button variant="primary" onClick={rate}>
-                <Star />
-                Donner la première note
-              </Button>
-            }
-          >
-            {tr('Aucune note récente disponible. Tu peux noter ce titre sur Watch Peak.')}
-          </EmptyState>
-        )}
-        {title.ratings.map((r) => (
-          <a target="_blank" rel="noreferrer" className="compare" href={local(r.url)} key={r.source}>
-            <Source name={r.source} />
-            {table ? (
-              <small>
-                {r.via}
-                {r.count ? ' · ' + num(r.count) + ' ' + tr('votes') : ''}
-              </small>
+        <div className="communityComparison" data-community="true">
+          <div className="sourceLabel">
+            <Source name={communityName} />
+            {own ? <VoteCount rating={own} /> : <span>{tr('Sans note')}</span>}
+          </div>
+          <b>
+            {scoreText(own?.value)}
+            {own && <span>/10</span>}
+          </b>
+          <Button size="sm" onClick={rate}>
+            <Star fill={vote ? 'currentColor' : 'none'} />
+            {vote ? tr('Modifier ma note') : tr('Noter')}
+          </Button>
+        </div>
+        {others.map((r) => (
+          <a target="_blank" rel="noopener noreferrer" className="compare" href={r.url} key={r.source}>
+            <div className="sourceLabel">
+              <Source name={r.source} />
+              {validCount(r.count) ? <VoteCount rating={r} /> : <span>{tr('Total indisponible')}</span>}
+            </div>
+            {view === 'table' ? (
+              <span className="providerVia">{r.via === r.source ? '' : r.via}</span>
             ) : (
-              <div className="track">
-                <div
-                  style={{
-                    width: r.value * 10 + '%',
-                    background: r.positive ? 'var(--quiet)' : scale(r.value).fill,
-                  }}
-                />
+              <div className="track" aria-hidden="true">
+                {(!volumes || validCount(r.count)) && (
+                  <div
+                    style={{
+                      width: (volumes ? (100 * r.count!) / max : r.value * 10) + '%',
+                      background: volumes
+                        ? 'var(--primary)'
+                        : r.positive
+                          ? 'var(--quiet)'
+                          : scale(r.value).fill,
+                    }}
+                  />
+                )}
               </div>
             )}
-            <b>{r.positive || table ? r.raw : scoreText(r.value) + '/10'}</b>
+            <b>{r.positive || view === 'table' ? r.raw : scoreText(r.value) + '/10'}</b>
             <ExternalLink size={15} />
           </a>
         ))}
-        {!title.ratings.some((r) => r.source === 'Watch Peak') && (
-          <button type="button" onClick={rate} className="compare">
-            <Source name="Watch Peak" />
-            <small>{tr('Noter')}</small>
-            <b aria-label={tr('Sans note')}>—</b>
-            <Star size={15} />
-          </button>
-        )}
+        <p>
+          {tr(
+            'Les totaux additionnent les votes connus. Une personne peut voter sur plusieurs plateformes.',
+          )}
+        </p>
         {title.ratings.some(isPress) && (
           <p>
             {tr('Les notes de la presse sont affichées séparément et restent hors du score global.')}
@@ -580,7 +612,7 @@ export function Comparisons({ title, rate }: { title: Title; rate: () => void })
           <p>{tr('Les pourcentages d’avis positifs sont exclus de la moyenne.')}</p>
         )}
       </section>
-      <VoteDistribution ratings={title.ratings} />
+      <VoteDistribution key={title.id} ratings={title.ratings} />
     </>
   )
 }

@@ -32,7 +32,9 @@ export function openObservations(file = ':memory:', budget = 4 * 1024 * 1024) {
     if (
       incoming.imdbDaily ||
       incoming.ratings.some((r) => r.source === 'Watch Peak') ||
-      incoming.episodes.some((e) => e.scores['Watch Peak'] !== undefined)
+      incoming.episodes.some(
+        (e) => e.scores['Watch Peak'] !== undefined || e.voteCounts?.['Watch Peak'] !== undefined,
+      )
     )
       throw Error('Expected upstream data only')
     const previous = read(incoming.id)

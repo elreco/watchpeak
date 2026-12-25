@@ -6,6 +6,8 @@ Utiliser Node.js 24, copier `.env.example` dans `.env` et exécuter `npm ci`, pu
 
 Sur un projet Supabase personnel, appliquer tous les fichiers de `supabase/migrations` dans l’ordre. Le premier crée les votes et les agrégats. Le deuxième ajoute les campagnes, la gestion des abonnements et l’historique. Le troisième ajoute la liste privée et sa fonction de synchronisation. Sur une base existante, appliquer uniquement les migrations manquantes. La suppression d’un utilisateur entraîne celle de ses données liées. La migration ne crée et ne supprime aucun utilisateur.
 
+La migration `20261225165807_rating_breakdown.sql` ajoute `wp_score_details`. Elle calcule les moyennes, les effectifs et la répartition des votes publics du titre en une seule lecture. La répartition s’affiche à partir de cinq votes. Les installations qui utilisent encore `wp_scores` conservent les moyennes et les effectifs. Après une mise à niveau, redémarrer le serveur pour activer la nouvelle fonction.
+
 Renseigner `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et `PUBLIC_URL` avec l’origine du site, sans chemin. Autoriser son chemin `/auth/callback` dans Supabase Auth. Configurer les fournisseurs OAuth dans son propre projet. Le SDK web Apple utilise un Services ID et la même adresse de retour, enregistrée auprès d’Apple. Le fournisseur doit également accepter le Services ID dans Supabase.
 
 Les membres lancent leur première campagne sur `/espace`. Le lien privé de découverte donne à toute personne qui le possède accès à la question et aux résultats agrégés. Se connecter pour voter. Les votes sont distincts des notes d’une fiche. Une campagne fermée reste consultable.

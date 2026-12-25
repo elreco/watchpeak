@@ -158,6 +158,7 @@ test('Votes · fractions, RLS, privacy, broadcast years, cascades and daily thre
       '202612210001_watchpeak',
       '20261222185718_commerce',
       '20261224170137_import_legacy_votes',
+      '20261225165807_rating_breakdown',
     ]) {
       await pg.exec(await readFile('supabase/migrations/' + name + '.sql', 'utf8'))
     }
@@ -188,6 +189,14 @@ test('Votes · fractions, RLS, privacy, broadcast years, cascades and daily thre
     }
     await pg.exec('reset role')
     assert.equal(await count('wp_daily'), 0)
+    await pg.exec('set role anon')
+    const breakdown = async () =>
+      (
+        await pg.query<{ distribution: number[] | null; votes: number }>(
+          "select * from wp_score_details('series-tt0903747') order by season",
+        )
+      ).rows
+    assert.equal((await breakdown())[0].distribution, null)
     await as(6)
     await pg.exec("insert into wp_votes(title_id,score) values ('series-tt0903747',8.4)")
     await pg.exec('reset role;set role anon')
@@ -197,6 +206,10 @@ test('Votes · fractions, RLS, privacy, broadcast years, cascades and daily thre
     )
     assert.equal(Number(q.rows[0].score), 8.4)
     assert.equal(Number(q.rows[0].votes), 5)
+    const [main, ep] = await breakdown()
+    assert.deepEqual(main.distribution?.map(Number), [0, 0, 0, 0, 0, 0, 0, 5, 0, 0])
+    assert.equal(ep.distribution, null)
+    await assert.rejects(pg.exec('select * from wp_votes'), /permission denied/)
     await pg.exec('reset role')
     assert.equal(
       Number((await pg.query<{ score: string }>('select score from wp_daily')).rows[0].score),
@@ -211,7 +224,7 @@ test('Votes · fractions, RLS, privacy, broadcast years, cascades and daily thre
 
 test('Empty Watch Peak, episode links and trending cards never fabricate votes', () => {
   const scores = { IMDb: 8.5, Trakt: 8, TVmaze: 7.8 }
-  assert.deepEqual(scoreSources(scores).at(-1), ['Watch Peak', undefined])
+  assert.deepEqual(scoreSources(scores)[0], ['Watch Peak', undefined])
   assert.equal(Object.keys(scores).length, 3)
   assert.equal(scoreSources({ 'Watch Peak': 10 }).length, 1)
   const title = { id: home, ratings: [], traktSlug: 'breaking-bad' }

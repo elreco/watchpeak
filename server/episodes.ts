@@ -1,5 +1,5 @@
 import { detailCacheMs } from '../shared/freshness.ts'
-import { type Episode, keyOf } from '../shared/model.ts'
+import { type Episode, keyOf, validCount } from '../shared/model.ts'
 import { liveJson, optional, cached, cacheTime, dated, shouldRecheck } from './network.ts'
 
 import { hasTmdb, tmdb, tmdbTitle, traktId, traktHeaders } from './screen.ts'
@@ -139,8 +139,9 @@ export function matchSeasonRows(episodes: Episode[], rows: EpisodeRating[], sour
   for (const ep of episodes) {
     const row = map.get(keyOf(ep))
     if (!row || !datesAgree(ep.date, row.date)) continue
-    if (inRange(row.score) && row.votes && row.votes > 0) {
+    if (inRange(row.score) && validCount(row.votes)) {
       ep.scores[source] = row.score
+      ;(ep.voteCounts ??= {})[source] = row.votes
       if (row.cacheAt !== undefined) (ep.cacheAt ??= {})[source] = row.cacheAt
     }
     if (row.imdb && /^tt\d{7,10}$/.test(row.imdb)) {

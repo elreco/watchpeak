@@ -18,7 +18,7 @@ export function withoutScores(t: Title): Title {
     ...rest,
     cached: true,
     ratings: [],
-    episodes: t.episodes.map(({ imdbVotes, cacheAt, ...ep }) => ({ ...ep, scores: {} })),
+    episodes: t.episodes.map(({ imdbVotes, voteCounts, cacheAt, ...ep }) => ({ ...ep, scores: {} })),
   }
 }
 
@@ -39,13 +39,15 @@ export function currentTitle(t: Title, now: number) {
     const invalid = Object.keys(ep.scores).filter((source) => !valid(source, ep.cacheAt?.[source]))
     if (!invalid.length) return ep
     const scores = { ...ep.scores }
+    const voteCounts = { ...ep.voteCounts }
     const cacheAt = { ...ep.cacheAt }
     for (const source of invalid) {
       delete scores[source]
+      delete voteCounts[source]
       delete cacheAt[source]
     }
     changed = true
-    return { ...ep, scores, cacheAt, imdbVotes: scores.IMDb ? ep.imdbVotes : undefined }
+    return { ...ep, scores, voteCounts, cacheAt, imdbVotes: scores.IMDb ? ep.imdbVotes : undefined }
   })
   return !changed && ratings.length === t.ratings.length ? t : { ...t, ratings, episodes }
 }
@@ -91,7 +93,7 @@ export function mergeObservations(previous: Title, next: Title): Title {
   // are copied by the same checks as a normal update, including withdrawals.
   const grid =
     !next.episodes.length && previous.episodes.length
-      ? previous.episodes.map(({ scores, cacheAt, imdbVotes, ...ep }): Episode => ({
+      ? previous.episodes.map(({ scores, cacheAt, imdbVotes, voteCounts, ...ep }): Episode => ({
           ...ep,
           scores: {},
         }))
@@ -113,6 +115,12 @@ export function mergeObservations(previous: Title, next: Title): Title {
         continue
       if (row === ep) row = { ...ep, scores: { ...ep.scores }, cacheAt: { ...ep.cacheAt } }
       row.scores[source] = value
+      if (before.voteCounts?.[source] !== undefined || ep.voteCounts?.[source] !== undefined) {
+        row.voteCounts = { ...row.voteCounts }
+        const n = before.voteCounts?.[source]
+        if (n === undefined) delete row.voteCounts[source]
+        else row.voteCounts[source] = n
+      }
       row.cacheAt![source] = before.cacheAt?.[source] ?? priorTime
       if (source === 'IMDb') {
         row.imdbId = before.imdbId ?? row.imdbId

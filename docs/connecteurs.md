@@ -47,6 +47,10 @@ Le serveur interroge les plateformes **à la demande**. Seul l’import IMDb sur
 
 **Comment lire une note.** Une plateforme compte une fois, quel que soit le nombre de votes. Les notes sur 5 sont multipliées par deux, celles sur 100 divisées par dix. Une note RAWG de 4,25/5 et une moyenne Watch Peak de 8/10 donnent 8,25/10, affiché 8,3. Les avis positifs Steam et les notes presse ne changent pas cette moyenne. Un titre sans note comparable reste sans score. Chaque case de la grille utilise les notes disponibles pour cet épisode uniquement. Les cases absentes ne comptent jamais comme des zéros.
 
+**Votes et tendances.** Les totaux additionnent les votes publiés par les sources incluses. Ils ne mesurent pas une audience unique. Les avis Steam et les critiques de presse sont comptés séparément. La répartition des votes affiche uniquement les sources qui fournissent les dix classes de notes. Watch Peak la calcule dès cinq votes publics sur le titre, en excluant les épisodes. Les demi-points sont regroupés avec la note entière inférieure.
+
+Les [tendances quotidiennes TMDB](https://developer.themoviedb.org/reference/trending-all) sont relues à la demande toutes les dix minutes et les spectateurs en cours de visionnage sur [Trakt](https://developer.trakt.tv/docs/extended-info) toutes les deux minutes. Le classement commun rapproche les identifiants IMDb pour un même type de média. Il privilégie les titres présents dans les deux listes, puis la somme des rangs la plus basse. Chaque plateforme conserve son propre classement. Le serveur mémorise les identifiants en mémoire vive. Aucune écriture dans Supabase.
+
 ## Fonctionnement sans clé
 
 Watch Peak interroge chaque plateforme pour ses propres notes. Les connecteurs, le rapprochement des identifiants, les contrôles de fraîcheur et les calculs sont maintenus dans ce dépôt. Aucun abonnement à un agrégateur de notes n’est nécessaire. Une plateforme peut changer son API ou son quota. Sa panne ne déclenche jamais une lecture de notes chez un autre fournisseur.

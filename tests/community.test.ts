@@ -10,11 +10,14 @@ test('Une seule lecture Supabase par titre pour les vues simultanées, y compris
   let fail = false
   let withdrawn = false
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    assert.equal(String(url), 'https://test.supabase.invalid/rest/v1/rpc/wp_scores')
+    assert.equal(String(url), 'https://test.supabase.invalid/rest/v1/rpc/wp_score_details')
     const { media } = JSON.parse(String(init.body))
     queries.push(media)
     if (fail) return Response.json({ message: 'unavailable' }, { status: 400 })
-    const data = media === 'game-1' || withdrawn ? [] : [{ season: 0, episode: 0, score: 9, votes: 42 }]
+    const data =
+      media === 'game-1' || withdrawn
+        ? []
+        : [{ season: 0, episode: 0, score: 9, votes: 42, distribution: [0, 0, 0, 0, 0, 0, 0, 0, 42, 0] }]
     return Response.json(data)
   })
   const { community } = await import('../server/community.ts')
@@ -24,7 +27,8 @@ test('Une seule lecture Supabase par titre pour les vues simultanées, y compris
   const results = await Promise.all(Array.from({ length: 100 }, () => community('game-1')))
   assert.ok(results.every((rows) => rows.length === 0 && cacheTime(rows) === start))
   assert.equal((await votes('game-1')).overall, null)
-  assert.equal((await votes('game-2')).overall?.votes, 42)
+  assert.deepEqual((await votes('game-2')).overall, { season: 0, episode: 0, score: 9, votes: 42 })
+  assert.equal((await community('game-2'))[0].distribution?.[8], 42)
   assert.deepEqual(queries, ['game-1', 'game-2'])
   t.mock.timers.tick(refreshMs - 1)
   assert.equal(cacheTime(await community('game-1')), start)

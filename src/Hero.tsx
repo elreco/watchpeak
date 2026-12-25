@@ -1,6 +1,7 @@
 import { useLocale } from './Locale.tsx'
 import { ratingLinks } from '../shared/providerLinks.ts'
 import { Source } from './ui/Source.tsx'
+import { VoteCount } from './ui/VoteCount.tsx'
 import { useState } from 'react'
 import {
   Columns2,
@@ -15,8 +16,19 @@ import {
   Share2,
   RefreshCw,
   Star,
+  ArrowUpRight,
 } from 'lucide-react'
-import { aggregate, inAverage, home, scoreText, singular, type Title } from '../shared/model.ts'
+import {
+  aggregate,
+  inAverage,
+  home,
+  scoreText,
+  singular,
+  titleVotes,
+  communityName,
+  type Title,
+} from '../shared/model.ts'
+import { voteText } from '../shared/votes.ts'
 import { visit } from './Catalog.tsx'
 import { Button, IconButton } from './ui/components.tsx'
 import { Artwork } from './ui/feedback.tsx'
@@ -70,7 +82,8 @@ export function Hero({
   refresh?: () => void
   share: () => void
 }) {
-  const { tr, local, tag, locale } = useLocale()
+  const { tr, locale, local } = useLocale()
+  const own = title.ratings.find((r) => r.source === communityName)
   const external = ratingLinks(title, locale === 'fr')
 
   const [unavailable, setUnavailable] = useState(false)
@@ -104,44 +117,36 @@ export function Hero({
                   ? sourceCount + ' ' + tr(sourceCount > 1 ? 'sources' : 'source')
                   : tr('Sans note')}
               </small>
+              <VoteCount count={titleVotes(title.ratings)} compact />
             </span>
           </button>
           <div className="metricGroup">
-            {title.ratings.map((r) => (
-              <a
-                href={local(r.url)}
-                key={r.source}
-                target="_blank"
-                rel="noreferrer"
-                className="metric"
-                title={[r.via, r.count ? r.count.toLocaleString(tag) + ' ' + tr('votes') : '']
-                  .filter(Boolean)
-                  .join(' · ')}
-              >
-                <Source name={r.source} />
-                <small>
-                  {r.count
-                    ? new Intl.NumberFormat(tag, {
-                        notation: 'compact',
-                        maximumFractionDigits: 1,
-                      }).format(r.count)
-                    : null}
-                </small>
-                <b>{r.positive ? r.raw : scoreText(r.value)}</b>
-              </a>
-            ))}
-            {!title.ratings.some((r) => r.source === 'Watch Peak') && (
-              <button type="button" className="metric" onClick={rate}>
-                <Source name="Watch Peak" />
-                <small>{tr('Noter')}</small>
-                <b aria-label={tr('Sans note')}>—</b>
-              </button>
-            )}
+            <div className="metric communityMetric">
+              <Source name={communityName} />
+              {own ? <VoteCount rating={own} compact /> : <small>{tr('Sans note')}</small>}
+              <b aria-label={own ? undefined : tr('Sans note')}>{scoreText(own?.value)}</b>
+            </div>
+            {title.ratings
+              .filter((r) => r.source !== communityName)
+              .map((r) => (
+                <a
+                  href={r.url}
+                  key={r.source}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="metric"
+                  title={[r.via, voteText(r.count, locale, false, r)].filter(Boolean).join(' · ')}
+                >
+                  <Source name={r.source} />
+                  <VoteCount rating={r} icon compact />
+                  <b>{r.positive ? r.raw : scoreText(r.value)}</b>
+                </a>
+              ))}
             {external.map(({ source, href, search }) => {
               const label = tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + source
               return (
                 <a
-                  className="metric"
+                  className="metric referenceLink"
                   key={source}
                   href={href}
                   target="_blank"
@@ -150,8 +155,9 @@ export function Hero({
                   title={label}
                 >
                   <Source name={source} />
-                  <small>{tr(search ? 'Rechercher' : 'Voir')}</small>
-                  <b aria-label={tr('Sans note')}>—</b>
+                  <small>
+                    {tr(search ? 'Rechercher' : 'Voir la fiche')} <ArrowUpRight size={14} />
+                  </small>
                 </a>
               )
             })}

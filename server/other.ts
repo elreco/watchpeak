@@ -4,7 +4,7 @@ import { enrichEpisodes } from './episodes.ts'
 import { animeShows } from './crosswalk.ts'
 import { type Card, type Title, type Episode } from '../shared/model.ts'
 import { json, liveJson, optional, escapeQuery as enc, graph, cacheTime } from './network.ts'
-import { liveRating, unique, moreGameScores } from './ratings.ts'
+import { animeDistribution, liveRating, unique, moreGameScores } from './ratings.ts'
 const store = 'https://store.steampowered.com/'
 const steamApi = 'https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json='
 const ani = 'https://graphql.anilist.co'
@@ -113,7 +113,7 @@ export async function anime(id: string): Promise<Title> {
         ani,
         'query($id:Int){Media(idMal:$id,type:ANIME,isAdult:false){' +
           basics +
-          ' bannerImage averageScore genres duration episodes status format nextAiringEpisode { episode } }}',
+          ' bannerImage averageScore stats { scoreDistribution { score amount } } genres duration episodes status format nextAiringEpisode { episode } }}',
         { id: Number(key) },
       ),
     ),
@@ -169,7 +169,10 @@ export async function anime(id: string): Promise<Title> {
     }
   }
   const ratings = unique([
-    liveRating(d, 'AniList', 'AniList', 'https://anilist.co/anime/' + a?.id, a?.averageScore, 100),
+    animeDistribution(
+      liveRating(d, 'AniList', 'AniList', 'https://anilist.co/anime/' + a?.id, a?.averageScore, 100),
+      a?.stats?.scoreDistribution,
+    ),
     m &&
     Number.isFinite(m.mean) &&
     m.mean >= 1 &&
@@ -186,13 +189,16 @@ export async function anime(id: string): Promise<Title> {
           m.num_scoring_users,
         )
       : undefined,
-    liveRating(
-      kitsu,
-      'Kitsu',
-      'Kitsu',
-      'https://kitsu.app/anime/' + k?.id,
-      k?.attributes?.averageRating,
-      100,
+    animeDistribution(
+      liveRating(
+        kitsu,
+        'Kitsu',
+        'Kitsu',
+        'https://kitsu.app/anime/' + k?.id,
+        k?.attributes?.averageRating,
+        100,
+      ),
+      k?.attributes?.ratingFrequencies,
     ),
   ])
   const props: Card = a

@@ -15,7 +15,13 @@ export function findPicks(q: string) {
     .map(({ id, name, kind, year }) => ({ id, name, kind, year }))
 }
 export async function votes(id: string) {
-  const rows = await community(id)
+  // Keep the published REST and MCP response contract independent of UI histograms.
+  const rows = (await community(id)).map(({ season, episode, score, votes }) => ({
+    season,
+    episode,
+    score,
+    votes,
+  }))
   return {
     id,
     scale: 10,

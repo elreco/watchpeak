@@ -1,7 +1,7 @@
 import { igdbGame } from './igdb.ts'
 import { allocineFeed } from './partners.ts'
 import { reserveRawg } from './rawg-budget.ts'
-import type { Rating, Episode } from '../shared/model.ts'
+import { validCount, type Rating, type Episode } from '../shared/model.ts'
 import { hasTmdb, tmdbTitle, traktId, traktHeaders } from './screen.ts'
 import { liveJson as json, optional, escapeQuery as enc, cacheTime, shouldRecheck } from './network.ts'
 
@@ -22,7 +22,7 @@ export function rating(
     url,
     value: (v * 10) / base,
     raw: positive ? Number(v.toFixed(1)) + ' %' : Number(v.toFixed(2)) + '/' + base,
-    count,
+    count: validCount(count) ? count : undefined,
     positive,
   }
 }
@@ -38,7 +38,39 @@ export function withDistribution(r: Rating | undefined, distribution: unknown) {
     (_, i) => (distribution as Record<string, number>)[String(i + 1)],
   )
   if (!bins.every((n) => Number.isSafeInteger(n) && n >= 0) || !bins.some((n) => n > 0)) return r
-  return { ...r, distribution: bins }
+  const total = bins.reduce((sum, n) => sum + n, 0)
+  return validCount(total) ? { ...r, distribution: bins, count: r.count ?? total } : r
+}
+// Count scored entries only. Watch-list size, popularity and follower counts
+// aren't votes. A partial histogram cannot be used to infer a total.
+export function animeDistribution(r: Rating | undefined, values: unknown) {
+  if (!r || !values || typeof values !== 'object') return r
+  const bins: Record<number, number> = {}
+  if (r.source === 'AniList' && Array.isArray(values)) {
+    if (values.length !== 10) return r
+    for (const entry of values) {
+      const score = entry?.score
+      if (
+        !Number.isInteger(score) ||
+        score < 10 ||
+        score > 100 ||
+        score % 10 ||
+        Object.hasOwn(bins, score / 10)
+      )
+        return r
+      bins[score / 10] = entry.amount
+    }
+  } else if (r.source === 'Kitsu' && !Array.isArray(values)) {
+    // Kitsu's 2..20 scale uses half points. The 8 bucket contains 8 and 8.5.
+    for (let k = 2; k <= 20; k++) {
+      const raw = (values as Record<number, unknown>)[k]
+      const amount = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw
+      if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0) return r
+      const slot = Math.floor(k / 2)
+      bins[slot] = (bins[slot] ?? 0) + amount
+    }
+  }
+  return withDistribution(r, bins)
 }
 export const unique = (list: (Rating | undefined)[]) => {
   const scores = new Map<string, Rating>()

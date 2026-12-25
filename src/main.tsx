@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import type { PageData } from '../shared/pages.ts'
 import './style.css'
+import './votes.css'
 
 const element = document.getElementById('root')!
 const page: PageData = JSON.parse(document.getElementById('wp-page')!.textContent!)

@@ -1,6 +1,7 @@
-import { aggregate, scoreText, singular, type Title } from './model.ts'
+import { voteText } from './votes.ts'
+import { aggregate, communityFirst, episodeVotes, scoreText, singular, type Title } from './model.ts'
 import { allSources, episodeCoverage, code, points, analyze } from './analytics.ts'
-import { languages, translator, type Locale } from './locale.ts'
+import { translator, type Locale } from './locale.ts'
 import { scope } from './share.ts'
 
 export const palettes = {
@@ -92,7 +93,9 @@ export function shareSelection(title: Title, search: string, choice?: string) {
   }
   const options = [
     allSources,
-    ...[...hints.keys()].filter((name) => name !== allSources).sort((a, b) => a.localeCompare(b)),
+    ...[...hints.keys()]
+      .filter((name) => name !== allSources)
+      .sort((a, b) => communityFirst(a, b) || a.localeCompare(b)),
   ]
   const selected = filter.source ?? allSources
   const fallback = !!params.get('source') && !filter.source
@@ -111,18 +114,17 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
   const stats = !!top || !!season || (!!rows.length && !title.ratings.length)
   const score = stats ? avg : global
   const positive = !stats && global == null ? selected.find((x) => x.positive) : undefined
-  const format = new Intl.NumberFormat(languages[locale].tag, {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  })
-  const sources = selected.map((r) => ({
-    name: r.source,
-    label: tr(r.source),
-    v: r.value,
-    score: r.positive ? r.raw : scoreText(r.value),
-    votes: r.count ? format.format(r.count) + ' ' + tr('votes') : '',
-    positive: !!r.positive,
-  }))
+  const episodeTotal = rated.reduce((n, ep) => n + (episodeVotes(ep, source) ?? 0), 0)
+  const sources = [...selected]
+    .sort((a, b) => communityFirst(a.source, b.source))
+    .map((r) => ({
+      name: r.source,
+      label: tr(r.source),
+      v: r.value,
+      score: r.positive ? r.raw : scoreText(r.value),
+      votes: voteText(r.count, locale, true, r),
+      positive: !!r.positive,
+    }))
   const grid = gridPage(stats ? rows : [], vertical, axes === 'seasons', page)
   const coverage = rated.length + '/' + data.length + ' ' + tr('notés')
   const suffix = grid.total > 1 ? tr('Extrait') + ' ' + grid.index + '/' + grid.total : ''
@@ -159,8 +161,9 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
     source,
     best: top ? code(top) : null,
     peak: top?.v ?? null,
+    episodeVotes: voteText(episodeTotal, locale, true),
     count: stats
-      ? [coverage, suffix].filter(Boolean).join('  ·  ')
+      ? [coverage, !source && voteText(episodeTotal, locale, true), suffix].filter(Boolean).join('  ·  ')
       : sources.length + ' ' + tr(sources.length === 1 ? 'source' : 'sources'),
     sources,
     none: tr('Sans note'),

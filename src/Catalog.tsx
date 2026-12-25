@@ -1,5 +1,6 @@
 import { language, localURL, localTitle } from '../shared/locale.ts'
 import { useLocale } from './Locale.tsx'
+import { VoteCount } from './ui/VoteCount.tsx'
 import { Source } from './ui/Source.tsx'
 import { displayTitle, suggestionsFor } from './loading.ts'
 import { refreshMs } from '../shared/freshness.ts'
@@ -12,6 +13,7 @@ import {
   scoreText,
   aggregate,
   inAverage,
+  titleVotes,
   type Title,
   type Card,
   type Kind,
@@ -327,8 +329,8 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
     ...new Set([
       ...(kind === 'game' ? ['Steam'] : []),
       'Score global',
-      ...list.flatMap((t) => t.ratings.map((r) => r.source)).sort(),
       'Watch Peak',
+      ...list.flatMap((t) => t.ratings.map((r) => r.source)).sort(),
     ]),
   ]
   const current = sources.includes(sort) ? sort : sources[0]
@@ -428,10 +430,15 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
                           ))}
                       </small>
                     </span>
-                    <strong style={{ color: scale(score(t)).label }}>
+                    <strong className="ratingVolume" style={{ color: scale(score(t)).label }}>
                       {current === 'Steam'
                         ? t.ratings.find((r) => r.source === current)?.raw
                         : scoreText(score(t))}
+                      <VoteCount
+                        count={titleVotes(t.ratings, current === 'Score global' ? undefined : current)}
+                        rating={t.ratings.find((r) => r.source === current)}
+                        compact
+                      />
                     </strong>
                     <ChevronRight />
                   </a>

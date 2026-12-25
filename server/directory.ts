@@ -3,7 +3,8 @@ import { detail, selection } from './catalog.ts'
 import { community } from './community.ts'
 import { optional, cached } from './network.ts'
 import { picks } from '../shared/picks.ts'
-import { mergeCommunity, type Title } from '../shared/model.ts'
+import { mergeCommunity, episodeVotes, type Title } from '../shared/model.ts'
+import { points } from '../shared/analytics.ts'
 import type { Editorial } from '../shared/pages.ts'
 import { snapshot } from './snapshots.ts'
 
@@ -11,18 +12,21 @@ export const editorial = snapshot<Editorial>('editorial')
 const latest = new Map<string, Title>()
 const base = new Map(selection().map((t) => [t.id, t]))
 export function summary(item: Title): Title {
-  const rated = item.episodes.filter((e) => e.tvmazeUrl && e.scores.TVmaze > 0)
-  const best = rated.sort((a, b) => b.scores.TVmaze - a.scores.TVmaze)[0]
+  const rated = points(item.episodes).filter((e) => e.v != null)
+  const best = rated.reduce<(typeof rated)[number] | undefined>(
+    (top, e) => (!top || e.v! > top.v! ? e : top),
+    undefined,
+  )
   const peak = best
     ? {
         season: best.s,
         episode: best.e,
         name: best.name,
-        score: best.scores.TVmaze,
-        cacheAt: best.cacheAt?.TVmaze,
+        score: best.v!,
+        sources: Object.keys(best.scores).length,
+        votes: episodeVotes(best),
         image: best.image,
         count: rated.length,
-        url: best.tvmazeUrl!,
       }
     : item.peak
   return {

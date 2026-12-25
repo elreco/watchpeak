@@ -15,6 +15,7 @@ import { duelPath, comparisonIds, sourceRows } from '../shared/compare.ts'
 import { titlePath } from '../shared/pages.ts'
 import { Finder } from './Catalog.tsx'
 import { Source } from './ui/Source.tsx'
+import { VoteCount } from './ui/VoteCount.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
 import { comparisonSlots } from './loading.ts'
 import { Button, Field, Modal } from './ui/components.tsx'
@@ -27,7 +28,10 @@ import './compare.css'
 function Bar({ rating }: { rating?: Rating }) {
   return (
     <span className="duelBar">
-      <b>{rating ? (rating.positive ? rating.raw : scoreText(rating.value)) : '—'}</b>
+      <b>
+        {rating ? (rating.positive ? rating.raw : scoreText(rating.value)) : '—'}
+        <VoteCount rating={rating} icon compact />
+      </b>
       <span>{rating && <i style={{ width: Math.min(100, rating.value * 10) + '%' }} />}</span>
     </span>
   )
@@ -37,12 +41,12 @@ export function DuelChart({ a, b, pending }: { a?: Title; b?: Title; pending?: b
   const { tr, local } = useLocale()
   const rows = a && b ? sourceRows(a, b) : []
   if (a && b && !rows.some((r) => r.name === 'Watch Peak'))
-    rows.push({ name: 'Watch Peak', key: 'Watch Peak/10', left: undefined, right: undefined })
+    rows.unshift({ name: 'Watch Peak', key: 'Watch Peak/10', left: undefined, right: undefined })
   return (
     <div className="duelChart" aria-busy={!!pending}>
       <h3>{tr('Les notes par plateforme')}</h3>
       {rows.map((r) => (
-        <div className="duelRow" key={r.key}>
+        <div className="duelRow" key={r.key} data-community={r.name === 'Watch Peak'}>
           <Bar rating={r.left} />
           <Source name={r.name} />
           <Bar rating={r.right} />

@@ -32,6 +32,8 @@ test('REST et MCP partagent droits et compteur Studio, sans appel à un service 
     if (req.body.digest !== digest) return res.json(null)
     res.json(remaining > 0 ? --remaining : -1)
   })
+  // Simulate a self-hosted database that has not installed the histogram RPC yet.
+  mock.post('/rest/v1/rpc/wp_score_details', (_, res) => res.status(404).json({ code: 'PGRST202' }))
   mock.post('/rest/v1/rpc/wp_scores', (req, res) =>
     res.json(req.body.media === home ? [overall, best] : []),
   )

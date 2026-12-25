@@ -47,6 +47,17 @@ export function Method() {
           'Chaque note est ramenée sur 10. Chaque plateforme compte une fois et a le même poids, quel que soit le nombre de votes.',
         )}
       </p>
+      <p>
+        {tr(
+          'Les totaux additionnent les votes connus. Une personne peut voter sur plusieurs plateformes.',
+        )}
+      </p>
+      <p>
+        <Source name="Watch Peak" /> ·{' '}
+        {tr(
+          'La répartition Watch Peak apparaît dès cinq votes publics sur le titre. Les notes des épisodes sont comptées séparément.',
+        )}
+      </p>
       <div className="panel worked">
         <strong>{tr('Exemple de calcul')}</strong>
         <p>
@@ -91,6 +102,13 @@ export function Method() {
       <p>
         {tr(
           'Les séries consécutives et les variations s’arrêtent à chaque changement de saison ou épisode manquant. Les classements portent sur la sélection éditoriale de Watch Peak. Ils évoluent avec les sources disponibles et ne constituent pas un classement universel.',
+        )}
+      </p>
+      <h2>{tr('Tendances du moment')}</h2>
+      <p>
+        {tr('Watch Peak croise les tendances du jour de TMDB avec les audiences en direct de Trakt.')}{' '}
+        {tr(
+          'Les titres présents dans les deux classements passent en tête, puis la somme de leurs rangs les départage.',
         )}
       </p>
       <h2>{tr('D’où viennent les notes ?')}</h2>

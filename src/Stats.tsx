@@ -1,9 +1,10 @@
 import { useLocale } from './Locale.tsx'
+import { voteText } from '../shared/votes.ts'
 import { Source } from './ui/Source.tsx'
 import { useState } from 'react'
 import { ChartColumnIncreasing, TrendingUp, Layers3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { analyze, measures, code, type Point } from '../shared/analytics.ts'
-import { num, scoreText, inAverage, type Rating } from '../shared/model.ts'
+import { communityFirst, scoreText, inAverage, type Rating } from '../shared/model.ts'
 import { scale, bands } from './ui/scale.ts'
 import { Choice } from './ui/components.tsx'
 
@@ -264,20 +265,24 @@ export function SourceStats({ ratings }: { ratings: Rating[] }) {
 }
 
 export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
-  const { tr } = useLocale()
+  const { tr, locale, tag } = useLocale()
 
-  const choices = ratings.filter((r) => r.distribution?.length === 10)
+  const choices = ratings
+    .filter((r) => r.distribution?.length === 10 && r.distribution.some((n) => n > 0))
+    .sort((a, b) => communityFirst(a.source, b.source))
   const [source, pick] = useState('')
   const current = choices.find((r) => r.source === source) ?? choices[0]
   if (!current) return null
   const bars = current.distribution!
+  const grouped = ['Kitsu', 'Watch Peak'].includes(current.source)
+  const label = (i: number) => (grouped && i === 0 ? '<2' : String(i + 1))
   const total = bars.reduce((sum, n) => sum + n, 0)
   const max = Math.max(...bars)
   const high = bars.slice(7).reduce((sum, n) => sum + n, 0)
   return (
     <section className="panel distribution viewerScores">
       <div className="tools">
-        <h2>{tr('Notes des spectateurs')}</h2>
+        <h2>{tr('Répartition des votes')}</h2>
         {choices.length > 1 ? (
           <Choice
             sources
@@ -290,27 +295,40 @@ export function VoteDistribution({ ratings }: { ratings: Rating[] }) {
           <Source name={current.source} />
         )}
       </div>
+      <p>
+        {tr('Seules les sources qui détaillent les votes par note apparaissent ici.')}{' '}
+        {grouped &&
+          tr('Les notes décimales sont regroupées par unité. Par exemple, 8,5 compte dans la barre 8.')}
+      </p>
       <div className="hist" role="list">
         {bars.map((n, i) => (
           <div
             key={i}
             role="listitem"
-            title={num(n) + ' ' + tr('votes sur') + ' ' + num(total)}
-            aria-label={i + 1 + ' ' + tr('sur 10 ·') + ' ' + num(n) + ' ' + tr('votes')}
+            title={n.toLocaleString(tag) + ' ' + tr('votes sur') + ' ' + total.toLocaleString(tag)}
+            aria-label={
+              label(i) +
+              ' ' +
+              tr('sur 10 ·') +
+              ' ' +
+              n.toLocaleString(tag) +
+              ' ' +
+              tr(n === 1 ? 'vote' : 'votes')
+            }
           >
             <span>{Math.round((n / total) * 100)} %</span>
             <i
               style={{
-                height: 3 + (n / max) * 98,
+                height: n ? 3 + (n / max) * 98 : 0,
                 background: i < 7 ? 'var(--primary)' : scale(i + 1).fill,
               }}
             />
-            <small>{i + 1}</small>
+            <small>{label(i)}</small>
           </div>
         ))}
       </div>
       <p>
-        {num(total)} {tr('votes ·')} {Math.round((high / total) * 100)}{' '}
+        {voteText(total, locale)} · {Math.round((high / total) * 100)}{' '}
         {tr('% des spectateurs donnent au moins 8 sur 10.')}
       </p>
     </section>

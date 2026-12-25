@@ -435,7 +435,7 @@ export function paintShare(
     // Episode providers may have no overall score. Always credit the chosen
     // provider, without repeating the title score or borrowing someone else's.
     const chips = source
-      ? [{ name: source, label: tr(source), detail: sources[0]?.votes || tr('Source des notes') }]
+      ? [{ name: source, label: tr(source), detail: m.episodeVotes || tr('Source des notes') }]
       : sources.map((a) => ({ name: a.name, label: a.label, detail: a.score }))
     const n = chips.length
     const count = Math.max(1, Math.ceil(n / Math.max(1, Math.ceil(n / 4))))
@@ -451,7 +451,7 @@ export function paintShare(
       const inset = v ? 15 : 9
       const numWidth = source ? sw * 0.46 : v ? 62 : 37
       d.enter(0.35 + i * 0.044, 12, () => {
-        d.rect(sx, y - chipH / 2, sw, chipH, v ? 13 : 9, '#222537')
+        d.rect(sx, y - chipH / 2, sw, chipH, v ? 13 : 9, a.name === 'Watch Peak' ? '#3b315a' : '#222537')
         sourceMark(
           d,
           a.name,
@@ -515,6 +515,8 @@ export function paintShare(
         const bar = x + w * (v ? 0.32 : 0.34)
         const length = w * (v ? 0.49 : 0.55)
         d.enter(0.54 + (0.65 * i) / n, 26, () => {
+          if (a.name === 'Watch Peak')
+            d.rect(x - 9, cy - step * 0.47, w + 18, step * 0.94, 10, '#352e50')
           const sub = !!a.votes && v && step > 70
           sourceMark(d, a.name, a.label, x, cy - (sub ? 12 : 0), w * (v ? 0.29 : 0.18), fs)
           if (a.votes && (sub || !v))

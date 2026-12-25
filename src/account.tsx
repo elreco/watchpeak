@@ -1,4 +1,6 @@
 import { refreshMs } from '../shared/freshness.ts'
+import { readScores } from '../shared/community.ts'
+import { VoteCount } from './ui/VoteCount.tsx'
 import { useLocale } from './Locale.tsx'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import type { PageData } from '../shared/pages.ts'
@@ -13,6 +15,7 @@ import {
   type UserVotes,
   keyOf,
   scoreSources,
+  episodeVotes,
   scoreText,
   type Title,
 } from '../shared/model.ts'
@@ -157,13 +160,12 @@ export function useAccount(page: PageData, id: string, revision: number, listDia
     })
     // Only the voter asks for a fresh aggregate after a successful write.
     const at = Date.now()
-    void db
-      .rpc('wp_scores', { media: id })
-      .abortSignal(AbortSignal.timeout(8000))
-      .then(({ data, error }) => {
-        setCommunityError(!!error)
-        if (!error && data) setSnapshot((prev) => (prev.at > at ? prev : { rows: data, at }))
+    void readScores(db, id, AbortSignal.timeout(8000))
+      .then((data) => {
+        setCommunityError(false)
+        setSnapshot((prev) => (prev.at > at ? prev : { rows: data, at }))
       })
+      .catch(() => setCommunityError(true))
   }
   const list = useWatchlist(db, userId, !config || ready, page.path, listDialog)
   return {
@@ -737,7 +739,10 @@ function VoteForm({
                 const href = episodeSourceUrl(title, episode, source)
                 const row = (
                   <>
-                    <Source name={source} />
+                    <span className="episodeIdentity">
+                      <Source name={source} />
+                      <VoteCount count={episodeVotes(episode, source)} />
+                    </span>
                     <b>
                       {scoreText(n)}
                       {n != null && <small>/10</small>}
@@ -756,7 +761,9 @@ function VoteForm({
                     {row}
                   </a>
                 ) : (
-                  <div key={source}>{row}</div>
+                  <div key={source} data-community={source === 'Watch Peak'}>
+                    {row}
+                  </div>
                 )
               })}
               {!Object.keys(episode.scores).length && (

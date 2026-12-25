@@ -46,8 +46,9 @@ export type Editorial = {
   date: string
   items: Record<string, { poster?: string; url: string }>
 }
-export type TrendingItem = Card & { watchers: number }
-export type Trending = { at: number; items: TrendingItem[] }
+export type DailyItem = Card & { votes?: number }
+export type TrendingItem = DailyItem & { watchers: number }
+export type Trending = { at: number; items: TrendingItem[]; daily?: DailyItem[] }
 export type PageData = {
   trending?: Trending
   locale?: Locale

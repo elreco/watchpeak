@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { readScores } from '../shared/community.ts'
 import { refreshMs } from '../shared/freshness.ts'
 import { cached, dated } from './network.ts'
 import type { Community } from '../shared/model.ts'
@@ -24,10 +25,7 @@ export async function community(id: string): Promise<Community[]> {
   // and community APIs share one in-flight request per title and machine.
   return cached('community:' + id, refreshMs, async () => {
     try {
-      const { data, error } = await db
-        .rpc('wp_scores', { media: id })
-        .abortSignal(AbortSignal.timeout(4500))
-      if (error || !Array.isArray(data)) throw Error('Votes indisponibles')
+      const data = await readScores(db, id, AbortSignal.timeout(4500))
       last.delete(id)
       if (last.size >= 128) last.delete(last.keys().next().value!)
       last.set(id, dated(data, Date.now()))

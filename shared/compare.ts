@@ -1,4 +1,4 @@
-import { validId, type Title } from './model.ts'
+import { validId, communityFirst, type Title } from './model.ts'
 import { picks } from './picks.ts'
 export const firstFilm = 'movie-tt0816692'
 export const nextFilm = 'movie-tt15239678'
@@ -20,7 +20,7 @@ export function duelPath(left: string, right: string) {
 export function sourceRows(a: Title, b: Title) {
   const key = (r: Title['ratings'][number]) => r.source + (r.positive ? '%' : '/10')
   return Array.from(new Map([...a.ratings, ...b.ratings].map((r) => [key(r), r])).values())
-    .sort((x, y) => Number(!!x.positive) - Number(!!y.positive))
+    .sort((x, y) => communityFirst(x.source, y.source) || Number(!!x.positive) - Number(!!y.positive))
     .map((r) => ({
       name: r.source,
       key: key(r),

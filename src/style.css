@@ -360,7 +360,7 @@ button.compare {
   width: 100%;
   text-align: left;
 }
-.metric:hover {
+a.metric:hover {
   background: var(--raised);
 }
 .metric small {

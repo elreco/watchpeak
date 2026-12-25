@@ -1,6 +1,7 @@
 import { localTitle } from '../shared/locale.ts'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import { LocaleContext, useLocale } from './Locale.tsx'
+import { voteText } from '../shared/votes.ts'
 import { Source } from './ui/Source.tsx'
 import { currentTitle } from '../shared/freshness.ts'
 import { useClock } from './useClock.ts'
@@ -87,7 +88,7 @@ export function App({ page }: { page: PageData }) {
   )
 }
 function Page({ page }: { page: PageData }) {
-  const { tr, local, locale, tag } = useLocale()
+  const { tr, local, locale } = useLocale()
 
   const { path, selection } = page
   const [returnPath, setReturnPath] = useState('/')
@@ -291,7 +292,7 @@ function Page({ page }: { page: PageData }) {
                 </div>
               )
             )}
-            {!resolving && <Comparisons title={title} rate={() => rate(null)} />}
+            {!resolving && <Comparisons title={title} vote={vote} rate={() => rate(null)} />}
             <TitleOverview title={title} />
             {others.length > 0 && (
               <section className="also">
@@ -398,21 +399,6 @@ function Page({ page }: { page: PageData }) {
                 )}
               </p>
               <div className="sourceList">
-                {title?.ratings.map((r) => (
-                  <p className="sourceInfo" key={r.source}>
-                    <b>
-                      <Source name={r.source} /> · {r.raw}
-                    </b>
-                    <span>
-                      {[
-                        r.via === r.source ? '' : r.via,
-                        r.count ? r.count.toLocaleString(tag) + ' ' + tr('votes') : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </p>
-                ))}
                 {title && !title.ratings.some((r) => r.source === 'Watch Peak') && (
                   <p className="sourceInfo">
                     <b>
@@ -421,6 +407,18 @@ function Page({ page }: { page: PageData }) {
                     <span>{tr('Sans note')}</span>
                   </p>
                 )}
+                {title?.ratings.map((r) => (
+                  <p className="sourceInfo" key={r.source}>
+                    <b>
+                      <Source name={r.source} /> · {r.raw}
+                    </b>
+                    <span>
+                      {[r.via === r.source ? '' : r.via, voteText(r.count, locale, false, r)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </p>
+                ))}
               </div>
               {title?.ratings.some(isPress) && (
                 <p>
