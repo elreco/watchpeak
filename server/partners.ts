@@ -1,5 +1,5 @@
 import { constants } from 'node:fs'
-import { frenchId } from './allocine.ts'
+import { frenchId, allocinePage } from './allocine.ts'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -161,6 +161,7 @@ export async function allocineFeed(id: string, series: boolean) {
   const { ALLOCINE_RATINGS_DIR, ALLOCINE_FEED_URL, ALLOCINE_FEED_TOKEN } = process.env
   if (!titleId.safeParse(id).success) return []
   const type = series ? 'series' : 'movie'
+  const known = frenchId(type + '-' + id)
   let data
   if (ALLOCINE_RATINGS_DIR) {
     data = await optional(localScore(ALLOCINE_RATINGS_DIR, type, id))
@@ -169,8 +170,9 @@ export async function allocineFeed(id: string, series: boolean) {
     url.searchParams.set('imdbId', id)
     url.searchParams.set('type', type)
     data = await liveJson(url.href, { redirect: 'error', headers: auth(ALLOCINE_FEED_TOKEN) }, 3200)
+  } else if (process.env.ALLOCINE_DIRECT === '1' && known) {
+    data = await optional(allocinePage(id, series, known))
   } else return []
-  const known = frenchId(type + '-' + id)
   if (
     data?.imdbId !== id ||
     data.type !== type ||

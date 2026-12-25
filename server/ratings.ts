@@ -98,7 +98,7 @@ export function attachEpisodes(
 export async function moreScores(id: string, series: boolean) {
   const type = series ? 'show' : 'movie'
   const jobs: Promise<(Rating | undefined)[]>[] = []
-  if (env.ALLOCINE_RATINGS_DIR || env.ALLOCINE_FEED_URL)
+  if (env.ALLOCINE_RATINGS_DIR || env.ALLOCINE_FEED_URL || env.ALLOCINE_DIRECT === '1')
     jobs.push(
       allocineFeed(id, series).then((rows) =>
         rows.map((row) => liveRating(row, row.source, 'AlloCiné', row.url, row.value, 5, row.count)),

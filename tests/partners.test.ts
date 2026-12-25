@@ -5,7 +5,7 @@ import { currentTitle } from '../shared/freshness.ts'
 import { allocineIds, imdbEpisodeLink, ratingLinks } from '../shared/providerLinks.ts'
 import { picks } from '../shared/picks.ts'
 import { cacheTime } from '../server/network.ts'
-import { imdbGraph, attachImdb } from '../server/partners.ts'
+import { imdbGraph, attachImdb, allocineFeed } from '../server/partners.ts'
 import { liveRating, moreScores, unique } from '../server/ratings.ts'
 
 function configure(t: TestContext, settings: Record<string, string>) {
@@ -172,6 +172,7 @@ test('AlloCiné sépare les notes presse et public, vérifie les identifiants et
   configure(t, {
     ALLOCINE_FEED_URL: 'https://partner.example/ratings',
     ALLOCINE_FEED_TOKEN: 'test',
+    ALLOCINE_DIRECT: '1',
     TRAKT_CLIENT_ID: '',
   })
   const data = {
@@ -213,6 +214,104 @@ test('AlloCiné sépare les notes presse et public, vérifie les identifiants et
   assert.deepEqual(unique(await moreScores(id, false)), [])
 })
 
+function allocineHTML(url: string, type: string, ratingCount?: number) {
+  const title = {
+    '@type': type,
+    url,
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: 4.1,
+      bestRating: 5,
+      ratingCount,
+      reviewCount: 44,
+    },
+  }
+  return (
+    '<link rel="canonical" href="' +
+    url +
+    '" />' +
+    '<div class="rating-holder rating-holder-3">' +
+    '<div class="rating-item"><span class="rating-title"> Spectateurs </span><span class="stareval-note">4,1</span><span class="stareval-review light"> 158 notes, 44 critiques</span></div>' +
+    '<div class="rating-item"><span class="rating-title"> Presse </span><span class="stareval-note">3,7</span><span class="stareval-review light"> 17 critiques</span></div>' +
+    '<script type="application/ld+json">' +
+    JSON.stringify({ '@graph': [{ '@type': 'WebPage', url }, title] }) +
+    '</script>'
+  )
+}
+
+const directSettings = {
+  ALLOCINE_RATINGS_DIR: '',
+  ALLOCINE_FEED_URL: '',
+  ALLOCINE_DIRECT: '1',
+  TRAKT_CLIENT_ID: '',
+  ALLOCINE_FEED_TOKEN: 'private-test',
+}
+
+test('AlloCiné direct · une seule fiche par titre, votes et critiques distincts, âge du cache conservé', async (t) => {
+  configure(t, directSettings)
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    calls.push(url)
+    assert.equal(options.redirect, 'error')
+    assert.equal(new Headers(options.headers).has('authorization'), false)
+    const series = url.includes('/series/')
+    return new Response(allocineHTML(url, series ? 'TVSeries' : 'Movie', 158), {
+      headers: { 'content-type': 'text/html; charset=UTF-8', age: '600' },
+    })
+  })
+  const results = await Promise.all([
+    moreScores(id, true),
+    moreScores('tt0816692', false),
+    moreScores(id, true),
+  ])
+  for (const rows of results) {
+    const ratings = unique(rows)
+    assert.deepEqual(
+      ratings.map((r) => [r.source, r.count, r.value]),
+      [
+        ['AlloCiné', 158, 8.2],
+        ['AlloCiné presse', 17, 7.4],
+      ],
+    )
+    assert.ok(ratings.every((r) => r.cacheAt! <= Date.now() - 600000))
+    assert.equal(aggregate(ratings), 8.2)
+  }
+  assert.deepEqual(await allocineFeed(id, false), [])
+  assert.deepEqual(await allocineFeed('tt0000000000', true), [])
+  assert.deepEqual(calls, [
+    'https://www.allocine.fr/series/ficheserie_gen_cserie=3517.html',
+    'https://www.allocine.fr/film/fichefilm_gen_cfilm=114782.html',
+  ])
+})
+
+test('AlloCiné direct · aucune confusion entre titres, compteurs, échelles et catégories', async (t) => {
+  configure(t, directSettings)
+  const req = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const body = allocineHTML(
+      url,
+      url.includes('7157') ? 'Movie' : 'TVSeries',
+      url.includes('19156') ? undefined : 158,
+    )
+    if (url.includes('16950')) return new Response(body, { status: 403 })
+    const html = url.includes('26062')
+      ? body.replace('cserie=26062', 'cserie=3517')
+      : url.includes('22429')
+        ? body.replace('"bestRating":5', '"bestRating":10')
+        : body
+    return new Response(html, { headers: { 'content-type': 'text/html', age: '200' } })
+  })
+  for (const imdb of ['tt0944947', 'tt11280740', 'tt3032476'])
+    assert.deepEqual(await allocineFeed(imdb, true), [])
+  for (const imdb of ['tt4574334', 'tt7366338']) {
+    const result = await allocineFeed(imdb, true)
+    assert.deepEqual(
+      result.map((r) => r.source),
+      ['AlloCiné presse'],
+    )
+  }
+  assert.equal(req.mock.callCount(), 5)
+})
+
 test('Les liens directs ne sont jamais des notes et les fiches françaises ouvrent la bonne catégorie', () => {
   const films = picks.filter((t) => ['series', 'movie'].includes(t.kind))
   assert.equal(Object.keys(allocineIds).length, films.length)
@@ -242,8 +341,7 @@ test('Les liens directs ne sont jamais des notes et les fiches françaises ouvre
 test('AlloCiné utilise exclusivement des identifiants locaux non ambigus, même hors sélection', async (t) => {
   const { frenchId } = await import('../server/allocine.ts')
   const { matchIdentifiers } = await import('../scripts/allocine-links.ts')
-  const { allocineFeed } = await import('../server/partners.ts')
-  configure(t, { ALLOCINE_RATINGS_DIR: '', ALLOCINE_FEED_URL: '' })
+  configure(t, { ALLOCINE_RATINGS_DIR: '', ALLOCINE_FEED_URL: '', ALLOCINE_DIRECT: '' })
   const req = t.mock.method(globalThis, 'fetch', async () => {
     throw Error('Network forbidden')
   })
@@ -279,11 +377,11 @@ test('AlloCiné local lit le relevé autorisé sans réseau, sans exposer de fic
   const { mkdtemp, writeFile, rm, utimes, symlink } = await import('node:fs/promises')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  const { allocineFeed } = await import('../server/partners.ts')
   const folder = await mkdtemp(join(tmpdir(), 'wp-local-source-'))
   t.after(() => rm(folder, { recursive: true, force: true }))
   configure(t, {
     ALLOCINE_RATINGS_DIR: folder,
+    ALLOCINE_DIRECT: '1',
     ALLOCINE_FEED_URL: 'https://partner.example/ratings',
   })
   const req = t.mock.method(globalThis, 'fetch', async () => {

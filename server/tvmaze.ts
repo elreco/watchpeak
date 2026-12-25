@@ -1,6 +1,6 @@
 import { refreshMs } from '../shared/freshness.ts'
 import { validCount, type Episode } from '../shared/model.ts'
-import { cached, optional } from './network.ts'
+import { cached, optional, providerPage } from './network.ts'
 
 interface TVmazeEpisode {
   season: number
@@ -51,35 +51,10 @@ function readCounts(html: string, type: 'show' | 'episode'): Votes {
   return counts
 }
 
-const maxBytes = 2 * 1024 * 1024
-let retryAfter = 0
-
 function countsFor(url: string, type: 'show' | 'episode') {
   return cached('tvmaze-votes:' + url, refreshMs, async () => {
-    if (Date.now() < retryAfter) return
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(2000),
-      redirect: 'error',
-      headers: { 'User-Agent': 'WatchPeak/1.0 (+https://www.watchpeak.app)', Accept: 'text/html' },
-    })
-    if (response.status === 429) retryAfter = Date.now() + 60_000
-    if (
-      !response.ok ||
-      !response.body ||
-      !/^text\/html\b/i.test(response.headers.get('content-type') ?? '') ||
-      Number(response.headers.get('content-length')) > maxBytes
-    ) {
-      await response.body?.cancel()
-      return
-    }
-    const chunks: Uint8Array[] = []
-    let bytes = 0
-    for await (const chunk of response.body) {
-      bytes += chunk.byteLength
-      if (bytes > maxBytes) return
-      chunks.push(chunk)
-    }
-    return readCounts(Buffer.concat(chunks).toString('utf8'), type)
+    const page = await providerPage(url, 2000)
+    return page && readCounts(page.html, type)
   })
 }
 

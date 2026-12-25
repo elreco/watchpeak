@@ -1,4 +1,4 @@
-import { PeakRank, peakLimit } from './PeakRank.tsx'
+import { PeakRank } from './PeakRank.tsx'
 import { PlusPreview } from './PlusPreview.tsx'
 import { DuelChart } from './Compare.tsx'
 import { duelPath } from '../shared/compare.ts'
@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import {
   aggregate,
+  isPress,
   labels,
   scoreText,
   singular,
@@ -85,7 +86,7 @@ function Spotlight({
 
   const item = items[index]
   const score = aggregate(item.ratings)
-  const ratings = item.ratings.filter((r) => r.source !== 'Watch Peak').slice(0, 2)
+  const ratings = item.ratings.filter((r) => r.source !== 'Watch Peak' && !isPress(r)).slice(0, 2)
   const community = item.ratings.find((r) => r.source === 'Watch Peak')
   const move = (step: number) => show((index + items.length + step) % items.length)
   return (
@@ -273,7 +274,7 @@ function Rail({
   }
   return (
     <section
-      id={ranked ? 'top-episodes' : undefined}
+      id={ranked ? 'top-episodes' : toolbar ? 'tendances' : undefined}
       className={'homeBlock' + (toolbar ? ' trendingBlock' : '')}
     >
       <div className="blockTitle">
@@ -367,7 +368,7 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
             : 'Classement des tendances du jour sur TMDB.',
       )}
       toolbar={
-        <>
+        <div className="trendFilters">
           {providers.length > 1 ? (
             <Choice
               sources
@@ -387,15 +388,16 @@ function Trends({ initial, ...library }: Library & { initial?: Trending }) {
               onChange={choose}
             />
           )}
-        </>
+        </div>
       }
     >
       {items.map((item, i) => (
         <article key={item.id} className="posterTile trendTile">
           <a href={local(titlePath(item))}>
             <div className="trendPoster">
+              <span className="sr-only">#{i + 1} </span>
+              <PeakRank rank={i + 1} />
               <Artwork src={item.poster} />
-              <span className="trendRank">#{i + 1}</span>
             </div>
             <b>{locale === 'fr' ? item.name : item.originalName || item.name}</b>
             <div className="trendMarks">
@@ -443,6 +445,8 @@ function Tile({ item, ...library }: Library & { item: Title }) {
     </article>
   )
 }
+const peakLimit = 6
+
 function Peaks({ items, pending }: { items: Title[]; pending: boolean }) {
   const { tr, local } = useLocale()
   const list = items
@@ -470,7 +474,7 @@ function Peaks({ items, pending }: { items: Title[]; pending: boolean }) {
           <article key={t.id}>
             <a className="peakLink" href={local(titlePath(t) + '?season=' + season)}>
               <span className="sr-only">#{i + 1} </span>
-              <PeakRank index={i} />
+              <PeakRank rank={i + 1} />
               <div className="peakVisual">
                 <Artwork src={image || t.background} fallback={peak.thumbnail} />
                 <strong className="ratingTile" style={{ color: scale(score).label }}>
@@ -493,7 +497,7 @@ function Peaks({ items, pending }: { items: Title[]; pending: boolean }) {
       {Array.from({ length: expected - list.length }, (_, i) => (
         <article key={i} aria-hidden="true">
           <div className="peakLink">
-            <PeakRank index={list.length + i} />
+            <PeakRank rank={list.length + i + 1} />
             <div className="peakVisual skeleton" />
           </div>
         </article>

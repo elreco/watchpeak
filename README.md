@@ -63,7 +63,7 @@ Open [the local app](http://127.0.0.1:8080). The sample catalogue includes episo
 
 Watch Peak reads each platform’s own ratings. The repository includes the adapters for [films and TV](server/screen.ts), [episodes](server/episodes.ts), [games and anime](server/other.ts), and [IMDb files](server/imdb). The [setup guide](docs/connecteurs.md#fonctionnement-sans-clé) lists each direct connection, required credentials and refresh schedules.
 
-Without provider keys, you can still search 53,365 films from the included offline catalogue. The French interface links directly to AlloCiné for 63,918 films and 7,845 series. These [CC0 identifiers and title records](NOTICE.md) contain no ratings. AlloCiné ratings require a separate authorised data source.
+Without provider keys, you can still search 53,365 films from the included offline catalogue. The French interface links directly to AlloCiné for 63,918 films and 7,845 series. These [CC0 identifiers and title records](NOTICE.md) contain no ratings. Instances authorised by AlloCiné can [enable direct title ratings](docs/connecteurs.md#allociné) or supply a licensed feed. This is disabled by default.
 
 ### IMDb ratings
 

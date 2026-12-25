@@ -12,7 +12,7 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | --- | --- | --- |
 | Configurées | TMDB, Trakt, TVmaze, Steam, IGDB, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
 | Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/titre/series-tt0903747?source=IMDb). Le flux GraphQL reste facultatif. |
-| Liens disponibles | AlloCiné | Index local sans clé. [Fichiers locaux ou flux direct](#allociné) pour les notes, désactivées par défaut. |
+| Fiches directes | [AlloCiné](#allociné) | Notes des spectateurs et de la presse pour les films et séries identifiés. Chaque installation doit disposer de sa propre autorisation. |
 | En attente d’identifiants | MyAnimeList | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
 | Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
 
@@ -136,10 +136,11 @@ Remplacer le nom et le domaine par ceux de votre instance. À copier dans **Use 
 
 Les fiches en français utilisent un [index local](../server/allocine.ts) de **63 918 films et 7 845 séries**. Chaque correspondance associe un identifiant IMDb à un identifiant AlloCiné du bon type. Une entrée absente ouvre la recherche par titre sur AlloCiné. Les liens ne nécessitent aucune clé. Un tiret indique une note absente et ne modifie ni la moyenne ni le nombre de sources.
 
-Les [conditions d’AlloCiné](https://www.allocine.fr/service/conditions.html) interdisent l’extraction de données du site pour réutilisation extérieure. Watch Peak ne parcourt pas ses pages. Une instance disposant d’une livraison autorisée peut utiliser l’un des deux modes suivants.
+Les [conditions d’AlloCiné](https://www.allocine.fr/service/conditions.html) exigent une autorisation préalable écrite pour la réutilisation de ses données. Les notes sont désactivées par défaut. Pour une instance autorisée, le serveur choisit la première configuration disponible dans l’ordre suivant.
 
 - **Fichiers locaux**. Définir `ALLOCINE_RATINGS_DIR` sur un dossier privé hors de la racine publique, monté en lecture seule. Déposer les relevés autorisés dans des fichiers `movie-tt0816692.json` ou `series-tt0903747.json` au [format du flux](#format-des-flux-partenaires), par remplacement atomique. Le connecteur lit le seul fichier demandé, au maximum 16 Kio. Le relevé doit indiquer sa provenance et son horodatage. Watch Peak ne génère pas ces relevés.
 - **Flux direct**. Définir `ALLOCINE_FEED_URL` et, si nécessaire, `ALLOCINE_FEED_TOKEN` selon le [format documenté](#format-des-flux-partenaires). Si le dossier local est configuré, le serveur n’appelle jamais le flux, même quand un fichier manque.
+- **Fiches du site**. Activer `ALLOCINE_DIRECT=1` pour lire les fiches publiques autorisées. Seuls les identifiants connus sont interrogés, sans recherche par nom. Le serveur vérifie l’URL canonique et le type de titre. Il lit la note et le nombre de votes des spectateurs dans les données structurées du titre, et la note et le nombre de critiques dans le bloc Presse. Une seule requête est partagée par fiche pendant deux minutes. Le cache d’AlloCiné peut ajouter un délai. Les pages HTML ne sont pas stockées. Une erreur de lecture laisse les autres sources disponibles.
 
 Les identifiants connus sont vérifiés avant affichage. Seule la moyenne des spectateurs ramenée sur 10 entre dans le score global. La presse reste séparée. Les notes ne sont pas recopiées sur les épisodes. L’ancienne variable `MAVI_API_KEY` est ignorée et peut être retirée des installations existantes.
 

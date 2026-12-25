@@ -58,6 +58,44 @@ function responseTime(headers: Headers, now = Date.now()) {
   if (!/^\d+$/.test(age) || !Number.isSafeInteger(seconds) || seconds > now / 1000) return origin
   return Math.min(origin ?? now, now - seconds * 1000)
 }
+
+// Only the TVmaze and AlloCiné adapters request public HTML. Bound the decoded
+// size and share provider backoff, while keeping only parsed scores in cache.
+const pageBackoff = new Map<string, number>()
+export async function providerPage(url: string, timeout: number) {
+  const { origin } = new URL(url)
+  if (origin !== 'https://www.tvmaze.com' && origin !== 'https://www.allocine.fr') return
+  if (Date.now() < (pageBackoff.get(origin) ?? 0)) return
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(timeout),
+    redirect: 'error',
+    headers: { 'User-Agent': 'WatchPeak/1.0 (+https://www.watchpeak.app)', Accept: 'text/html' },
+  })
+  if (response.status === 429 || response.status === 503) {
+    const retry = response.headers.get('retry-after') ?? ''
+    const until = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry)
+    pageBackoff.set(origin, Math.max(Date.now() + 60_000, Number.isFinite(until) ? until : 0))
+  }
+  const maxBytes = 2 * 1024 * 1024
+  if (
+    response.status !== 200 ||
+    !response.body ||
+    !/^text\/html\b/i.test(response.headers.get('content-type') ?? '') ||
+    Number(response.headers.get('content-length')) > maxBytes
+  ) {
+    await response.body?.cancel()
+    return
+  }
+  const time = responseTime(response.headers) ?? Date.parse(response.headers.get('date') ?? '')
+  const chunks: Uint8Array[] = []
+  let bytes = 0
+  for await (const chunk of response.body) {
+    bytes += chunk.byteLength
+    if (bytes > maxBytes) return
+    chunks.push(chunk)
+  }
+  return { html: Buffer.concat(chunks).toString('utf8'), time }
+}
 // A slow upstream cache is an opportunity to ask a second, more
 // specific endpoint. Never throw away the first successful response.
 export function shouldRecheck(payload: unknown) {
