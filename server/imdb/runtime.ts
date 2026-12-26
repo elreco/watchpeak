@@ -8,6 +8,7 @@ import { promisify } from 'node:util'
 import type { Title } from '../../shared/model.ts'
 import { databasePath, releaseStatus } from './dataset.ts'
 import { openDataset } from './reader.ts'
+import { tryMediaTask } from '../mediaTask.ts'
 
 const job = fileURLToPath(new URL('../../scripts/imdb-sync.ts', import.meta.url))
 const run = () =>
@@ -47,11 +48,16 @@ export async function watchDataset(mode: 'personal' | 'display') {
 
   // Never block the public HTTP listener or rebuild inside a request.
   // An unsuccessful refresh leaves the previous generation in place.
+  let coldRetries = 0
   async function check() {
-    let failed = false
+    let failed = false,
+      deferred = false
     try {
       const state = current ? await releaseStatus(current.info) : 'ready'
-      if (state === 'ready') await run()
+      if (state === 'ready' && !(await tryMediaTask(run))) {
+        deferred = true
+        return
+      }
       // Also pick up atomic replacements from a separate local imdb:sync run.
       const next = openDataset(databasePath, mode)
       if (next.info.etag !== current?.info.etag)
@@ -70,7 +76,10 @@ export async function watchDataset(mode: 'personal' | 'display') {
       failed = true
       console.warn('IMDb · synchronisation indisponible, nouvel essai prévu')
     } finally {
-      schedule(failed ? 5 : checkMinutes(current?.info.publishedAt))
+      // A fresh Fly image has an empty local cache. Retry a transient first
+      // failure promptly so upcoming videos can include IMDb again.
+      const cold = failed && !current && coldRetries++ < 2
+      schedule(deferred || cold ? 1 : failed ? 5 : checkMinutes(current?.info.publishedAt))
     }
   }
   function schedule(minutes: number) {

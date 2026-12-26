@@ -184,6 +184,7 @@ export function Share({ title }: { title: Title }) {
         href={local('/studio?title=' + title.id)}
         onClick={() => {
           try {
+            sessionStorage.removeItem('wp.reel.resume')
             sessionStorage.setItem(
               'wp.reel.import',
               JSON.stringify({

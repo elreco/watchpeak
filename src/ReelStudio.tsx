@@ -94,7 +94,7 @@ function Instagram() {
     </svg>
   )
 }
-function initial(locale: ReelConfig['locale'], owner?: string) {
+function initial(locale: ReelConfig['locale'], owner?: string): { config: ReelConfig; edit?: Schedule } {
   const defaults = newReel(locale, Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
   const titleId = new URLSearchParams(location.search).get('title')
   try {
@@ -105,13 +105,13 @@ function initial(locale: ReelConfig['locale'], owner?: string) {
       (!titleId || draft.config?.titleId === titleId) &&
       (!draft.owner || draft.owner === owner)
     )
-      return draft.config
+      return { config: draft.config, edit: draft.owner === owner ? draft.edit : undefined }
     if (titleId && validId.test(titleId)) {
       const data = JSON.parse(sessionStorage.getItem('wp.reel.import') || 'null')
-      return { ...defaults, ...(data?.titleId === titleId ? data : {}), titleId }
+      return { config: { ...defaults, ...(data?.titleId === titleId ? data : {}), titleId } }
     }
   } catch {}
-  return defaults
+  return { config: defaults }
 }
 function stamp(t: string, tag: string, zone?: string) {
   return new Date(t).toLocaleString(tag, {
@@ -129,7 +129,7 @@ function Agenda({ items, now, config }: { items: Schedule[]; now: number; config
     config
       ? nextRuns(config, now, 9).map((at) => ({ at, name: config.name, id: 'draft' }))
       : items.flatMap((j) =>
-          nextRuns(j.config, Date.parse(j.next_at!) - 1, 9).map((at) => ({
+          nextRuns(j.config, j.next_at ? Date.parse(j.next_at) - 1 : now, 9).map((at) => ({
             at,
             name: j.config.name,
             id: j.id,
@@ -149,7 +149,7 @@ function Agenda({ items, now, config }: { items: Schedule[]; now: number; config
     <section className="rsPanel">
       <h2>
         <CalendarDays />
-        {tr(config ? 'Simulation' : 'Prochains créneaux')}
+        {tr(config || !items[0]?.next_at ? 'Simulation' : 'Prochains créneaux')}
       </h2>
       <small>{zone}</small>
       {events.length ? (
@@ -290,9 +290,10 @@ type Action =
 export default function ReelStudio({ account, signIn }: Props) {
   const { tr, locale, tag, local } = useLocale()
   const owner = account.user?.id
-  const [c, set] = useState<ReelConfig>(() => initial(locale, owner))
+  const [start] = useState(() => initial(locale, owner))
+  const [c, set] = useState<ReelConfig>(start.config)
   const [tab, go] = useState<string>('edit')
-  const [edit, editing] = useState<Schedule>()
+  const [edit, editing] = useState<Schedule | undefined>(start.edit)
   const [dashboard, show] = useState<Dashboard>()
   const [problem, fail] = useState('')
   const [confirm, ask] = useState<Action>()
@@ -324,6 +325,7 @@ export default function ReelStudio({ account, signIn }: Props) {
   const runs = validTimes ? nextRuns(c, time, 3) : []
   const first = runs[0]
   const config = { ...c, name: c.name.trim() || name }
+  const drafts = jobs.filter((j) => j.status === 'draft')
   const upNext = jobs
     .filter((j) => j.next_at)
     .sort((a, b) => Date.parse(a.next_at!) - Date.parse(b.next_at!))
@@ -386,7 +388,7 @@ export default function ReelStudio({ account, signIn }: Props) {
     try {
       sessionStorage.setItem(
         restoreKey,
-        JSON.stringify({ config: c, owner, until: Date.now() + 30 * 60000 }),
+        JSON.stringify({ config: c, owner, edit, until: Date.now() + 30 * 60000 }),
       )
     } catch {}
   }
@@ -408,7 +410,11 @@ export default function ReelStudio({ account, signIn }: Props) {
         set(newReel(locale, c.zone))
         switchTo('jobs')
       }
-      if (route === 'disconnect' || route === 'delete' || route === 'pause') editing(undefined)
+      if (
+        route === 'disconnect' ||
+        ((route === 'delete' || route === 'pause') && 'id' in body && body.id === edit?.id)
+      )
+        editing(undefined)
       notify(route === 'save' ? 'Programmation enregistrée.' : 'Modifications enregistrées.')
       refresh()
     } catch (err) {
@@ -690,8 +696,14 @@ export default function ReelStudio({ account, signIn }: Props) {
               ))}
             </section>
             <div className="rsStack">
-              <Agenda items={upNext} now={time} config={upNext.length ? undefined : config} />
-              {!upNext.length && <Button onClick={() => switchTo('edit')}>{tr('Modifier')}</Button>}
+              <Agenda
+                items={upNext.length ? upNext : drafts}
+                now={time}
+                config={upNext.length || drafts.length ? undefined : config}
+              />
+              {!upNext.length && !drafts.length && (
+                <Button onClick={() => switchTo('edit')}>{tr('Modifier')}</Button>
+              )}
             </div>
           </div>
         ) : (

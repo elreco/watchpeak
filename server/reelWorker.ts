@@ -8,6 +8,8 @@ import { detail } from './catalog.ts'
 import { trending } from './trending.ts'
 import { shareArt } from './shareArt.ts'
 import { withVideo } from './reelVideo.ts'
+import { tryMediaTask } from './mediaTask.ts'
+import { displayRevision } from './imdb/runtime.ts'
 import { nextRuns, pickTrend, reelContent, type Schedule, type Publication } from '../shared/reels.ts'
 import * as ig from './instagram.ts'
 
@@ -226,7 +228,17 @@ export async function dispatch(ticket: string) {
     // One encoder at a time on the same small Fly machine.
     for (const job of jobs ?? []) {
       if (Date.now() - start > 95000) break
-      await run(job)
+      // A cold deploy can still be building its first local index. Defer
+      // briefly instead of silently publishing a partial score.
+      if (
+        process.env.IMDB_DAILY_DISPLAY === 'licensed' &&
+        !displayRevision() &&
+        (!job.config.source || job.config.source === 'IMDb') &&
+        (job.config.mode === 'trending' || !job.config.titleId.startsWith('game-')) &&
+        Date.now() - Date.parse(job.next_at!) < 180000
+      )
+        continue
+      if (!(await tryMediaTask(() => run(job)))) break
     }
     await maintain()
     return true

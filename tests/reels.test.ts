@@ -206,3 +206,20 @@ test('Reels SQL · droits privés et un seul envoi sur la révision payée et co
     await pg.close()
   }
 })
+
+test('Reels · le rendu et la synchronisation IMDb ne se superposent pas', async () => {
+  const { tryMediaTask } = await import('../server/mediaTask.ts')
+  assert.equal(
+    await tryMediaTask(async () => {
+      assert.equal(await tryMediaTask(async () => assert.fail('two heavy tasks')), false)
+    }),
+    true,
+  )
+  await assert.rejects(
+    tryMediaTask(async () => {
+      throw Error('interrupted')
+    }),
+    /interrupted/,
+  )
+  assert.equal(await tryMediaTask(async () => {}), true)
+})
