@@ -62,7 +62,7 @@ test('Studio HTTP · brouillon privé, abonnement, destination, activation, paus
       INSTAGRAM_APP_SECRET: 'test',
       REELS_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     })
-    const { reels } = await import('../server/reels.ts')
+    const { reels, reviewUntil } = await import('../server/reels.ts')
     app.use(express.json(), reels)
     const request = (path: string, data?: object, member = 'member', from = origin) =>
       fetch(url(front) + path, {
@@ -79,6 +79,32 @@ test('Studio HTTP · brouillon privé, abonnement, destination, activation, paus
     assert.equal((await request('/save', draft, '')).status, 401)
     assert.equal((await request('/save', draft, 'member', 'https://invalid.example')).status, 403)
     assert.equal((await request('/save', draft)).status, 403)
+    const start = Date.now() - 1000
+    const end = start + 7 * 86400000
+    process.env.REELS_REVIEW_ACCESS = user + ':' + start
+    try {
+      assert.equal(reviewUntil(user, start - 1), null)
+      assert.equal(reviewUntil(user, start), end)
+      assert.equal(reviewUntil(user, end - 1), end)
+      assert.equal(reviewUntil(user, end), null)
+      assert.equal(reviewUntil(other, start), null)
+      const dashboard = await (await request('/')).json()
+      assert.equal(dashboard.paid, false)
+      assert.equal(dashboard.reviewUntil, end)
+      assert.equal((await request('/login', {})).status, 200)
+      assert.equal((await request('/login', {}, 'other')).status, 403)
+      assert.equal((await request('/save', draft, 'other')).status, 403)
+      assert.equal((await request('/save', { ...draft, activate: true, target: '12345' })).status, 403)
+      assert.equal((await request('/insights', { id: randomUUID() })).status, 403)
+      assert.equal((await request('/save', draft)).status, 200)
+      assert.equal([...jobs.values()][0].status, 'draft')
+      jobs.clear()
+      process.env.REELS_REVIEW_ACCESS = user + ':' + (start - 7 * 86400000)
+      assert.equal((await request('/login', {})).status, 403)
+      assert.equal((await request('/save', draft)).status, 403)
+    } finally {
+      delete process.env.REELS_REVIEW_ACCESS
+    }
     premium = true
     assert.equal((await request('/save', { ...draft, activate: true, target: '54321' })).status, 409)
     const created = await request('/save', draft)

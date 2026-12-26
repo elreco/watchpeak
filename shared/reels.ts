@@ -51,6 +51,7 @@ export type Publication = {
   measured_at: string | null
 }
 export type Dashboard = {
+  reviewUntil?: number | null
   enabled: boolean
   paid: boolean
   account: { username: string; insights: boolean; expires_at: string; instagram_id: string } | null

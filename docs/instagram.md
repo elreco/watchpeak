@@ -26,6 +26,10 @@ commit;
 4. Store `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` and a stable, independent `REELS_ENCRYPTION_KEY` in your server secret manager. The last is 32 cryptographically random bytes encoded in base64. Generate it once, back it up securely and never expose it to Vite. Replacing it without migrating stored tokens requires members to reconnect. The supported API version defaults to `v27.0` and can be overridden with `INSTAGRAM_API_VERSION`.
 5. Check `GET /api/reels/status`. The enabled flag indicates that server credentials are present. Validate the OAuth redirect with a managed professional test account before accepting customer schedules. A saved draft never publishes. Use an explicitly approved one-time post to verify [publishing](https://developers.facebook.com/documentation/instagram-platform/content-publishing) and [insights](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights). Only post media you are allowed to distribute.
 
+## Temporary review access
+
+The host can set the server-only secret `REELS_REVIEW_ACCESS` to a single verified Supabase user UUID, a colon and the fixed grant start in Unix milliseconds. The grant expires exactly seven days after that instant, including across restarts. Clearing the secret revokes access early. It allows private draft preparation and Instagram Login. It never writes to the billing tables or grants publishing, insights or other plan benefits. Disconnect the test account in the Studio when finished.
+
 ## Operations
 
 The database checks indexed deadlines once per minute. Inactive installations make no outgoing cron requests. If work exists, a single-use ticket wakes the server. It takes a lease, records a unique receipt per schedule and due time, then resolves the current title, audience ratings and artwork. A missing source or a slot more than 20 minutes late is skipped. Sources retain their individual refresh cadences. Allow time for encoding and for Instagram processing after each scheduled time.

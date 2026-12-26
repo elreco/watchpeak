@@ -61,6 +61,15 @@ const save = z
   })
   .strict()
 const db = serviceDb!
+// One time-limited review seat. The start is fixed across restarts. This is
+// independent of billing, and never authorizes an Instagram publication.
+export function reviewUntil(owner: string, now = Date.now()) {
+  const grant = process.env.REELS_REVIEW_ACCESS?.match(/^([a-f0-9-]{36}):(\d{13})$/)
+  if (!grant || grant[1] !== owner || !z.uuid().safeParse(owner).success) return null
+  const start = Number(grant[2])
+  const end = start + 7 * 86400000
+  return now >= start && now < end ? end : null
+}
 const cookie = '__Host-wp-instagram'
 const options = { httpOnly: true, sameSite: 'lax' as const, secure: true, path: '/' }
 const studio = express.Router()
@@ -98,7 +107,11 @@ studio.get('/callback', async (req, res) => {
       throw Error()
     const state = JSON.parse(unseal(cookieValue, 'oauth'))
     locale = language(state.lang)
-    if (state.nonce !== req.query.state || state.until < Date.now() || !(await paid(state.owner)))
+    if (
+      state.nonce !== req.query.state ||
+      state.until < Date.now() ||
+      (!(await paid(state.owner)) && !reviewUntil(state.owner))
+    )
       throw Error()
     const account = await connect(req.query.code, state.owner)
     const previous = await accountFor(state.owner)
@@ -165,6 +178,7 @@ studio.get('/', async (_req, res) => {
   return res.json({
     enabled: configured,
     paid: premium,
+    reviewUntil: premium ? null : reviewUntil(owner),
     account: a
       ? {
           username: a.username,
@@ -213,8 +227,13 @@ studio.post(['/pause', '/delete'], async (req, res) => {
   if (!data) return res.sendStatus(409)
   res.json({ ok: true })
 })
-studio.use(async (_req, res, next) => {
-  if (!(await paid(res.locals.owner))) return res.sendStatus(403)
+studio.use(async (req, res, next) => {
+  const owner = res.locals.owner
+  const reviewing =
+    reviewUntil(owner) &&
+    req.method === 'POST' &&
+    (req.path === '/login' || (req.path === '/save' && req.body?.activate === false))
+  if (!reviewing && !(await paid(owner))) return res.sendStatus(403)
   next()
 })
 studio.post('/login', (req, res) => {

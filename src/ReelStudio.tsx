@@ -113,7 +113,7 @@ function initial(locale: ReelConfig['locale'], owner?: string): { config: ReelCo
   } catch {}
   return { config: defaults }
 }
-function stamp(t: string, tag: string, zone?: string) {
+function stamp(t: string | number, tag: string, zone?: string) {
   return new Date(t).toLocaleString(tag, {
     timeZone: zone,
     day: 'numeric',
@@ -318,6 +318,8 @@ export default function ReelStudio({ account, signIn }: Props) {
   const ready = profile && enabled && Date.parse(profile.expires_at) > time
   const jobs = dashboard?.jobs || []
   const paid = dashboard?.paid
+  const reviewing = !!dashboard?.reviewUntil && dashboard.reviewUntil > time
+  const canEdit = paid || reviewing
   const name = (
     c.mode === 'trending' ? tr('Tendances du moment') : data.content?.model.title || c.titleId
   ).slice(0, 90)
@@ -483,7 +485,7 @@ export default function ReelStudio({ account, signIn }: Props) {
               </IconButton>
             </>
           )}
-          {enabled && paid && (!ready || !profile?.insights) && (
+          {enabled && canEdit && (!ready || !profile?.insights) && (
             <Button disabled={busy} onClick={link}>
               <Instagram />
               {tr(profile ? 'Reconnecter Instagram' : 'Connecter Instagram')}
@@ -501,6 +503,12 @@ export default function ReelStudio({ account, signIn }: Props) {
         </div>
       </div>
       <div ref={section} className="rsWorkspace">
+        {reviewing && (
+          <div className="rsNotice" role="status">
+            {tr('Accès de test jusqu’au')} {stamp(dashboard.reviewUntil!, tag)} ·{' '}
+            {tr('Brouillons et connexion Instagram. Publication désactivée.')}
+          </div>
+        )}
         <div className="rsTabs" role="group" aria-label={tr('Studio de partage')}>
           {tabNames.map(([id, text, Icon]) => (
             <button type="button" key={id} aria-pressed={tab === id} onClick={() => go(id)}>
@@ -551,9 +559,9 @@ export default function ReelStudio({ account, signIn }: Props) {
               </a>
               <Planning c={c} patch={patch} runs={runs} placeholder={name} />
               <section className="rsPanel">
-                {paid ? (
+                {canEdit ? (
                   <>
-                    {!ready && (
+                    {!ready && !reviewing && (
                       <small>
                         {tr(
                           enabled
@@ -574,7 +582,7 @@ export default function ReelStudio({ account, signIn }: Props) {
                             : 'Enregistrer le brouillon',
                         )}
                       </Button>
-                      {ready ? (
+                      {ready && paid ? (
                         <Button
                           variant="primary"
                           disabled={busy || !data.content?.valid || !first || !scheduleOk}
@@ -586,6 +594,7 @@ export default function ReelStudio({ account, signIn }: Props) {
                           {tr('Programmer')}
                         </Button>
                       ) : (
+                        !ready &&
                         enabled && (
                           <Button variant="primary" disabled={busy} onClick={link}>
                             <Instagram />
@@ -628,7 +637,7 @@ export default function ReelStudio({ account, signIn }: Props) {
               {!jobs.length && (
                 <>
                   <p>{tr('Aucune programmation enregistrée.')}</p>
-                  {!paid && (
+                  {!canEdit && (
                     <small>
                       {tr('Les abonnés peuvent enregistrer des brouillons et préparer leur calendrier.')}
                     </small>
