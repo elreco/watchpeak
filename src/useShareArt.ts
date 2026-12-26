@@ -37,7 +37,7 @@ export function useShareArt(id: string) {
   const [images, setImages] = useState<{ id: string; art: VideoArt }>()
   const ready = images?.id === id
   useEffect(() => {
-    if (ready) return
+    if (ready || !id) return
     const controller = new AbortController()
     void load(id, controller.signal)
       .catch(() => ({}))

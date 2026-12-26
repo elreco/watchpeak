@@ -263,6 +263,7 @@ export function Footer() {
       <div>
         <b>Watch Peak</b>
         <a href={local('/workspace')}>{tr('Mon espace')}</a>
+        <a href={local('/studio')}>{tr('Studio de partage')}</a>
         <a href={local('/compare')}>{tr('Comparer')}</a>
         <a href={local('/pricing')}>{tr('Offres et tarifs')}</a>
         <a href={local('/methodology')}>{tr('Sources et méthode')}</a>

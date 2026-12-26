@@ -4,7 +4,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { fileURLToPath } from 'node:url'
 import type { Title } from '../shared/model.ts'
 import { bands } from '../shared/analytics.ts'
-import { pageNumber, shareModel } from '../shared/shareData.ts'
+import { pageNumber, shareModel, type Settings } from '../shared/shareData.ts'
 import { fitSize, paintShare, type Canvas, type Art, ink as white } from '../shared/shareGraphic.ts'
 
 const icons: Art = {}
@@ -77,7 +77,13 @@ function rect(x: number, y: number, w: number, h: number, r: number, fill: strin
     '"/>'
   )
 }
-export function shareSVG(title: Title, params: URLSearchParams, art: Art = {}) {
+export function shareSVG(
+  title: Title,
+  params: URLSearchParams,
+  art: Art = {},
+  settings?: Settings,
+  time = 3,
+) {
   const vertical = ['story', 'portrait'].includes(params.get('format') ?? '')
   const m = shareModel(
     title,
@@ -131,21 +137,32 @@ export function shareSVG(title: Title, params: URLSearchParams, art: Art = {}) {
           ),
         )
     },
-    enter(_at, _dy, draw) {
+    enter(at, dy, draw) {
+      const p = 1 - (1 - Math.max(0, Math.min(1, (time - at) / 0.48))) ** 3
+      if (p <= 0) return
+      if (p === 1) return draw()
+      body.push('<g opacity="' + p + '" transform="translate(0 ' + (1 - p) * dy + ')">')
       draw()
+      body.push('</g>')
     },
   }
   paintShare(
     drawing,
     m,
     vertical,
-    { theme: 'violet', hook: '', author: '', duration: 0 },
+    settings ?? { theme: 'violet', hook: '', author: '', duration: 0 },
     new URL(process.env.PUBLIC_URL || 'https://watchpeak.app').hostname,
   )
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs.join('')}</defs>${body.join('')}</svg>`
 }
-export function renderCard(title: Title, params: URLSearchParams, art: Art = {}) {
-  return new Resvg(shareSVG(title, params, art), {
+export function renderCard(
+  title: Title,
+  params: URLSearchParams,
+  art: Art = {},
+  settings?: Settings,
+  time = 3,
+) {
+  return new Resvg(shareSVG(title, params, art, settings, time), {
     font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'Figtree' },
   })
     .render()

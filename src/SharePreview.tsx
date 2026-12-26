@@ -14,6 +14,7 @@ export function SharePreview({
   expanded,
   expand,
   changePage,
+  canPage = true,
   save,
   signature,
   filename,
@@ -26,6 +27,7 @@ export function SharePreview({
   expanded: boolean
   expand: () => void
   changePage: (index: number) => void
+  canPage?: boolean
   save: (result: ExportFile) => void
   signature: string
   filename: string
@@ -134,7 +136,7 @@ export function SharePreview({
             {playing ? <Pause /> : <Play />}
           </IconButton>
         )}
-        {total > 1 ? (
+        {total > 1 && canPage ? (
           <div className="exportPages">
             <IconButton
               label={tr('Extrait précédent')}

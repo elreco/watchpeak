@@ -4,6 +4,7 @@ import {
   ChartNoAxesColumn,
   ChevronRight,
   CodeXml,
+  Clapperboard,
   Columns2,
   Compass,
   CreditCard,
@@ -25,6 +26,7 @@ const shortcuts = [
   ['/watchlist', 'Ma liste', Bookmark],
   ['/community', 'Communauté', UsersRound],
   ['/api', 'API & MCP', CodeXml],
+  ['/studio', 'Studio de partage', Clapperboard],
 ] as const
 
 type HeaderProps = {
@@ -57,6 +59,7 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
     ...sections,
     shortcuts[0],
     ['/workspace', 'Mon espace', UserRound],
+    shortcuts[3],
     shortcuts[1],
     shortcuts[2],
     ['/pricing', 'Offres et tarifs', CreditCard],

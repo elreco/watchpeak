@@ -31,6 +31,8 @@ Open **Share** on a title page. The **Video**, **Portrait** and **Landscape** ta
 
 Your browser creates the personalized files locally. Export a silent 5, 7 or 10 second MP4 or WebM at 1080 × 1920 for TikTok, YouTube Shorts and Instagram Reels, or download a portrait (1080 × 1920) or landscape (1200 × 630) PNG. Use the share sheet on supported devices. Copied links and their public preview cards do not include your handle or headline.
 
+[Open the sharing studio](https://www.watchpeak.app/studio?lang=en) to preview a Reel, pick a single title or rotate through the current top ten, and simulate a calendar in your time zone. Paid accounts can save drafts. Automatic posting and insights require a configured [Instagram Login integration](docs/instagram.md) and each member’s permission. The studio shows whether the installation is connected.
+
 To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/workspace?lang=en). Poll votes stay separate from the public score.
 
 Each source gets equal weight in the overall score. Missing episodes stay blank. Steam positive review percentages are shown separately. [How ratings are calculated](https://www.watchpeak.app/methodology?lang=en)

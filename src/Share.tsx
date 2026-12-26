@@ -1,6 +1,7 @@
 import { titlePath } from '../shared/pages.ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  CalendarClock,
   AtSign,
   Film,
   Check,
@@ -178,6 +179,31 @@ export function Share({ title }: { title: Title }) {
       <h2>
         {tr('Partager')} <span>{title.name}</span>
       </h2>
+      <a
+        className="studioJump"
+        href={local('/studio?title=' + title.id)}
+        onClick={() => {
+          try {
+            sessionStorage.setItem(
+              'wp.reel.import',
+              JSON.stringify({
+                titleId: title.id,
+                source: source || '',
+                season: season || 0,
+                flipped: new URLSearchParams(query).get('axes') === 'seasons',
+                theme,
+                author,
+                hook,
+                duration,
+                page,
+              }),
+            )
+          } catch {}
+        }}
+      >
+        <CalendarClock size={17} />
+        {tr('Programmer dans le studio')}
+      </a>
       <div className="shareOptions" inert={busy}>
         <Segmented
           label={tr('Format de la carte')}

@@ -1,0 +1,110 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID, randomBytes } from 'node:crypto'
+import express from 'express'
+import { once } from 'node:events'
+import type { AddressInfo } from 'node:net'
+import { newReel } from '../shared/reels.ts'
+
+test('Studio HTTP · brouillon privé, abonnement, destination, activation, pause et suppression', async () => {
+  const app = express(),
+    store = express()
+  const user = randomUUID(),
+    other = randomUUID()
+  let premium = false
+  const profile = {
+    owner: user,
+    instagram_id: '12345',
+    username: 'demo',
+    insights: true,
+    expires_at: new Date(Date.now() + 3600000).toISOString(),
+    sealed_token: 'must-not-leak',
+  }
+  const jobs = new Map<string, Record<string, unknown>>()
+  store.use(express.json())
+  store.get('/auth/v1/user', (req, res) =>
+    res.json({ id: req.headers.authorization === 'Bearer member' ? user : other }),
+  )
+  store.post('/rest/v1/rpc/wp_reel_paid', (req, res) => res.json(premium && req.body.member === user))
+  store.get('/rest/v1/wp_reel_accounts', (req, res) =>
+    res.json(req.query.owner === 'eq.' + user ? [profile] : []),
+  )
+  store.get('/rest/v1/wp_reel_events', (_, res) => res.json([]))
+  store.get('/rest/v1/wp_reel_jobs', (req, res) =>
+    res.json([...jobs.values()].filter((j) => req.query.owner === 'eq.' + j.owner)),
+  )
+  store.post('/rest/v1/wp_reel_jobs', (req, res) => {
+    const id = randomUUID()
+    jobs.set(id, { ...req.body, id })
+    res.json({ id })
+  })
+  store.all('/rest/v1/wp_reel_jobs', (req, res) => {
+    const j = [...jobs.values()].find((row) =>
+      ['owner', 'id', 'revision'].every((k) => req.query[k] === 'eq.' + row[k]),
+    )
+    if (j) {
+      if (req.method === 'PATCH') Object.assign(j, req.body)
+      if (req.method === 'DELETE') jobs.delete(String(j.id))
+    }
+    res.json(j ? [{ id: j.id }] : [])
+  })
+  const back = store.listen(0, '127.0.0.1')
+  const front = app.listen(0, '127.0.0.1')
+  const url = (s: typeof front) => 'http://127.0.0.1:' + (s.address() as AddressInfo).port
+  try {
+    await Promise.all([once(back, 'listening'), once(front, 'listening')])
+    const origin = 'https://studio.example'
+    Object.assign(process.env, {
+      PUBLIC_URL: origin,
+      SUPABASE_URL: url(back),
+      SUPABASE_SECRET_KEY: 'local-test',
+      INSTAGRAM_APP_ID: 'example',
+      INSTAGRAM_APP_SECRET: 'test',
+      REELS_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    })
+    const { reels } = await import('../server/reels.ts')
+    app.use(express.json(), reels)
+    const request = (path: string, data?: object, member = 'member', from = origin) =>
+      fetch(url(front) + path, {
+        method: data ? 'POST' : 'GET',
+        headers: {
+          Origin: from,
+          'Content-Type': 'application/json',
+          ...(member ? { Authorization: 'Bearer ' + member } : {}),
+        },
+        body: data ? JSON.stringify(data) : undefined,
+      })
+    const config = { ...newReel('fr', 'UTC'), name: 'Demo' }
+    const draft = { config, activate: false }
+    assert.equal((await request('/save', draft, '')).status, 401)
+    assert.equal((await request('/save', draft, 'member', 'https://invalid.example')).status, 403)
+    assert.equal((await request('/save', draft)).status, 403)
+    premium = true
+    assert.equal((await request('/save', { ...draft, activate: true, target: '54321' })).status, 409)
+    const created = await request('/save', draft)
+    assert.equal(created.status, 200)
+    const { id } = await created.json()
+    const job = jobs.get(id)!
+    assert.equal(job.status, 'draft')
+    assert.equal(job.next_at, null)
+    const summary = await (await request('/')).json()
+    assert.equal(summary.jobs.length, 1)
+    assert.equal(summary.account.username, 'demo')
+    assert.equal(summary.account.sealed_token, undefined)
+    assert.deepEqual((await (await request('/', undefined, 'other')).json()).jobs, [])
+    const edit = { id, revision: job.revision }
+    assert.equal((await request('/delete', edit, 'other')).status, 409)
+    assert.equal((await request('/save', { edit, config, activate: true, target: '12345' })).status, 200)
+    assert.equal(job.status, 'active')
+    assert.ok(Date.parse(String(job.next_at)) > Date.now())
+    assert.equal((await request('/pause', edit)).status, 409)
+    premium = false
+    assert.equal((await request('/pause', { id, revision: job.revision })).status, 200)
+    assert.equal(job.next_at, null)
+    assert.equal((await request('/delete', { id, revision: job.revision })).status, 200)
+    assert.equal(jobs.size, 0)
+  } finally {
+    front.close()
+    back.close()
+  }
+})

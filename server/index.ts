@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises'
 import { mediaLabels } from './labels.ts'
 import { detail, search, selection } from './catalog.ts'
 import { startDisplay } from './imdb/runtime.ts'
+import { reels } from './reels.ts'
 import { billing } from './billing.ts'
 import { openapi } from './openapi.ts'
 import { studioRoute } from './studio.ts'
@@ -67,6 +68,7 @@ app.use((_req, res, next) => {
     )
   next()
 })
+if (!personal) app.use('/api/reels', reels)
 app.get('/health', (_req, res) => res.json({ ok: true }))
 app.use('/ui', rateLimit({ windowMs: 60000, limit: 100, standardHeaders: true, legacyHeaders: false }))
 app.get('/ui/start', (_req, res) => res.json({ config, selection: selection() }))
@@ -329,7 +331,7 @@ app.get('/{*path}', async (req, res) => {
     })
   else res.set('Cache-Control', 'public,max-age=0,must-revalidate')
   if (page.status === 503) res.set('Retry-After', '120')
-  const markup = path === '/design-system' ? '' : render(page)
+  const markup = path === '/design-system' || path === '/studio' ? '' : render(page)
   res
     .status(page.status)
     .type('html')

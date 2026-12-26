@@ -17,9 +17,17 @@ export function returnPathAfterLogin(raw: string | null) {
     !personIdFromPath(path) &&
     !isSocialPath(path) &&
     !pageKind(path) &&
-    !['/', '/watchlist', '/compare', '/methodology', '/api', '/pricing', '/workspace', '/poll'].includes(
-      path,
-    )
+    ![
+      '/',
+      '/watchlist',
+      '/compare',
+      '/methodology',
+      '/api',
+      '/pricing',
+      '/workspace',
+      '/studio',
+      '/poll',
+    ].includes(path)
   )
     return '/'
   const params = new URLSearchParams(query)

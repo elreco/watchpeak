@@ -56,6 +56,7 @@ const copy: Record<string, [string, string]> = {
     'Offres et tarifs | Watch Peak',
     'Comparez les offres Plus, Creator et Studio. Les notes et une première campagne de vote sont gratuites.',
   ],
+  '/studio': ['Studio de partage | Watch Peak', 'Studio de partage'],
   '/workspace': ['Mon espace | Watch Peak', 'Mon espace'],
   '/poll': ['Vote de la communauté | Watch Peak', 'Vote de la communauté'],
   '/watchlist': ['Ma liste | Watch Peak', 'Vos titres enregistrés sur Watch Peak.'],
@@ -146,13 +147,15 @@ function metadata(page: PageData) {
     )
       return [tr(copy[path][0]), tr(copy[path][1])]
     const text =
-      path === '/poll'
-        ? 'Vote de la communauté'
-        : path === '/workspace'
-          ? 'Mon espace'
-          : path === '/watchlist'
-            ? 'Ma liste'
-            : 'Connexion'
+      path === '/studio'
+        ? 'Studio de partage'
+        : path === '/poll'
+          ? 'Vote de la communauté'
+          : path === '/workspace'
+            ? 'Mon espace'
+            : path === '/watchlist'
+              ? 'Ma liste'
+              : 'Connexion'
     return [branded(tr(text)), tr(copy[path]?.[1] ?? text)]
   }
   if (status !== 200)

@@ -363,7 +363,7 @@ export async function checkoutForCustomer(
   return { status: 200 as const, body: { url: session.url } }
 }
 billing.use((_req, res) => res.sendStatus(404))
-export { billing }
+export { billing, db as serviceDb }
 
 export async function consume(req: Request) {
   const key = req.get('authorization')?.match(/^Bearer (wp_[a-f0-9]{64})$/)?.[1]

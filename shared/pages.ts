@@ -98,7 +98,14 @@ export const indexPaths = [
   '/pricing',
   ...picks.map(titlePath),
 ]
-export const otherPaths = ['/watchlist', '/workspace', '/poll', '/auth/callback', '/design-system']
+export const otherPaths = [
+  '/studio',
+  '/watchlist',
+  '/workspace',
+  '/poll',
+  '/auth/callback',
+  '/design-system',
+]
 export const categoryTitle = (kind: Kind, rank: boolean) =>
   rank
     ? 'Classement des ' + { series: 'séries', game: 'jeux vidéo', anime: 'animés', movie: 'films' }[kind]

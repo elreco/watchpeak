@@ -30,6 +30,7 @@ import { Hero } from './Hero.tsx'
 import { useTitle } from './useResource.ts'
 
 const Share = lazy(() => import('./Share.tsx').then((m) => ({ default: m.Share })))
+const ReelStudio = lazy(() => import('./ReelStudio.tsx'))
 const DesignSystem = lazy(() => import('./DesignSystem.tsx'))
 const screens = {
   search: 'Recherche',
@@ -194,6 +195,16 @@ function Page({ page }: { page: PageData }) {
           search={() => setScreen('add')}
           signIn={account.config ? () => setScreen('user') : undefined}
         />
+      ) : path === '/studio' ? (
+        <Suspense
+          fallback={
+            <main className="wrap page">
+              <PanelLoading label={tr('Studio de partage')} />
+            </main>
+          }
+        >
+          <ReelStudio key={account.user?.id || 'guest'} account={account} signIn={signIn} />
+        </Suspense>
       ) : ['/pricing', '/workspace', '/poll'].includes(path) ? (
         <Commerce
           key={path + (account.user?.id ?? '')}

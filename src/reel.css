@@ -1,3 +1,16 @@
+.studioJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary-hover);
+  font-size: var(--label);
+  text-decoration: none;
+  width: fit-content;
+  font-weight: 650;
+}
+.studioJump:hover {
+  color: var(--text);
+}
 dialog:has(.shareStudio) {
   width: min(820px, 96vw);
   max-height: 95dvh;

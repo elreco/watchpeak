@@ -7,6 +7,7 @@ import {
   Check,
   ChartNoAxesColumn,
   Radio,
+  Clapperboard,
   Telescope,
   Users,
   Copy,
@@ -47,7 +48,7 @@ const capabilities = {
     'Une campagne de vote',
     'Recherche et notes par API et MCP',
   ],
-  plus: ['Bilan personnel', 'Répartition de tes notes', 'Moyennes par titre'],
+  plus: ['Studio de partage', 'Bilan personnel', 'Répartition de tes notes', 'Moyennes par titre'],
   creator: ['Tout Plus', 'Jusqu’à 500 campagnes', 'Grilles de vote à partager'],
   studio: [
     'Toutes les fonctions de Creator',
@@ -212,6 +213,11 @@ export function Commerce({ path, account, signIn }: Props & { path: string }) {
           <h1>{tr('Mon espace')}</h1>
           <a href={local('/pricing')}>{tr('Offres et tarifs')} ↗</a>
         </div>
+        <a className="button" href={local('/studio')}>
+          <Clapperboard />
+          {tr('Studio de partage')}
+          <ArrowRight />
+        </a>
         {user && <ListShortcut list={account.list} />}
         {error && <p role="alert">{tr(errorText)}</p>}
         {pending ? (
