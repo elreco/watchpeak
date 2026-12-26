@@ -1,7 +1,7 @@
 import { ChevronRight, Film, UserRound } from 'lucide-react'
 import type { CastMember, FilmographyData, Title } from '../shared/model.ts'
 import { singular } from '../shared/model.ts'
-import { personPath } from '../shared/pages.ts'
+import { categoryPath, personPath, type CatalogueReference } from '../shared/pages.ts'
 import { Source } from './ui/Source.tsx'
 import { useLocale } from './Locale.tsx'
 import './people.css'
@@ -17,7 +17,7 @@ function Portrait({ person }: { person: CastMember }) {
     </span>
   )
 }
-export function Cast({ title }: { title: Title }) {
+export function Cast({ title }: { title: Pick<Title, 'cast'> }) {
   const { tr, local } = useLocale()
   if (!title.cast?.length) return null
   return (
@@ -81,6 +81,43 @@ export function Filmography({ person }: { person: FilmographyData }) {
       ) : (
         <p>{tr('Aucun titre disponible.')}</p>
       )}
+    </main>
+  )
+}
+
+// Preserve old audience links even before this title has a catalogue match.
+export function ReferenceTitle({ item }: { item: CatalogueReference }) {
+  const { tr, local, tag } = useLocale()
+  const kind = tr(singular[item.kind])
+  return (
+    <main className="wrap page filmography">
+      <nav className="crumbs">
+        <a href={local('/')}>{tr('Accueil')}</a>
+        <ChevronRight aria-hidden />
+        <a href={local(categoryPath(item.kind))}>{tr(item.kind === 'series' ? 'Séries' : 'Films')}</a>
+      </nav>
+      <header className="referenceTitle">
+        {item.poster && <img width={164} height={246} src={item.poster} alt="" />}
+        <div>
+          <small>{[kind, item.year].filter(Boolean).join(' · ')}</small>
+          <h1>{item.name}</h1>
+          {item.synopsis && <p>{item.synopsis}</p>}
+          <p>{tr('Ce titre ne figure pas encore dans le comparateur.')}</p>
+          <a href={item.sourceURL} rel="noreferrer" target="_blank">
+            <Source name="TMDB" />
+            {item.rating ? (
+              <span>
+                {item.rating.raw} · {item.rating.count?.toLocaleString(tag)}{' '}
+                {tr(item.rating.count === 1 ? 'note' : 'notes')}
+              </span>
+            ) : (
+              tr('Voir la fiche')
+            )}
+            <span aria-hidden>↗</span>
+          </a>
+        </div>
+      </header>
+      <Cast title={item} />
     </main>
   )
 }

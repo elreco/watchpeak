@@ -279,7 +279,9 @@ app.get(
     try {
       const target = await legacyDestination(match, query)
       if (!target) return next()
-      return res.redirect(301, target)
+      if (typeof target === 'string') return res.redirect(301, target)
+      res.locals.reference = target
+      return next()
     } catch {
       return res.set('Retry-After', '120').sendStatus(503)
     }
@@ -306,12 +308,18 @@ app.get('/{*path}', async (req, res) => {
   }
   if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(req.path.length))
   const { template, render } = await layout()
-  const page = await resolvePage(
-    path,
-    origin,
-    new URLSearchParams(req.originalUrl.split('?')[1]),
-    readDetail,
-  )
+  const page: PageData = res.locals.reference
+    ? {
+        origin,
+        path,
+        config,
+        query: '',
+        selection: [],
+        status: 200,
+        locale: language(req.query.lang),
+        reference: res.locals.reference,
+      }
+    : await resolvePage(path, origin, new URLSearchParams(req.originalUrl.split('?')[1]), readDetail)
   res.set('Content-Language', languages[page.locale ?? 'fr'].tag)
   if (personal || !isPublic(page))
     res.set({

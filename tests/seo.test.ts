@@ -234,3 +234,64 @@ test('The current chart adds rated titles once, without future releases or unver
   assert.ok(map.includes(origin + '/title/movie-tt1234567?lang=en'))
   assert.doesNotMatch(map, /untrusted|tt7654321|tt1234568/)
 })
+
+test('Verified TMDB entries without an IMDb ID keep a reference, never a placeholder score', async (t) => {
+  const { legacyMatch, legacyDestination } = await import('../server/legacy.ts')
+  const query = new URLSearchParams('type=tv&lang=en')
+  t.mock.method(globalThis, 'fetch', async (input: URL | string) => {
+    const u = new URL(input),
+      id = Number(u.pathname.split('/')[3])
+    if (u.pathname.endsWith('/external_ids')) return Response.json({ id, imdb_id: null })
+    assert.equal(u.searchParams.get('language'), 'en-GB')
+    return Response.json({
+      id,
+      name: 'A Series',
+      first_air_date: '1997-08-02',
+      adult: id === 92,
+      vote_count: id === 90 ? 0 : 13,
+      vote_average: id === 90 ? 0 : 7.6,
+      credits: { cast: [{ id: 222, name: 'Actor' }] },
+    })
+  })
+  const load = (id: number) => legacyDestination(legacyMatch('/show/' + id, query)!, query)
+  const reference = await load(90)
+  assert.ok(reference && typeof reference !== 'string')
+  assert.equal(reference.name, 'A Series')
+  assert.equal(reference.year, '1997')
+  assert.equal(reference.cast?.length, 1)
+  assert.equal(reference.sourceURL, 'https://www.themoviedb.org/tv/90')
+  assert.equal(reference.rating, undefined)
+  const head = pageHead({ ...base, path: '/show/90', reference })
+  assert.match(head, /noindex/)
+  assert.doesNotMatch(head, /canonical|application\/ld\+json/)
+  const rated = await load(91)
+  assert.ok(rated && typeof rated !== 'string')
+  assert.equal(rated.rating?.value, 7.6)
+  assert.equal(await load(92), undefined)
+})
+
+test('Filmographies put recurring roles before one-off talk show appearances', async () => {
+  const { filmography } = await import('../server/people.ts')
+  const role = {
+    id: 1,
+    media_type: 'tv',
+    name: 'Drama',
+    first_air_date: '2000',
+    episode_count: 50,
+    character: 'Character',
+  }
+  const cameo = {
+    ...role,
+    id: 2,
+    episode_count: 1,
+    name: 'Talk show',
+    popularity: 150,
+    character: 'Self - guest',
+  }
+  const person = filmography(5, {
+    id: 5,
+    name: 'Actor',
+    combined_credits: { cast: [cameo, role], crew: [] },
+  })
+  assert.equal(person?.credits[0].name, role.name)
+})

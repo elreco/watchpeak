@@ -62,8 +62,9 @@ const copy: Record<string, [string, string]> = {
   '/auth/callback': ['Connexion | Watch Peak', 'Retour de connexion à Watch Peak.'],
   '/design-system': ['Design system | Watch Peak', 'Composants de Watch Peak.'],
 }
-export const isPublic = ({ path, status, person }: PageData) =>
+export const isPublic = ({ path, status, person, reference }: PageData) =>
   status === 200 &&
+  !reference &&
   !otherPaths.includes(path) &&
   !isSocialPath(path) &&
   (!person || !!person.credits.length)
@@ -75,6 +76,8 @@ const collectionTitles = {
 }
 function metadata(page: PageData) {
   const { path, status } = page
+  if (page.reference)
+    return [page.reference.name + ' | Watch Peak', page.reference.synopsis || page.reference.name]
   if (page.person && status === 200) {
     const tr = translator(page.locale)
     const { name, credits } = page.person

@@ -13,7 +13,7 @@ import { Home } from './Home.tsx'
 import { Compare } from './Compare.tsx'
 import { Developers } from './Developers.tsx'
 import { Commerce } from './Commerce.tsx'
-import { Cast, Filmography } from './People.tsx'
+import { Cast, Filmography, ReferenceTitle } from './People.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
 import { type PageData, titleIdFromPath } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
@@ -201,6 +201,8 @@ function Page({ page }: { page: PageData }) {
           account={account}
           signIn={() => setScreen('user')}
         />
+      ) : page.reference ? (
+        <ReferenceTitle item={page.reference} />
       ) : page.person ? (
         <Filmography person={page.person} />
       ) : path === '/compare' ? (

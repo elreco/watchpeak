@@ -8,6 +8,7 @@ import {
   singular,
   type Card,
   type FilmographyData,
+  type Rating,
   type Title,
   type Kind,
   type Community,
@@ -63,7 +64,14 @@ export type DailyItem = Card & {
 }
 export type TrendingItem = DailyItem & { watchers: number }
 export type Trending = { at: number; items: TrendingItem[]; daily?: DailyItem[]; lead?: Title }
+export type CatalogueReference = Pick<Title, 'name' | 'year' | 'poster' | 'cast'> & {
+  kind: 'series' | 'movie'
+  sourceURL: string
+  synopsis?: string
+  rating?: Rating
+}
 export type PageData = {
+  reference?: CatalogueReference
   watchEnabled?: boolean
   trending?: Trending
   locale?: Locale

@@ -1,7 +1,10 @@
-import { language, localURL } from '../shared/locale.ts'
-import { titlePath } from '../shared/pages.ts'
+import { language, localURL, languages, type Locale } from '../shared/locale.ts'
+import { titlePath, type CatalogueReference } from '../shared/pages.ts'
 import { cached, ProviderError } from './network.ts'
-import { tmdb } from './screen.ts'
+import { tmdb, castMembers, tmdbImage } from './screen.ts'
+import { liveRating } from './ratings.ts'
+import { validCount } from '../shared/model.ts'
+import { detailCacheMs } from '../shared/freshness.ts'
 
 // Numeric "tv-" IDs in the current catalogue belong to TVmaze, not TMDB.
 export function legacyMatch(path: string, query: URLSearchParams) {
@@ -32,17 +35,53 @@ export async function legacyDestination(
     try {
       const row = await tmdb(key + '/external_ids')
       if (row?.id !== id) throw new Error('Unverified external ID')
-      return typeof row.imdb_id === 'string' && /^tt\d{7,10}$/.test(row.imdb_id)
-        ? row.imdb_id
-        : undefined
+      return typeof row.imdb_id === 'string' && /^tt\d{7,10}$/.test(row.imdb_id) ? row.imdb_id : null
     } catch (e) {
       if (e instanceof ProviderError && e.status === 404) return
       throw e
     }
   })
+  if (imdb === null) return readReference(key, id, type === 'movie', language(query.get('lang')))
   if (!imdb) return
   const path = titlePath({ id: (type === 'tv' ? 'series-' : 'movie-') + imdb })
   const season = query.get('season') || ''
   const filter = type === 'tv' && /^[1-9]\d{0,3}$/.test(season) ? '?season=' + season : ''
   return localURL(path + filter + (review ? '#discussion' : ''), language(query.get('lang')))
+}
+
+// Some real TMDB titles have no IMDb identifier. Keep a useful source page
+// without inventing a Watch Peak entity, a community score or an indexable alias.
+function readReference(key: string, id: number, movie: boolean, locale: Locale) {
+  return cached(
+    'ref:' + key + ':' + locale,
+    detailCacheMs,
+    async (): Promise<CatalogueReference | undefined> => {
+      try {
+        const row = await tmdb(
+          key + '?language=' + languages[locale].tag + '&append_to_response=credits',
+          true,
+        )
+        if (row?.id !== id) throw new Error('Unverified catalogue entry')
+        if (row.adult) return
+        const name = movie ? row.title || row.original_title : row.name || row.original_name
+        if (typeof name !== 'string' || !name.trim()) return
+        const sourceURL = 'https://www.themoviedb.org/' + key
+        return {
+          name: name.trim(),
+          kind: movie ? 'movie' : 'series',
+          sourceURL,
+          year: String(movie ? row.release_date : row.first_air_date).match(/^\d{4}/)?.[0] ?? '',
+          poster: tmdbImage(row.poster_path, 'w342'),
+          cast: castMembers(row.credits?.cast),
+          synopsis: typeof row.overview === 'string' ? row.overview.trim().slice(0, 1000) : undefined,
+          rating: validCount(row.vote_count)
+            ? liveRating(row, 'TMDB', 'TMDB', sourceURL, row.vote_average, 10, row.vote_count)
+            : undefined,
+        }
+      } catch (e) {
+        if (e instanceof ProviderError && e.status === 404) return
+        throw e
+      }
+    },
+  )
 }

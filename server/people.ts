@@ -30,7 +30,20 @@ export function filmography(id: number, row: any): FilmographyData | undefined {
       c.id > 0 &&
       c.id <= 999999999,
   )
-  rows.sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+  // A single talk-show appearance should not outweigh a lead role in a series.
+  function prominence(c: any) {
+    const cameo =
+      /^(self|himself|herself|lui-même|elle-même)\b/i.test(text(c.character)) ||
+      (Array.isArray(c.genre_ids) && c.genre_ids.includes(10767))
+    const recurring = Math.min(Number(c.episode_count) || 0, 40)
+    return (
+      (cameo ? -100 : 0) +
+      Math.log1p(c.vote_count || 0) * 2 +
+      Math.log1p(c.popularity || 0) +
+      Math.log1p(recurring)
+    )
+  }
+  rows.sort((a, b) => prominence(b) - prominence(a))
   for (const c of rows) {
     const movie = c.media_type === 'movie'
     const name = movie ? text(c.title) : text(c.name)

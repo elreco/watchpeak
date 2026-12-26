@@ -183,3 +183,36 @@
     width: 40px;
   }
 }
+.filmography header.referenceTitle {
+  align-items: flex-start;
+}
+.referenceTitle > img {
+  max-width: 23%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--r-md);
+}
+.referenceTitle > div {
+  min-width: 0;
+}
+.referenceTitle p {
+  max-width: 65ch;
+  color: var(--muted);
+  margin: var(--s3) 0;
+}
+.referenceTitle small {
+  display: block;
+  color: var(--primary);
+  margin-bottom: var(--s2);
+}
+.referenceTitle a {
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .referenceTitle {
+    flex-direction: column;
+  }
+  .referenceTitle > img {
+    max-width: 34%;
+  }
+}
