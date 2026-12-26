@@ -10,6 +10,12 @@ Open [the studio](https://www.watchpeak.app/studio?lang=en) or use **Share → S
 4. Save a draft or connect Instagram and review the destination account and times before confirming. The schedule starts with the next future slot. **Schedules** lets you edit, duplicate, pause, reopen or remove it. Editing an active schedule takes effect when saved. Returning it to draft stops future sends. A publication already handed to Instagram can still complete.
 5. **Performance** shows the last 60 attempts. Insights are requested around 1 hour, 24 hours and 7 days after each post when allowed. Missing values are shown as dashes. Summed reach counts the same viewer again on different Reels. A member can refresh an individual post.
 
+## Music for downloads and scheduled Reels
+
+Choose **Match the genre** to select a track when the title is resolved. For example, fantasy uses *The Miracle of Flight* and thrillers use *Signal to Noise*. A title with no matching genre uses the daily rotation. You can also choose the daily rotation directly, select a specific recording, or turn the music off. Rotation follows the date in the schedule's time zone. Existing schedules without a music setting stay silent.
+
+The Studio embeds the music in the video. Keep the artist credit on the video and the full attribution in the caption, including when you upload a downloaded file yourself. The [track list and recording sources](../public/music/CREDITS.md) document Scott Buckley's seven excerpts under CC BY 4.0. These recordings are independent of Instagram's music library.
+
 ## Enable the integration on your own host
 
 1. Deploy a single application instance at a public HTTPS origin. Set `PUBLIC_URL` to that exact origin. The production Docker image includes FFmpeg. For a local installation provide FFmpeg with libx264 and AAC on PATH or set `FFMPEG_PATH`. The process needs a writable temporary directory. Meta fetches a short-lived URL on the same instance that rendered the video. Multiple instances require shared temporary storage or guaranteed request affinity.
@@ -30,11 +36,15 @@ commit;
 
 The host can set the server-only secret `REELS_REVIEW_ACCESS` to a single verified Supabase user UUID, a colon and the fixed grant start in Unix milliseconds. The grant expires exactly seven days after that instant, including across restarts. Clearing the secret revokes access early. It allows private draft preparation and Instagram Login. It never writes to the billing tables or grants publishing, insights or other plan benefits. Disconnect the test account in the Studio when finished.
 
+An independent reviewer account can use `REELS_META_REVIEW` with its user UUID, a fixed start time in Unix milliseconds and a unique receipt UUID separated by colons. This seat expires after 365 days. The reviewer can connect their own professional test account, publish once and inspect the resulting metrics. The operator's separate `REELS_TEST_POST` grant binds a single approved test to a specific destination and receipt. Preserve receipt IDs across deployments to prevent a repeat post. Neither seat enables automatic schedules.
+
 ## Operations
 
 The database checks indexed deadlines once per minute. Inactive installations make no outgoing cron requests. If work exists, a single-use ticket wakes the server. It takes a lease, records a unique receipt per schedule and due time, then resolves the current title, audience ratings and artwork. A missing source or a slot more than 20 minutes late is skipped. Sources retain their individual refresh cadences. Allow time for encoding and for Instagram processing after each scheduled time.
 
-The worker processes one video at a time. A large IMDb import and an automatic Reel run in separate time slots on the same small host. On a fresh deployment, jobs using IMDb can wait up to three minutes for the first import before the usual source checks. It renders a silent 1080 × 1920 H.264 MP4 with AAC audio at 30 fps. A random HTTPS address serves the file only during the Instagram container operation. The server removes the temporary file afterward. Supabase stores no video. Immediately before publication the database checks the subscription, account, schedule revision, lease and receipt. An ambiguous response stops this schedule. Inspect the Instagram account before resuming so that a post is never blindly retried.
+The worker processes one video at a time. A large IMDb import and an automatic Reel run in separate time slots on the same small host. On a fresh deployment, jobs using IMDb can wait up to three minutes for the first import before the usual source checks. The worker renders a 1080 × 1920 H.264 MP4 with AAC audio at 30 fps. When music is selected, it checks the source file against the expected digest and verifies the duration and audio level of the finished video before sending it to Instagram. A failed check blocks that post.
+
+A random HTTPS address serves the file only during the Instagram container operation. The server removes the temporary file afterward. Supabase stores no video. Immediately before publication the database checks the subscription, account, schedule revision, lease and receipt. An ambiguous response stops this schedule. Inspect the Instagram account before resuming so that a post is never blindly retried.
 
 Tokens are encrypted with AES-256-GCM and bound to the member and Instagram account. Disconnecting removes the local token, pauses active schedules and stops further metrics refreshes. Members can also revoke access in Instagram. Removing a schedule preserves past receipts. Deleting the Watch Peak account cascades to its connection, schedules and receipts. Published media stays on Instagram.
 

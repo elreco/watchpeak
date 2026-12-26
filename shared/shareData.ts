@@ -181,4 +181,10 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
   }
 }
 export type ShareModel = ReturnType<typeof shareModel>
-export type Settings = { theme: Palette; hook: string; author: string; duration: number }
+export type Settings = {
+  theme: Palette
+  hook: string
+  author: string
+  duration: number
+  track?: import('./reelMusic.ts').Track
+}

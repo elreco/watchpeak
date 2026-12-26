@@ -19,6 +19,7 @@ import {
   type Publication,
 } from '../shared/reels.ts'
 import * as ig from './instagram.ts'
+import { recordings } from '../shared/reelMusic.ts'
 import { reviewReceipt, reviewUntil } from './reelReview.ts'
 
 const db = serviceDb!
@@ -40,7 +41,7 @@ export async function accountFor(owner: string): Promise<ig.IgAccount | null> {
   return data
 }
 
-export async function resolveContent(c: ReelConfig, last: string | null) {
+export async function resolveContent(c: ReelConfig, last: string | null, slot = Date.now()) {
   const trend = c.mode === 'trending' ? pickTrend(c, await trending(), last) : undefined
   const titleId = c.mode === 'title' ? c.titleId : trend?.card.id
   if (!titleId) throw new ig.IgError('empty')
@@ -51,6 +52,7 @@ export async function resolveContent(c: ReelConfig, last: string | null) {
     mergeCommunity(currentTitle(item, Date.now()), votes ?? []),
     ig.origin,
     trend?.rank,
+    slot,
   )
   return { content, titleId }
 }
@@ -114,7 +116,7 @@ async function run(input: Job) {
     if (!account || account.instagram_id !== instagram_id || !(await paid(owner)))
       throw new ig.IgError('access')
     if (Date.now() - Date.parse(scheduled) > 20 * 60000) throw new ig.IgError('late')
-    const { content, titleId } = await resolveContent(c, last)
+    const { content, titleId } = await resolveContent(c, last, Date.parse(scheduled))
     await change({ title: content.model.title })
     if (!content.valid) throw new ig.IgError('empty')
     const art = await shareArt(content.title)
@@ -130,6 +132,7 @@ async function run(input: Job) {
             .throwOnError()
           return data === true
         },
+        { audioName: content.settings.track && recordings[content.settings.track].name },
       )
       sent = true
       return result
@@ -143,7 +146,13 @@ async function run(input: Job) {
     const permalink = await ig.permalink(account, media_id).catch(() => null)
     if (permalink) await change({ permalink }).catch(() => {})
   } catch (e) {
-    const reason = sent ? 'uncertain' : e instanceof ig.IgError ? e.message : 'render'
+    const reason = sent
+      ? 'uncertain'
+      : e instanceof ig.IgError
+        ? e.message
+        : e instanceof Error && e.message === 'audio'
+          ? 'audio'
+          : 'render'
     const skipped = ['empty', 'late', 'cancelled'].includes(reason)
     halt = ['expired', 'access', 'uncertain', 'cancelled'].includes(reason) || !c.repeat
     await change({

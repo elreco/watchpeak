@@ -22,6 +22,7 @@ import { shareArt } from './shareArt.ts'
 import { language, localURL } from '../shared/locale.ts'
 import { validId } from '../shared/model.ts'
 import { nextRuns } from '../shared/reels.ts'
+import { musicOptions, recordings } from '../shared/reelMusic.ts'
 
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
 const unique = <T>(a: T[]) => new Set(a).size === a.length
@@ -41,6 +42,7 @@ export const configSchema = z
     hook: z.string().max(64),
     author: z.string().max(36),
     theme: z.enum(['violet', 'lagoon', 'rose']),
+    music: z.enum(musicOptions).optional(),
     duration: z.union([z.literal(5), z.literal(7), z.literal(10), z.literal(15)]),
     caption: z.string().max(2200),
     feed: z.boolean(),
@@ -302,6 +304,7 @@ studio.post('/review-post', rateLimit({ windowMs: 60000, limit: 3 }), async (req
               .throwOnError()
             return claim.data?.id === id
           },
+          { audioName: content.settings.track && recordings[content.settings.track].name },
         )
         sent = true
         return media

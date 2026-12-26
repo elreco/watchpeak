@@ -25,6 +25,7 @@ import type { useAccount } from './account.tsx'
 import { useLocale } from './Locale.tsx'
 import { useClock } from './useClock.ts'
 import { validId } from '../shared/model.ts'
+import { languages } from '../shared/locale.ts'
 import {
   newReel,
   nextRuns,
@@ -36,7 +37,7 @@ import {
 } from '../shared/reels.ts'
 import { Button, IconButton, Modal } from './ui/components.tsx'
 import { Source } from './ui/Source.tsx'
-import { Appearance, Content, Planning, ReelPreview, Slots, useReel } from './ReelEditor.tsx'
+import { Appearance, Content, Planning, ReelPreview, Slots, useReel, musicLabel } from './ReelEditor.tsx'
 import './reel.css'
 import './reelStudio.css'
 
@@ -61,6 +62,7 @@ const problems: Record<string, string> = {
   empty: 'Titre, note ou variable indisponible.',
   uncertain: 'Envoi incertain. Vérifie Instagram avant de reprendre.',
   render: 'Échec de la création de la vidéo.',
+  audio: 'Musique indisponible. Reel non envoyé.',
 }
 const measures = {
   views: ['Vues', Eye],
@@ -96,6 +98,7 @@ function Instagram() {
 }
 function initial(locale: ReelConfig['locale'], owner?: string): { config: ReelConfig; edit?: Schedule } {
   const defaults = newReel(locale, Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
+  defaults.music = 'genre'
   const titleId = new URLSearchParams(location.search).get('title')
   try {
     const draft = JSON.parse(sessionStorage.getItem(restoreKey) || 'null')
@@ -313,7 +316,10 @@ export default function ReelStudio({ account, signIn }: Props) {
   const section = useRef<HTMLDivElement>(null)
   const time = useClock() || Date.now()
   const patch = (data: Partial<ReelConfig>) => set((prev) => ({ ...prev, ...data }))
-  const data = useReel(c, edit?.last_title)
+  const validTimes = c.times.every((t) => t.length === 5) && new Set(c.times).size === c.times.length
+  const runs = validTimes ? nextRuns(c, time, 3) : []
+  const first = runs[0]
+  const data = useReel(c, edit?.last_title, dashboard?.reviewUntil ? undefined : first)
   const profile = dashboard?.account
   const enabled = dashboard?.enabled
   const ready = profile && enabled && Date.parse(profile.expires_at) > time
@@ -330,9 +336,6 @@ export default function ReelStudio({ account, signIn }: Props) {
   const name = (
     c.mode === 'trending' ? tr('Tendances du moment') : data.content?.model.title || c.titleId
   ).slice(0, 90)
-  const validTimes = c.times.every((t) => t.length === 5) && new Set(c.times).size === c.times.length
-  const runs = validTimes ? nextRuns(c, time, 3) : []
-  const first = runs[0]
   const config = { ...c, name: c.name.trim() || name }
   const drafts = jobs.filter((j) => j.status === 'draft')
   const upNext = jobs
@@ -387,7 +390,7 @@ export default function ReelStudio({ account, signIn }: Props) {
     set(
       job
         ? { ...job.config, name: clone ? (job.config.name + ' (2)').slice(0, 90) : job.config.name }
-        : newReel(locale, c.zone),
+        : { ...newReel(locale, c.zone), music: 'genre' },
     )
     editing(clone ? undefined : job)
     notify('')
@@ -421,7 +424,7 @@ export default function ReelStudio({ account, signIn }: Props) {
       }
       if (route === 'save') {
         editing(undefined)
-        set(newReel(locale, c.zone))
+        set({ ...newReel(locale, c.zone), music: 'genre' })
         switchTo('jobs')
       }
       if (
@@ -576,7 +579,7 @@ export default function ReelStudio({ account, signIn }: Props) {
                 </div>
               )}
               <Content c={c} patch={patch} data={data} />
-              <Appearance c={c} patch={patch} />
+              <Appearance c={c} patch={patch} track={data.content?.settings.track} />
               <a className="rsJump" href="#studio-preview">
                 <Eye />
                 {tr('Aperçu')}
@@ -712,6 +715,9 @@ export default function ReelStudio({ account, signIn }: Props) {
                     </span>
                     {j.config.source && <Source name={j.config.source} />}
                     <span>
+                      {languages[j.config.locale].name} · {musicLabel(j.config.music ?? 'none', tr)}
+                    </span>
+                    <span>
                       {j.config.times.join(' · ')} · {j.config.zone}
                     </span>
                   </div>
@@ -789,7 +795,11 @@ export default function ReelStudio({ account, signIn }: Props) {
                 </strong>
                 <p className="rsCaption">{confirm.caption}</p>
                 <p>
-                  {tr('Ce Reel sera publié sur Instagram sans musique. Le calendrier restera inchangé.')}
+                  {tr(
+                    confirm.config.music && confirm.config.music !== 'none'
+                      ? 'Ce Reel sera publié sur Instagram avec la musique indiquée. Le calendrier restera inchangé.'
+                      : 'Ce Reel sera publié sur Instagram sans musique. Le calendrier restera inchangé.',
+                  )}
                 </p>
                 {confirm.config.feed && <small>{tr('Afficher aussi dans le fil Instagram')}</small>}
               </>
@@ -815,7 +825,13 @@ export default function ReelStudio({ account, signIn }: Props) {
                   {c.times.join(' / ')} · {c.feed ? tr('Afficher aussi dans le fil Instagram') : 'Reels'}{' '}
                   {c.end && ' · ' + c.end}
                 </small>
-                <Slots zone={c.zone} runs={runs} />
+                <Slots zone={c.zone} runs={runs} music={c.music} />
+                <small>
+                  {tr('Langue de la vidéo')} · {languages[c.locale].name}
+                </small>
+                <small>
+                  {tr('Musique')} · {musicLabel(c.music ?? 'none', tr)}
+                </small>
                 <p className="rsCaption">{data.content?.caption}</p>
               </>
             ) : (

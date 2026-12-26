@@ -1,4 +1,12 @@
 {
+  "Selon le genre du titre": ["Match the genre", "Según el género", "Passend zum Genre", "In base al genere", "Por gênero"],
+  "Ce Reel sera publié sur Instagram avec la musique indiquée. Le calendrier restera inchangé.": ["This Reel will be published on Instagram with the credited music. Your schedule will stay unchanged.", "Este Reel se publicará en Instagram con la música indicada. Tu calendario no cambiará.", "Dieses Reel wird auf Instagram mit der angegebenen Musik veröffentlicht. Der Zeitplan bleibt unverändert.", "Questo Reel verrà pubblicato su Instagram con la musica indicata. Il calendario resterà invariato.", "Este Reel será publicado no Instagram com a música indicada. O calendário não será alterado."],
+  "Sans musique": ["No music", "Sin música", "Ohne Musik", "Senza musica", "Sem música"],
+  "Un morceau différent chaque jour": ["A different track every day", "Un tema diferente cada día", "Jeden Tag ein anderer Titel", "Un brano diverso ogni giorno", "Uma faixa diferente por dia"],
+  "Écouter": ["Listen", "Escuchar", "Anhören", "Ascolta", "Ouvir"],
+  "Arrêter": ["Stop", "Detener", "Stoppen", "Interrompi", "Parar"],
+  "Écoute indisponible.": ["Preview unavailable.", "Vista previa no disponible.", "Vorschau nicht verfügbar.", "Anteprima non disponibile.", "Prévia indisponível."],
+  "Musique indisponible. Reel non envoyé.": ["Music unavailable. Reel not sent.", "Música no disponible. Reel no enviado.", "Musik nicht verfügbar. Reel nicht gesendet.", "Musica non disponibile. Reel non inviato.", "Música indisponível. Reel não enviado."],
   "Un seul Reel de test. Aucune programmation automatique.": ["One test Reel. Automatic scheduling is disabled.", "Un Reel de prueba. Programación automática desactivada.", "Ein Test-Reel. Automatische Planung ist deaktiviert.", "Un Reel di prova. Programmazione automatica disattivata.", "Um Reel de teste. Agendamento automático desativado."],
   "Publier un Reel de test": ["Publish a test Reel", "Publicar un Reel de prueba", "Test-Reel veröffentlichen", "Pubblica un Reel di prova", "Publicar um Reel de teste"],
   "Publier ce Reel maintenant ?": ["Publish this Reel now?", "¿Publicar este Reel ahora?", "Dieses Reel jetzt veröffentlichen?", "Pubblicare questo Reel ora?", "Publicar este Reel agora?"],

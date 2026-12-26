@@ -37,6 +37,7 @@ export function reviewReceipt(a: IgAccount, c?: ReelConfig) {
         c.rank > 1 ||
         c.locale !== 'en' ||
         c.duration !== 7 ||
+        (c.music && c.music !== 'none') ||
         c.feed ||
         c.hook ||
         c.author ||

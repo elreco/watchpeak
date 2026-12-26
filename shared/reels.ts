@@ -5,8 +5,10 @@ import { allSources } from './analytics.ts'
 import { rankedTrends } from './trends.ts'
 import { titlePath, type Trending } from './pages.ts'
 import { shareModel, type Settings } from './shareData.ts'
+import { credit, trackFor, type Music } from './reelMusic.ts'
 
-export type ReelConfig = Settings & {
+export type ReelConfig = Omit<Settings, 'track'> & {
+  music?: Music
   name: string
   locale: Locale
   mode: 'title' | 'trending'
@@ -151,7 +153,13 @@ export function reelParams(c: ReelConfig) {
   return q
 }
 export const variables = ['title', 'rank', 'score', 'source', 'best', 'url'] as const
-export function reelContent(c: ReelConfig, title: Title, origin: string, rank?: number) {
+export function reelContent(
+  c: ReelConfig,
+  title: Title,
+  origin: string,
+  rank?: number,
+  slot = Date.now(),
+) {
   const local = localTitle(title, c.locale)
   const params = reelParams(c)
   const model = shareModel(local, params.toString(), c.locale, true, c.page)
@@ -167,7 +175,8 @@ export function reelContent(c: ReelConfig, title: Title, origin: string, rank?: 
   const expand = (v: string) =>
     v.replace(/\{(title|score|source|rank|best|url)\}/g, (_, k: string) => values[k])
   const hook = expand(c.hook) || (rank ? '#' + rank + ' · ' + tr('Tendances du moment') : '')
-  const caption = expand(c.caption).trim()
+  const track = trackFor(c.music, localDay(new Date(slot), c.zone), title.genres)
+  const caption = [expand(c.caption).trim(), track && credit(track)].filter(Boolean).join('\n\n')
   const valid =
     model.available &&
     ![...(c.caption + '\n' + c.hook).matchAll(/\{(title|score|source|rank|best|url)\}/g)].some(
@@ -179,6 +188,6 @@ export function reelContent(c: ReelConfig, title: Title, origin: string, rank?: 
     model.grid.index === c.page &&
     [...caption].length <= 2200 &&
     caption.split(/\s+/).filter((w) => w.startsWith('#')).length <= 30
-  const settings: Settings = { hook, author: c.author, duration: c.duration, theme: c.theme }
+  const settings: Settings = { hook, author: c.author, duration: c.duration, theme: c.theme, track }
   return { model: { ...model, ...settings }, settings, valid, caption, params, title: local }
 }

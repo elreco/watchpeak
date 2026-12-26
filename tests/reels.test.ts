@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { newReel, nextRuns, pickTrend, reelContent } from '../shared/reels.ts'
 import type { Title } from '../shared/model.ts'
+import { recordings, trackFor, tracks } from '../shared/reelMusic.ts'
+import { createHash } from 'node:crypto'
 
 const rule = {
   ...newReel('fr', 'Europe/Paris', new Date('2026-03-20T08:00:00Z')),
@@ -44,6 +46,22 @@ test('Reels · heure locale, été et hiver, bornes inclusives et envoi ponctuel
     '2026-03-21T20:45:00.000Z',
   ])
 })
+test('Reels · une programmation anglaise conserve le titre original et les libellés anglais', () => {
+  const c = {
+    ...rule,
+    locale: 'en' as const,
+    mode: 'trending' as const,
+    caption: '{title} · {score} #WatchPeak',
+  }
+  const result = reelContent(
+    c,
+    { ...series, originalName: 'Original Series' },
+    'https://www.watchpeak.app',
+    1,
+  )
+  assert.equal(result.settings.hook, '#1 · Trending now')
+  assert.match(result.caption, /^Original Series · [\d.]+\/10 #WatchPeak$/)
+})
 test('Reels · rotation limitée au classement et à la catégorie demandés', () => {
   const feed = { items: [{ ...series, watchers: 2 }], daily: [film, series], at: Date.now() }
   assert.equal(pickTrend(rule, feed)?.card.id, series.id)
@@ -82,14 +100,55 @@ test('Reels · légende calculée sur la sélection exacte, pas de substitution 
     false,
   )
 })
+test('Music uses the actual title genre, credits the excerpt and respects caption limits', () => {
+  const c = { ...rule, music: 'genre' as const, caption: '{title}' }
+  const fantasy = reelContent(c, { ...series, genres: ['Fantastique', 'Aventure'] }, '')
+  assert.equal(fantasy.settings.track, 'the-miracle-of-flight')
+  assert.match(fantasy.caption, /Scott Buckley \(excerpt\)/)
+  assert.match(fantasy.caption, /creativecommons.org\/licenses\/by\/4.0\//)
+  assert.equal(reelContent(c, { ...series, genres: ['Thriller'] }, '').settings.track, 'signal-to-noise')
+  assert.equal(reelContent(c, { ...series, genres: ['Science-fiction'] }, '').settings.track, 'titan')
+  assert.equal(reelContent({ ...c, caption: 'x'.repeat(2190) }, series, '').valid, false)
+  assert.equal(reelContent({ ...c, music: 'none' }, series, '').caption, series.name)
+  assert.throws(() => trackFor('unknown' as never, '2026-03-28'), /audio/)
+})
 process.env.INSTAGRAM_APP_ID = '1234'
+test('Reels · catalogue CC BY, rotation par jour local et trois envois à 18 h', async () => {
+  const c = {
+    ...rule,
+    music: 'daily' as const,
+    times: ['18:00'],
+    days: [1, 2, 3, 4, 5, 6, 7],
+    start: '2026-03-28',
+    end: '2026-03-30',
+  }
+  const slots = nextRuns(c, Date.parse('2026-03-27'), 5)
+  assert.deepEqual(
+    slots.map((t) => new Date(t).toISOString()),
+    ['2026-03-28T17:00:00.000Z', '2026-03-29T16:00:00.000Z', '2026-03-30T16:00:00.000Z'],
+  )
+  const choices = slots.map((t) => reelContent(c, series, '', 1, t).settings.track)
+  assert.equal(new Set(choices).size, 3)
+  assert.equal(reelContent(c, series, '', 1, Date.parse('2026-03-29T22:15Z')).model.track, choices[2])
+  assert.equal(reelContent(rule, series, '').model.track, undefined)
+  assert.equal(trackFor('none', ''), undefined)
+  for (const track of tracks) {
+    assert.equal(reelContent({ ...c, music: track }, series, '').model.track, track)
+    const bytes = await readFile(new URL('../public/music/' + track + '.mp3', import.meta.url))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), recordings[track].sha256)
+  }
+})
 process.env.INSTAGRAM_APP_SECRET = 'test-only'
 process.env.REELS_ENCRYPTION_KEY = randomBytes(32).toString('base64')
 process.env.PUBLIC_URL = 'https://watchpeak.example'
 test('Reels · schéma strict et plafonds serveur', async () => {
   const { configSchema } = await import('../server/reels.ts')
   assert.ok(configSchema.safeParse(rule).success)
+  for (const music of ['none', 'daily', 'genre', ...tracks])
+    assert.ok(configSchema.safeParse({ ...rule, music }).success)
   for (const change of [
+    { music: '../../file' },
+    { music: 'https://example.com/song' },
     { owner: 'a' },
     { days: [] },
     { times: ['25:00'] },
@@ -105,12 +164,14 @@ test('Reels · schéma strict et plafonds serveur', async () => {
 test('Reels · échange OAuth, secret isolé, publication simulée, métriques privées et échec ambigu', async (t) => {
   const ig = await import('../server/instagram.ts')
   const calls: string[] = []
+  const names: (string | null)[] = []
   const queue: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (input: string, options: RequestInit) => {
     calls.push(new URL(input).pathname)
     if (input.endsWith('/media')) {
       const form = options.body as URLSearchParams
       assert.equal(form.get('media_type'), 'REELS')
+      names.push(form.get('audio_name'))
       assert.equal(form.get('share_to_feed'), 'false')
       assert.equal(form.get('video_url'), 'https://watchpeak.example/video')
     }
@@ -130,21 +191,18 @@ test('Reels · échange OAuth, secret isolé, publication simulée, métriques p
   assert.throws(() => ig.access({ ...account, owner: 'second' }))
   assert.throws(() => ig.access({ ...account, instagram_id: '1' }))
   assert.throws(() => ig.access({ ...account, expires_at: new Date(0).toISOString() }))
-  const send = (ok: boolean) =>
-    ig.publish(
-      account,
-      'https://watchpeak.example/video',
-      'caption',
-      false,
-      async () => ok,
-      async () => {},
-    )
+  const send = (ok: boolean, audioName?: string) =>
+    ig.publish(account, 'https://watchpeak.example/video', 'caption', false, async () => ok, {
+      pause: async () => {},
+      audioName,
+    })
   const finished = { status_code: 'FINISHED' }
   queue.push({ id: '100' }, finished)
   await assert.rejects(send(false), /cancelled/)
   assert.ok(!calls.some((path) => path.endsWith('media_publish')))
   queue.push({ id: '101' }, { status_code: 'IN_PROGRESS' }, finished, { id: '200' })
-  assert.equal(await send(true), '200')
+  assert.equal(await send(true, recordings.titan.name), '200')
+  assert.deepEqual(names, [null, recordings.titan.name])
   queue.push({
     data: [
       { name: 'views', values: [{ value: 40 }] },

@@ -1,5 +1,6 @@
 import { band, bands, code } from './analytics.ts'
 import { translator } from './locale.ts'
+import { recordings } from './reelMusic.ts'
 import { scoreText } from './model.ts'
 import { ratingTone, tileDimensions } from './ratingTile.ts'
 import { palettes, type Settings, type ShareModel, type GridPage } from './shareData.ts'
@@ -550,5 +551,9 @@ export function paintShare(
     d.text(host.replace(/^www\./, ''), x, y, w * 0.27, v ? 35 : 22, accent)
     if (author.trim())
       d.text('@' + author.trim().replace(/^@+/, ''), right, y, w * 0.62, v ? 33 : 20, ink, 'right')
+    if (v && settings.track) {
+      d.text(recordings[settings.track].name + ' (excerpt) · CC BY 4.0', x, y + 48, w, 25, muted)
+      d.text('scottbuckley.com.au · creativecommons.org/licenses/by/4.0/', x, y + 81, w, 22, muted)
+    }
   })
 }
