@@ -1,4 +1,5 @@
 import { LanguagePicker } from './LanguagePicker.tsx'
+import { InstallApp } from './InstallApp.tsx'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import { ArrowRight, ChevronRight, CodeXml } from 'lucide-react'
@@ -234,6 +235,7 @@ export function Footer() {
         <Brand />
         <p>{tr('Notes, épisodes et classements de séries, films, jeux vidéo et animés.')}</p>
         <LanguagePicker />
+          <InstallApp />
         <div className="gameCredit">
           {tr('Notes de jeux vidéo')}
           <a href="https://www.igdb.com/">

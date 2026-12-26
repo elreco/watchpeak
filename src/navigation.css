@@ -5,6 +5,43 @@
   --nav-offset: calc(var(--nav-height) + var(--nav-safe) + 1px);
   scroll-padding-top: calc(var(--nav-offset) + 8px);
 }
+.installApp button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  font: inherit;
+  font-size: var(--label);
+  font-weight: 600;
+  color: var(--primary-hover);
+  background: var(--tint);
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  white-space: normal;
+  text-align: left;
+}
+.installApp button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.installApp button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.installApp p {
+  padding: var(--s3);
+  white-space: normal;
+  font-size: var(--small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.navPanel .installApp button {
+  width: 100%;
+  gap: var(--s3);
+}
+.navPanel .installApp button svg {
+  color: currentColor;
+}
 .navStart {
   position: absolute;
   inset: 0 auto auto 0;

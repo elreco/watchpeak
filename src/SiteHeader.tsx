@@ -18,6 +18,7 @@ import {
 import { categoryPath, pageKind } from '../shared/pages.ts'
 import type { Kind } from '../shared/model.ts'
 import { useLocale } from './Locale.tsx'
+import { InstallApp } from './InstallApp.tsx'
 import type { Portrait } from '../shared/avatars.ts'
 import { Avatar } from './ui/Avatar.tsx'
 import { Brand } from './ui/components.tsx'
@@ -199,6 +200,7 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
               {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
             </button>
             <div className="navPanel" id="site-menu" hidden={!open}>
+              {open && <InstallApp />}
               {open &&
                 menu.map(([href, name, Icon]) => (
                   <a

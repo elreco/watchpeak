@@ -14,6 +14,12 @@ Watch Peak is an open-source ratings aggregator for **TV shows, movies, video ga
   <a href="#run-locally">Run locally</a>
 </p>
 
+## Install Watch Peak
+
+Open [Watch Peak](https://www.watchpeak.app/) in your browser. When installation is available, choose **Install Watch Peak** in the mobile menu or the page footer. On iPhone and iPad, open Safari and choose **Share → Add to Home Screen → Add**.
+
+The installed app opens in its own window and follows the same releases as the website. Ratings and the Studio require a connection. If you lose connectivity, the offline screen lets you retry the same page. The service worker never saves account pages, API responses or drafts.
+
 ## Explore the ratings
 
 In the example above, each row is a season and each tile is an episode. **S3 E7** scores **9.8/10**. Switch to the line chart to see how the season built up to that peak, or open the list to find an episode by name.
