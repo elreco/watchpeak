@@ -33,6 +33,7 @@ export function summary(item: Title): Title {
     : item.peak
   return {
     ...item,
+    cast: undefined,
     episodes: [],
     peak,
     ratings: item.ratings.map(({ distribution, ...rating }) => rating),

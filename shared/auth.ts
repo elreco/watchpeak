@@ -2,7 +2,7 @@ import { discussionRoute, isSocialPath } from './social.ts'
 import { comparisonPath, comparisonState } from './compare.ts'
 import { placement, plans, pollId } from './plans.ts'
 import { redirectPath } from './redirects.ts'
-import { pageKind, titleIdFromPath } from './pages.ts'
+import { pageKind, personIdFromPath, titleIdFromPath } from './pages.ts'
 import { language, localURL } from './locale.ts'
 import { scope } from './share.ts'
 
@@ -14,6 +14,7 @@ export function returnPathAfterLogin(raw: string | null) {
   const title = titleIdFromPath(path)
   if (
     !title &&
+    !personIdFromPath(path) &&
     !isSocialPath(path) &&
     !pageKind(path) &&
     !['/', '/watchlist', '/compare', '/methodology', '/api', '/pricing', '/workspace', '/poll'].includes(

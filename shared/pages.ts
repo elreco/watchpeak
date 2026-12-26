@@ -7,6 +7,7 @@ import {
   scoreText,
   singular,
   type Card,
+  type FilmographyData,
   type Title,
   type Kind,
   type Community,
@@ -24,6 +25,9 @@ export const slugs: Record<Kind, string> = {
 export const categoryPath = (kind: Kind, rank = false) =>
   (rank ? '/rankings/' : '/explore/') + slugs[kind]
 const titlePrefix = '/title/'
+export const personIdFromPath = (path: string) =>
+  Number(/^\/person\/([1-9]\d{0,8})$/.exec(path)?.[1]) || undefined
+export const personPath = (id: number) => '/person/' + id
 export const titlePath = (item: Pick<Card, 'id'>) => titlePrefix + item.id
 export function titleIdFromPath(path: string) {
   const id = path.startsWith(titlePrefix) ? path.slice(titlePrefix.length) : ''
@@ -68,6 +72,7 @@ export type PageData = {
   status: number
   query: string
   title?: Title
+  person?: FilmographyData
   community?: Community[]
   communityAt?: number
   config: { url: string; key: string; appleServiceId?: string } | null
@@ -101,6 +106,12 @@ export function ordered(list: Title[], kind: Kind) {
 }
 export function shortTitle(t: Card) {
   return t.name.replace(/\s*[:·]\s*League of Legends$/i, '').replace(/\s*— Remastered$/i, '')
+}
+export function episodeLeaders(t: Title) {
+  return points(t.episodes)
+    .filter((e): e is typeof e & { v: number } => e.v !== null)
+    .sort((a, b) => b.v - a.v)
+    .slice(0, 3)
 }
 export function overview(t: Title, locale: Locale = 'fr') {
   if (locale !== 'fr') {

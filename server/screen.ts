@@ -1,6 +1,6 @@
 import { detailCacheMs } from '../shared/freshness.ts'
 import { localMovies } from './movie-index.ts'
-import type { Card } from '../shared/model.ts'
+import type { Card, CastMember } from '../shared/model.ts'
 import { cached, escapeQuery as enc, json, optional } from './network.ts'
 
 const env = process.env
@@ -23,6 +23,30 @@ export function tmdbImage(path?: string, size: 'w342' | 'w500' | 'w1280' = 'w500
     return 'https://image.tmdb.org/t/p/' + size + path
 }
 
+export function castMembers(rows: unknown): CastMember[] {
+  const members: CastMember[] = []
+  if (Array.isArray(rows))
+    for (const row of rows) {
+      if (
+        !positiveId(row?.id) ||
+        row.id > 999999999 ||
+        row.adult ||
+        typeof row.name !== 'string' ||
+        !row.name.trim() ||
+        members.some((m) => m.id === row.id)
+      )
+        continue
+      members.push({
+        id: row.id,
+        name: row.name.trim(),
+        photo: tmdbImage(row.profile_path, 'w342'),
+        role: typeof row.character === 'string' ? row.character : undefined,
+      })
+      if (members.length === 6) break
+    }
+  return members
+}
+
 // Both the title card and the rating adapter consume a single verified detail request.
 // The find endpoint supplies metadata only. Its vote_average is never used.
 export async function tmdbTitle(id: string, series: boolean) {
@@ -35,12 +59,15 @@ export async function tmdbTitle(id: string, series: boolean) {
     const key = rows[0].id
     // Validate the reverse mapping on the same response that carries the votes.
     const detail = await optional(
-      tmdb(type + '/' + key + '?language=fr-FR&append_to_response=external_ids', true),
+      tmdb(type + '/' + key + '?language=fr-FR&append_to_response=external_ids,credits', true),
     )
     const ids = [detail?.imdb_id, detail?.external_ids?.imdb_id]
     if (detail && (detail.id !== key || ids.some((value) => value && value !== id))) return
     const metadata = detail ?? rows[0]
-    return { key, metadata, detail }
+    const cast = castMembers(detail?.credits?.cast)
+    // Keep the original object's rating timestamp but don't cache the full crew.
+    if (detail) delete detail.credits
+    return { key, metadata, detail, cast }
   })
 }
 

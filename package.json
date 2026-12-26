@@ -1,5 +1,10 @@
 {
   "name": "watchpeak",
+  "description": "Open-source episode rating heatmaps, movie, video game and anime comparisons, REST API and MCP server.",
+  "homepage": "https://www.watchpeak.app/",
+  "repository": { "type": "git", "url": "git+https://github.com/elreco/watchpeak.git" },
+  "bugs": { "url": "https://github.com/elreco/watchpeak/issues" },
+  "keywords": ["episode-ratings", "heatmap", "tv-series", "movies", "video-games", "anime", "mcp-server", "rest-api"],
   "version": "1.0.0",
   "type": "module",
   "private": true,

@@ -92,6 +92,8 @@ export async function trending(): Promise<Trending | undefined> {
 // A chart refresh normally needs only one TMDB request plus any new identifiers.
 const links = new Map<string, string>()
 let lastDaily: Pick<Trending, 'daily' | 'at'> | undefined
+// The sitemap can reuse this public chart without polling any connector.
+export const publishedDaily = () => lastDaily?.daily
 // The homepage may refresh summaries only for titles in our current charts or directory.
 export function isTrendingId(id: string) {
   return (

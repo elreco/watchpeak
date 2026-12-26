@@ -2,20 +2,47 @@ import { LanguagePicker } from './LanguagePicker.tsx'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import { ArrowRight, ChevronRight, CodeXml } from 'lucide-react'
-import { categoryPath, kinds, overview } from '../shared/pages.ts'
-import { type Title, labels } from '../shared/model.ts'
+import { band, code } from '../shared/analytics.ts'
+import { categoryPath, kinds, overview, episodeLeaders, titlePath } from '../shared/pages.ts'
+import { type Title, labels, scoreText } from '../shared/model.ts'
 import { Brand, RepositoryLink } from './ui/components.tsx'
 import { Legend } from './Charts.tsx'
 
 export function TitleOverview({ title }: { title: Title }) {
   const { tr, local, locale } = useLocale()
 
+  const best = episodeLeaders(title)
   return (
     <section className="recap">
       <h2>
         {title.name} {tr('en chiffres')}
       </h2>
       <p>{overview(title, locale)}</p>
+      {best.length === 3 && (
+        <>
+          <h3>{tr('Épisodes les mieux notés')}</h3>
+          <ol className="episodeLeaders">
+            {best.map((e) => (
+              <li key={code(e)}>
+                <a href={local(titlePath(title) + '?season=' + e.s)}>
+                  <b
+                    style={{
+                      backgroundColor: band(e.v)?.[3],
+                      color: e.v >= 7.95 ? 'var(--on-light)' : 'var(--on-dark)',
+                    }}
+                  >
+                    {scoreText(e.v)}
+                  </b>
+                  <span>
+                    <small>{code(e)}</small>
+                    <strong>{e.name || tr('Épisode') + ' ' + e.e}</strong>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
       <p className="provenance">
         <a href={local('/methodology')}>{tr('Méthode de calcul')}</a> ·{' '}
         <a href={local(categoryPath(title.kind, true))}>

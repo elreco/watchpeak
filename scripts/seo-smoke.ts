@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { locales, localURL, languages } from '../shared/locale.ts'
 import { redirectPath } from '../shared/redirects.ts'
 import { indexPaths, otherPaths, featuredPicks } from '../shared/pages.ts'
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:8080').origin
@@ -13,15 +14,36 @@ assert.ok(robots.includes('Sitemap: ' + base + '/sitemap.xml'))
 assert.match(robots, /OAI-SearchBot/)
 const map = await get('/sitemap.xml')
 assert.match(map.headers.get('content-type')!, /xml/)
-const paths = Array.from((await map.text()).matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
+const mapText = await map.text()
+const paths = Array.from(mapText.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
 assert.deepEqual(
-  paths,
-  indexPaths.map((path) => base + path),
+  paths.slice(0, indexPaths.length * locales.length),
+  indexPaths.flatMap((path) => locales.map((l) => base + localURL(path, l))),
 )
+assert.equal(new Set(paths).size, paths.length)
+assert.equal(paths.length % locales.length, 0)
+for (const url of paths.slice(indexPaths.length * locales.length)) {
+  const parsed = new URL(url)
+  assert.equal(parsed.origin, base)
+  assert.match(parsed.pathname, /^\/title\/(?:movie|series)-tt\d{7,10}$/)
+}
+assert.equal((mapText.match(/<xhtml:link /g) ?? []).length, paths.length * (locales.length + 1))
+for (const l of locales) {
+  const home = localURL('/', l)
+  const response = await get(home)
+  assert.equal(response.headers.get('content-language'), languages[l].tag)
+  const html = await response.text()
+  assert.ok(html.includes('rel="canonical" href="' + base + home + '"'))
+  assert.ok(html.includes('<html lang="' + languages[l].tag + '"'))
+  assert.ok(html.includes('hreflang="pt-BR" href="' + base + '/?lang=pt"'))
+}
 const guide = await read('/llms.txt')
 assert.ok(guide.includes(base + '/methodology'))
 const redirects = [
   ['/index.html', '/'],
+  ['/fr/', '/'],
+  ['/en/', '/?lang=en'],
+  ['/pt-BR/', '/?lang=pt'],
   ['/rankings', '/rankings/series'],
   ['/explore', '/explore/series'],
   ['/methodology/', '/methodology'],

@@ -38,7 +38,24 @@ export interface Episode {
   scores: Record<string, number>
   cacheAt?: Record<string, number>
 }
+export interface CastMember {
+  id: number
+  name: string
+  photo?: string
+  role?: string
+}
+export interface FilmographyData extends CastMember {
+  credits: {
+    kind: 'series' | 'movie'
+    name: string
+    year: string
+    path: string
+    poster?: string
+    role?: string
+  }[]
+}
 export interface Title extends Card {
+  cast?: CastMember[]
   genres: string[]
   background?: string
   episodes: Episode[]

@@ -9,6 +9,7 @@ import {
   titlePath,
   type PageData,
 } from '../shared/pages.ts'
+import { locales, localURL } from '../shared/locale.ts'
 import { picks } from '../shared/picks.ts'
 import { selection } from '../server/catalog.ts'
 import { directory, editorial } from '../server/directory.ts'
@@ -35,10 +36,20 @@ test('Plan du site et guide des robots limités aux URL publiques stables', () =
   assert.equal(new Set(indexPaths).size, 13 + picks.length)
   assert.deepEqual(
     Array.from(map.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]),
-    indexPaths.map((p) => origin + p),
+    indexPaths.flatMap((p) => locales.map((l) => origin + localURL(p, l))),
   )
   for (const path of otherPaths) assert.ok(!map.includes(origin + path))
-  assert.doesNotMatch(map.slice(map.indexOf('<urlset')), /\?|\/ui\/|\/v1\/|\/mcp/)
+  assert.doesNotMatch(map.slice(map.indexOf('<urlset')), /[?&](?!lang=)|\/ui\/|\/v1\/|\/mcp/)
+  for (const [, url, links] of map.matchAll(/<loc>(.*?)<\/loc>([\s\S]*?)<\/url>/g)) {
+    const path = new URL(url).pathname
+    for (const l of locales)
+      assert.ok(
+        links.includes(
+          'hreflang="' + (l === 'pt' ? 'pt-BR' : l) + '" href="' + origin + localURL(path, l) + '"',
+        ),
+      )
+    assert.ok(links.includes('hreflang="x-default" href="' + origin + path + '"'))
+  }
   assert.ok(robots(origin).includes('Sitemap: ' + origin + '/sitemap.xml'))
   assert.ok(robots(origin).includes('Allow: /ui/card/'))
   for (const pick of picks) assert.ok(guide(origin).includes(origin + titlePath(pick)))
@@ -110,4 +121,116 @@ test('L’aperçu de la marque est un PNG paysage', () => {
   const png = siteCard()
   assert.equal(png.toString('ascii', 1, 4), 'PNG')
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630])
+})
+
+test('Each language has one canonical page, including season references in JSON-LD', () => {
+  for (const locale of locales) {
+    const sample = {
+      ...page,
+      locale,
+      title: { ...title, cast: [{ id: 17419, name: 'Bryan Cranston' }] },
+    }
+    const head = pageHead(sample)
+    assert.equal((head.match(/rel="canonical"/g) ?? []).length, 1)
+    assert.equal((head.match(/hreflang=/g) ?? []).length, 7)
+    assert.equal((head.match(/og:locale:alternate/g) ?? []).length, 5)
+    assert.ok(head.includes('rel="canonical" href="' + origin + localURL(page.path, locale) + '"'))
+    const entity = graph(sample)[2]
+    assert.equal(entity.actor[0].url, origin + localURL('/person/17419', locale))
+    assert.equal(entity.containsSeason[0].url, origin + localURL(page.path + '?season=1', locale))
+  }
+  assert.equal(
+    graph({ ...base, path: '/api' }).at(-1).mainEntity.documentation,
+    origin + '/openapi.json',
+  )
+})
+
+test('Person pages show only validated cast and unique public credits', async () => {
+  const { castMembers } = await import('../server/screen.ts')
+  const { filmography } = await import('../server/people.ts')
+  const row = { id: 123, name: 'Test', profile_path: '/me.jpg', email: 'private', birthday: 'private' }
+  const credit = { id: 54, title: 'Film', media_type: 'movie', release_date: '2022-05-04' }
+  assert.equal(castMembers([row, row, { ...row, adult: true, id: 2 }, { id: 4 }]).length, 1)
+  const data = {
+    ...row,
+    combined_credits: {
+      cast: [credit, { ...credit, id: 20, adult: true }, { ...credit, id: -2 }],
+      crew: [
+        { ...credit, job: 'Producer' },
+        {
+          id: 2,
+          name: 'Show',
+          media_type: 'tv',
+          first_air_date: '2007-06-11',
+          job: 'Director',
+          popularity: 5,
+        },
+      ],
+    },
+  }
+  const person = filmography(123, data)!
+  assert.deepEqual(
+    person.credits.map((c) => c.path),
+    ['/titles/tv/2', '/titles/movie/54'],
+  )
+  assert.doesNotMatch(JSON.stringify(person), /private/)
+  assert.throws(() => filmography(122, data))
+  assert.throws(() => filmography(123, row))
+  assert.equal(filmography(123, { ...data, adult: true }), undefined)
+  const profile = { ...base, person, path: '/person/123', locale: 'en' as const }
+  assert.equal(graph(profile)[2]['@type'], 'Person')
+  assert.equal(graph(profile)[2].name, 'Test')
+  assert.match(pageHead(profile), /filmography/i)
+  assert.match(pageHead({ ...profile, person: { ...person, credits: [] } }), /noindex/)
+})
+
+test('Old TMDB links require a verified mapping and never forward opaque URL parameters', async (t) => {
+  const { legacyMatch, legacyDestination } = await import('../server/legacy.ts')
+  const query = new URLSearchParams('type=tv&season=3&lang=en&label=private&token=private')
+  for (const s of [
+    '/show/00',
+    '/show/2/other',
+    '/titles/book/2',
+    '/title/tv-3',
+    '/title/series-tt0903747',
+    '/titles/tv/12/a/other',
+    '/titles/tv/15//review',
+  ])
+    assert.equal(legacyMatch(s, query), undefined)
+  assert.equal(legacyMatch('/show/9', new URLSearchParams('type=tv&type=movie')), undefined)
+  assert.equal(legacyMatch('/show/9', new URLSearchParams()), undefined)
+  const cases = [
+    ['/titles/tv/1396/breaking-bad', '/title/series-tt0903747?season=3&lang=en'],
+    ['/show/1396/review', '/title/series-tt0903747?season=3&lang=en#discussion'],
+    ['/titles/movie/157336/review', '/title/movie-tt0816692?lang=en#discussion'],
+    ['/title/movie-157336', '/title/movie-tt0816692?lang=en'],
+  ]
+  t.mock.method(globalThis, 'fetch', async (input: URL | string) => {
+    const url = new URL(input)
+    if (url.pathname === '/3/tv/1396/external_ids')
+      return Response.json({ id: 1396, imdb_id: 'tt0903747' })
+    if (url.pathname === '/3/movie/157336/external_ids')
+      return Response.json({ id: 157336, imdb_id: 'tt0816692' })
+    if (url.pathname.includes('/3/movie/6/')) return Response.json({ id: 9, imdb_id: 'tt0816692' })
+    return new Response('', { status: 404 })
+  })
+  for (const [from, to] of cases)
+    assert.equal(await legacyDestination(legacyMatch(from, query)!, query), to)
+  assert.equal(await legacyDestination(legacyMatch('/title/movie-300', query)!, query), undefined)
+  await assert.rejects(legacyDestination(legacyMatch('/title/movie-6', query)!, query))
+})
+
+test('The current chart adds rated titles once, without future releases or unverified links', () => {
+  const card = { kind: 'movie' as const, id: 'movie-tt1234567', name: 'Sample', year: '2020', votes: 12 }
+  const map = sitemap(origin, [
+    card,
+    card,
+    { ...card, id: title.id },
+    { ...card, votes: undefined, id: 'movie-tt1234568' },
+    { ...card, id: 'movie-tt7654321', year: '2999' },
+    { ...card, id: '../../untrusted' },
+  ])
+  assert.equal((map.match(/<loc>/g) ?? []).length, (indexPaths.length + 1) * locales.length)
+  assert.ok(map.includes(origin + '/title/movie-tt1234567?lang=en'))
+  assert.doesNotMatch(map, /untrusted|tt7654321|tt1234568/)
 })

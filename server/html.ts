@@ -3,7 +3,14 @@ import { spotlightTrends } from '../shared/trends.ts'
 import { comparisonPath, comparisonState } from '../shared/compare.ts'
 import { language, languages, localTitle } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
-import { type PageData, pageKind, otherPaths, titleIdFromPath, frontIDs } from '../shared/pages.ts'
+import {
+  type PageData,
+  pageKind,
+  otherPaths,
+  personIdFromPath,
+  titleIdFromPath,
+  frontIDs,
+} from '../shared/pages.ts'
 import { mergeCommunity } from '../shared/model.ts'
 import { scope } from '../shared/share.ts'
 import { detail, selection } from './catalog.ts'
@@ -12,6 +19,7 @@ import { config, community } from './community.ts'
 import { directory, remember, editorial, standing } from './directory.ts'
 import { cacheTime, optional } from './network.ts'
 import { pageHead, serialized } from './seo.ts'
+import { readPerson } from './people.ts'
 import { trending } from './trending.ts'
 
 // Stop delaying HTML when a provider is slow. The shared request may finish and populate the cache.
@@ -89,6 +97,15 @@ async function resolveContent(
     otherPaths.includes(path)
   )
     return { ...base, selection: directory().slice(0, 6) }
+  const person = personIdFromPath(path)
+  if (person) {
+    try {
+      const data = await readPerson(person, base.locale)
+      return data ? { ...base, person: data } : { ...base, path: '/404', status: 404 }
+    } catch {
+      return { ...base, status: 503 }
+    }
+  }
   const id = titleIdFromPath(path)
   if (!id) return { ...base, path: '/404', status: 404 }
   const [item, votes] = await Promise.all([within(readDetail(id), 8500), optional(community(id))])

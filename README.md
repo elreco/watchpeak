@@ -1,8 +1,8 @@
 [![Watch Peak — Example episode heatmap. Season 3, episode 7 stands out at 9.8 out of 10.](docs/assets/watch-peak.svg)](https://www.watchpeak.app/?lang=en)
 
-<p align="center">
-  <strong>Watch Peak</strong> brings ratings for TV series, films, games and anime into one place.
-</p>
+# Watch Peak · TV episode ratings and heatmaps
+
+Watch Peak is an open-source ratings aggregator for **TV shows, movies, video games and anime**. See where a season peaks, compare the audience scores on IMDb, TMDB and Trakt, or explore the Watch Peak community’s own ratings. Run it locally with Node.js, build with the **REST API** or connect an AI assistant to the **MCP server**.
 
 <p align="center">
   <a href="https://www.watchpeak.app/?lang=en"><strong>Open Watch Peak ↗</strong></a>
@@ -25,7 +25,7 @@ In the example above, each row is a season and each tile is an episode. **S3 E7*
 | [Elden Ring](https://www.watchpeak.app/title/game-1245620?lang=en) | Check what percentage of Steam reviews are positive. |
 | [Attack on Titan](https://www.watchpeak.app/title/anime-16498?lang=en&axes=seasons) | Follow the first season’s 25 episodes down a single column. |
 
-[Compare any two titles](https://www.watchpeak.app/compare?left=series-tt0903747&right=series-tt3032476&lang=en) from the catalog. Swap sides, check each platform and compare season averages. Copy the link to keep both picks.
+[Compare up to five titles](https://www.watchpeak.app/compare?ids=series-tt0903747,series-tt0944947,series-tt3032476&lang=en). Start with Breaking Bad, Game of Thrones and Better Call Saul. Switch between sources or season averages, then copy a link to your comparison.
 
 Open **Share** on a title page. The **Video**, **Portrait** and **Landscape** tabs combine the cover and banner, when available, with ratings and a labelled episode heatmap. The current season, source and axis selection carry over. Use the arrows to select a section of a long series. Add a headline, a handle and your choice of colour.
 
@@ -33,9 +33,11 @@ Your browser creates the personalized files locally. Export a silent 5, 7 or 10 
 
 To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/workspace?lang=en). Poll votes stay separate from the public score.
 
-The interface supports English, French, Spanish, German, Italian and Brazilian Portuguese. [How ratings are calculated](https://www.watchpeak.app/methodology?lang=en)
+Each source gets equal weight in the overall score. Missing episodes stay blank. Steam positive review percentages are shown separately. [How ratings are calculated](https://www.watchpeak.app/methodology?lang=en)
 
-## Build with Watch Peak
+[English](https://www.watchpeak.app/?lang=en) · [Français](https://www.watchpeak.app/) · [Español](https://www.watchpeak.app/?lang=es) · [Deutsch](https://www.watchpeak.app/?lang=de) · [Italiano](https://www.watchpeak.app/?lang=it) · [Português do Brasil](https://www.watchpeak.app/?lang=pt)
+
+## REST API and MCP server
 
 [Try the console](https://www.watchpeak.app/api?lang=en) or [download OpenAPI](https://www.watchpeak.app/openapi.json). Search and audience ratings work without a key. Look up a title, then request the first season across sources or filter it to IMDb.
 

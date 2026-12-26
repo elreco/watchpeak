@@ -115,7 +115,7 @@ test('La fiche film TMDB vérifie les identifiants externes et les votes en une 
   })
   const result = await tmdbTitle('tt7450003', false)
   assert.equal(result?.detail?.vote_average, 8.2)
-  assert.deepEqual(calls, ['/3/find/tt7450003:', '/3/movie/100:external_ids'])
+  assert.deepEqual(calls, ['/3/find/tt7450003:', '/3/movie/100:external_ids,credits'])
 })
 
 test('Une correspondance TMDB ambiguë ou contraire à l’identifiant IMDb est écartée', async (t) => {
@@ -164,7 +164,7 @@ test('Un échec de TVmaze et de Trakt laisse disponibles les épisodes confirmé
   t.mock.method(globalThis, 'fetch', async (address: string) => {
     const u = new URL(address)
     if (u.pathname === '/3/find/' + id) return Response.json({ tv_results: [{ id: 43 }] })
-    if (u.pathname === '/3/tv/43' && u.searchParams.get('append_to_response') === 'external_ids')
+    if (u.pathname === '/3/tv/43' && u.searchParams.get('append_to_response') === 'external_ids,credits')
       return Response.json({
         id: 43,
         name: 'Émission',

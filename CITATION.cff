@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Watch Peak in your research, please cite the software and credit the original rating providers."
+title: "Watch Peak"
+type: software
+authors:
+  - name: "Watch Peak contributors"
+repository-code: "https://github.com/elreco/watchpeak"
+url: "https://www.watchpeak.app/"
+license: AGPL-3.0-only
+abstract: "Open-source audience rating comparison for television, movies, games and anime with episode heatmaps, a REST API and a Model Context Protocol server."
+keywords:
+  - episode ratings
+  - data visualization
+  - television
+  - audience ratings
+  - heatmap
+  - Model Context Protocol

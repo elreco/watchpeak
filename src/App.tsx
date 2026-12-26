@@ -13,6 +13,7 @@ import { Home } from './Home.tsx'
 import { Compare } from './Compare.tsx'
 import { Developers } from './Developers.tsx'
 import { Commerce } from './Commerce.tsx'
+import { Cast, Filmography } from './People.tsx'
 import { Method, Footer, TitleOverview } from './Reference.tsx'
 import { type PageData, titleIdFromPath } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
@@ -200,6 +201,8 @@ function Page({ page }: { page: PageData }) {
           account={account}
           signIn={() => setScreen('user')}
         />
+      ) : page.person ? (
+        <Filmography person={page.person} />
       ) : path === '/compare' ? (
         <Compare selection={selection} query={page.query} />
       ) : path === '/methodology' ? (
@@ -310,6 +313,7 @@ function Page({ page }: { page: PageData }) {
             {account.config && !resolving && (
               <Discussion key={'discussion-' + id} title={title} account={account} signIn={signIn} />
             )}
+            <Cast title={title} />
             <TitleOverview title={title} />
             {others.length > 0 && (
               <section className="also">
@@ -327,8 +331,8 @@ function Page({ page }: { page: PageData }) {
         </main>
       ) : path === '/api' ? (
         <Developers origin={page.origin} />
-      ) : id ? (
-        detail.loading ? (
+      ) : id || page.status === 503 ? (
+        id && detail.loading ? (
           <main>
             <TitleLoading series={!/^(movie|game)-/.test(id)} />
           </main>

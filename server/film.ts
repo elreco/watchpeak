@@ -113,6 +113,7 @@ export async function film(id: string): Promise<Title> {
     id,
     name,
     allocineId: frenchId(id),
+    cast: tmdb?.cast,
     imdbSeriesId: category === 'tv' ? imdb : undefined,
     traktSlug: series ? trakt?.slug : undefined,
     originalName: d?.name || trakt?.name || m?.original_name || m?.original_title,

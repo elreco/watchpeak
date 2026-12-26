@@ -1,7 +1,7 @@
 import { language, localURL, languages, localTitle } from '../shared/locale.ts'
 import { whereToWatch } from './whereToWatch.ts'
 import { watchableId } from '../shared/watch.ts'
-import { trending, isTrendingId } from './trending.ts'
+import { trending, isTrendingId, publishedDaily } from './trending.ts'
 import express from 'express'
 import compression from 'compression'
 import { rateLimit } from 'express-rate-limit'
@@ -22,12 +22,13 @@ import { siteCard, renderCard } from './share.ts'
 import { scope } from '../shared/share.ts'
 import { returnPathAfterLogin } from '../shared/auth.ts'
 import { currentTitle } from '../shared/freshness.ts'
-import { hasTmdb, tmdb } from './screen.ts'
-import { cached, cacheTime, optional } from './network.ts'
+import { hasTmdb } from './screen.ts'
+import { legacyDestination, legacyMatch } from './legacy.ts'
+import { cacheTime, optional } from './network.ts'
 import { htmlPage, resolvePage, redirectPath } from './html.ts'
 import { robots, guide, sitemap, isPublic } from './seo.ts'
 import { standing } from './directory.ts'
-import { type PageData, titlePath } from '../shared/pages.ts'
+import { type PageData } from '../shared/pages.ts'
 import { picks } from '../shared/picks.ts'
 import { mergeCommunity, validId } from '../shared/model.ts'
 
@@ -215,17 +216,20 @@ app.use(['/v1', '/ui'], (_req, res) => res.sendStatus(404))
 const origin = new URL((!personal && process.env.PUBLIC_URL) || 'http://127.0.0.1:' + port).origin
 const schema = openapi(origin)
 app.get('/openapi.json', (_req, res) => res.set('Cache-Control', 'public, max-age=600').json(schema))
+let publishedMap: { chart: ReturnType<typeof publishedDaily>; xml: string } | undefined
+app.get('/sitemap.xml', (_req, res) => {
+  const chart = publishedDaily()
+  if (!publishedMap || publishedMap.chart !== chart)
+    publishedMap = { chart, xml: sitemap(origin, chart) }
+  res.set('Cache-Control', 'public,max-age=600').type('application/xml').send(publishedMap.xml)
+})
 const files = {
   '/robots.txt': personal ? 'User-agent: *\nDisallow: /\n' : robots(origin),
-  '/sitemap.xml': sitemap(origin),
   '/llms.txt': guide(origin),
 }
 for (const [path, body] of Object.entries(files)) {
   app.get(path, (_req, res) =>
-    res
-      .set('Cache-Control', 'public,max-age=600')
-      .type(path.endsWith('.xml') ? 'application/xml' : 'text/plain')
-      .send(body),
+    res.set('Cache-Control', 'public,max-age=600').type('text/plain').send(body),
   )
 }
 const covers = new Map<string, Buffer>()
@@ -257,33 +261,26 @@ if (prod) {
   })
 }
 app.get(
-  '/title/{*title}',
+  ['/title/{*title}', '/person/{*id}'],
   rateLimit({ limit: 80, windowMs: 60000, legacyHeaders: false }),
   (_req, _res, next) => next(),
 )
-// Preserve links to the old TMDB catalogue only when the exact title can be mapped.
+app.get(/^\/(fr|en|de|es|it|pt|pt-BR)\/?$/, (req, res) =>
+  res.redirect(301, localURL('/', language(req.params[0].split('-')[0]))),
+)
 app.get(
-  /^\/titles\/(tv|movie)\/([1-9]\d{0,8})(?:\/([a-z0-9-]{1,120}))?\/?$/i,
-  rateLimit({ limit: 35, windowMs: 60000, legacyHeaders: false }),
+  /^\/(?:titles\/|show\/|(?:titre|title)\/movie-\d)/,
+  rateLimit({ limit: 70, windowMs: 60000, legacyHeaders: false }),
   async (req, res, next) => {
-    const type = req.params[0].toLowerCase()
-    if (req.params[2] === 'review') return next()
+    const query = new URLSearchParams(req.originalUrl.split('?')[1])
+    const match = legacyMatch(req.path, query)
+    if (!match) return next()
     if (!hasTmdb) return res.set('Retry-After', '120').sendStatus(503)
-    const key = type + '/' + req.params[1]
     try {
-      const imdb = await cached(
-        'old:' + key,
-        86400000,
-        async () => (await tmdb(key + '/external_ids')).imdb_id,
-      )
-      if (typeof imdb !== 'string' || !/^tt\d{7,10}$/.test(imdb)) return next()
-      return res.redirect(
-        301,
-        titlePath({ id: (type === 'tv' ? 'series-' : 'movie-') + imdb }) +
-          req.originalUrl.slice(req.path.length),
-      )
-    } catch (e) {
-      if (e instanceof Error && e.message.endsWith('HTTP 404')) return next()
+      const target = await legacyDestination(match, query)
+      if (!target) return next()
+      return res.redirect(301, target)
+    } catch {
       return res.set('Retry-After', '120').sendStatus(503)
     }
   },
@@ -297,7 +294,8 @@ app.get('/{*path}', async (req, res) => {
     process.env.PUBLIC_URL &&
     req.hostname === process.env.FLY_APP_NAME + '.fly.dev' &&
     req.hostname !== new URL(origin).hostname &&
-    (path === '/' || /^\/(?:title|explore|rankings|compare|api|methodology|pricing)(?:\/|$)/.test(path))
+    (path === '/' ||
+      /^\/(?:title|person|explore|rankings|compare|api|methodology|pricing)(?:\/|$)/.test(path))
   ) {
     // Keep callbacks on their original host and forward only public display parameters.
     const query = req.originalUrl.slice(req.path.length)

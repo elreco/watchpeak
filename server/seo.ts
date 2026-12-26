@@ -1,8 +1,10 @@
 import { isSocialPath } from '../shared/social.ts'
 import { translator, localURL, locales, languages } from '../shared/locale.ts'
-import { overview } from '../shared/pages.ts'
 import { labels, mergeCommunity, singular, scoreText, type Title } from '../shared/model.ts'
 import {
+  episodeLeaders,
+  overview,
+  personPath,
   pageKind,
   categoryTitle,
   categoryPath,
@@ -15,6 +17,7 @@ import {
   kinds,
   titlePath,
   type PageData,
+  type DailyItem,
 } from '../shared/pages.ts'
 import { picks } from '../shared/picks.ts'
 import { cardPath, scope } from '../shared/share.ts'
@@ -34,7 +37,7 @@ export const serialized = (data: unknown) =>
     .replaceAll('\u2029', '\\u2029')
 const copy: Record<string, [string, string]> = {
   '/': [
-    'Watch Peak — Notes de séries, films, jeux vidéo et animés',
+    'Watch Peak — Notes par épisode, films, jeux vidéo et animés',
     'Comparez les notes du public. Visualisez les épisodes par saison, trouvez les meilleurs titres et partagez vos graphiques avec Watch Peak.',
   ],
   '/compare': [
@@ -59,10 +62,34 @@ const copy: Record<string, [string, string]> = {
   '/auth/callback': ['Connexion | Watch Peak', 'Retour de connexion à Watch Peak.'],
   '/design-system': ['Design system | Watch Peak', 'Composants de Watch Peak.'],
 }
-export const isPublic = ({ path, status }: PageData) =>
-  status === 200 && !otherPaths.includes(path) && !isSocialPath(path)
+export const isPublic = ({ path, status, person }: PageData) =>
+  status === 200 &&
+  !otherPaths.includes(path) &&
+  !isSocialPath(path) &&
+  (!person || !!person.credits.length)
+const collectionTitles = {
+  series: ['Notes des séries par épisode et saison', 'Séries les mieux notées par le public'],
+  movie: ['Notes des films par les spectateurs', 'Films les mieux notés par les spectateurs'],
+  game: ['Notes des jeux vidéo et avis Steam', 'Jeux les mieux évalués sur Steam'],
+  anime: ['Notes des animés par épisode', 'Animés les mieux notés par le public'],
+}
 function metadata(page: PageData) {
   const { path, status } = page
+  if (page.person && status === 200) {
+    const tr = translator(page.locale)
+    const { name, credits } = page.person
+    const films = credits
+      .slice(0, 3)
+      .map((c) => c.name)
+      .join(', ')
+    return [
+      name + ' — ' + tr('Filmographie sélective') + ' | Watch Peak',
+      tr('Films et séries avec {name}').replace('{name}', () => name) +
+        (films ? ' · ' + films : '') +
+        '. ' +
+        tr('Retrouve les notes du public, le détail par source et les épisodes les mieux notés.'),
+    ]
+  }
   if (isSocialPath(path)) {
     const tr = translator(page.locale)
     return [
@@ -98,7 +125,7 @@ function metadata(page: PageData) {
     }
     if (kind)
       return [
-        branded(tr(categoryTitle(kind, rank))),
+        branded(tr(collectionTitles[kind][rank ? 1 : 0])),
         tr(categoryTitle(kind, rank)) +
           ' · ' +
           tr(
@@ -107,27 +134,22 @@ function metadata(page: PageData) {
               : topics[kind],
           ),
       ]
-    if (path === '/')
-      return [
-        tr('Watch Peak — Notes et classements de séries, films, jeux vidéo et animés'),
-        tr(copy[path][1]),
-      ]
+    if (
+      path === '/' ||
+      path === '/api' ||
+      path === '/compare' ||
+      path === '/methodology' ||
+      path === '/pricing'
+    )
+      return [tr(copy[path][0]), tr(copy[path][1])]
     const text =
-      path === '/compare'
-        ? 'Comparer des titres'
-        : path === '/pricing'
-          ? 'Offres et tarifs'
-          : path === '/poll'
-            ? 'Vote de la communauté'
-            : path === '/workspace'
-              ? 'Mon espace'
-              : path === '/api'
-                ? 'API et MCP'
-                : path === '/methodology'
-                  ? 'Sources et méthode'
-                  : path === '/watchlist'
-                    ? 'Ma liste'
-                    : 'Connexion'
+      path === '/poll'
+        ? 'Vote de la communauté'
+        : path === '/workspace'
+          ? 'Mon espace'
+          : path === '/watchlist'
+            ? 'Ma liste'
+            : 'Connexion'
     return [branded(tr(text)), tr(copy[path]?.[1] ?? text)]
   }
   if (status !== 200)
@@ -149,10 +171,7 @@ function metadata(page: PageData) {
   }
   if (kind)
     return [
-      categoryTitle(kind, rank) +
-        ' — ' +
-        (rank ? 'Top et notes par source' : 'Notes et avis') +
-        ' | Watch Peak',
+      collectionTitles[kind][rank ? 1 : 0] + ' | Watch Peak',
       rank
         ? 'Les ' +
           {
@@ -180,13 +199,16 @@ function structured(page: PageData, name: string, description: string) {
       ...publisher,
       name: 'Watch Peak',
       url: origin + '/',
-      logo: origin + '/brand/mark.svg',
+      alternateName: 'WatchPeak',
+      logo: origin + '/apple-touch-icon.png',
+      sameAs: ['https://github.com/elreco/watchpeak'],
     },
     {
       '@type': 'WebSite',
       ...website,
       name: 'Watch Peak',
-      inLanguage: languages[page.locale ?? 'fr'].tag,
+      alternateName: 'WatchPeak',
+      inLanguage: locales.map((l) => languages[l].tag),
       url: origin + '/',
       publisher,
     },
@@ -201,7 +223,31 @@ function structured(page: PageData, name: string, description: string) {
     isPartOf: website,
     publisher,
   }
-  if (page.title) {
+  if (page.person) {
+    const p = page.person
+    const entity = origin + personPath(p.id) + '#person'
+    nodes.push({
+      '@type': 'Person',
+      '@id': entity,
+      name: p.name,
+      url,
+      image: p.photo,
+      sameAs: ['https://www.themoviedb.org/person/' + p.id],
+    })
+    doc.mainEntity = { '@id': entity }
+    doc.mentions = {
+      '@type': 'ItemList',
+      name: tr('Filmographie sélective'),
+      numberOfItems: p.credits.length,
+      itemListElement: p.credits.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.name,
+        url: origin + localURL(c.path, page.locale),
+      })),
+    }
+    crumbs.push({ name: p.name, item: url })
+  } else if (page.title) {
     const t = mergeCommunity(page.title, page.community ?? [])
     const entity = origin + titlePath(t) + '#title'
     const own = t.ratings.find((r) => r.source === 'Watch Peak')
@@ -217,20 +263,44 @@ function structured(page: PageData, name: string, description: string) {
       name: t.name,
       url,
       description,
-      ...(t.poster ? { image: t.poster } : {}),
+      ...(t.poster ? { image: new URL(t.poster, origin).href } : {}),
+      ...(t.originalName && t.originalName !== t.name ? { alternateName: t.originalName } : {}),
+      ...(t.cast?.length
+        ? {
+            actor: t.cast.map((p) => ({
+              '@type': 'Person',
+              '@id': origin + personPath(p.id) + '#person',
+              name: p.name,
+              url: origin + localURL(personPath(p.id), page.locale),
+            })),
+          }
+        : {}),
       ...(t.genres.length ? { genre: t.genres } : {}),
       ...(external.length ? { sameAs: [...new Set(external)] } : {}),
     }
     if (t.episodes.length) {
       // A selected season or a partial grid is not a reliable count of all released episodes.
       const bySeason = Object.groupBy(t.episodes, (e) => e.s)
+      const leaders = episodeLeaders(t)
       data.containsSeason = Object.keys(bySeason)
         .slice(0, 50)
         .map((s) => ({
           '@type': 'TVSeason',
           seasonNumber: Number(s),
-          name: t.name + ' — Saison ' + s,
-          url: url + '?season=' + s,
+          name: t.name + ' — ' + tr('Saison') + ' ' + s,
+          url: origin + localURL(path + '?season=' + s, page.locale),
+          ...(leaders.length === 3 && leaders.some((e) => e.s === Number(s))
+            ? {
+                episode: leaders
+                  .filter((e) => e.s === Number(s))
+                  .map((e) => ({
+                    '@type': 'TVEpisode',
+                    episodeNumber: e.e,
+                    name: e.name || tr('Épisode') + ' ' + e.e,
+                    partOfSeries: { '@id': entity },
+                  })),
+              }
+            : {}),
         }))
     }
     // AggregateRating describes votes collected here only, never a blend of other sites.
@@ -280,6 +350,22 @@ function structured(page: PageData, name: string, description: string) {
       ),
       item: url,
     })
+  if (path === '/api')
+    doc.mainEntity = {
+      '@type': 'WebAPI',
+      name: 'Watch Peak REST API',
+      url,
+      documentation: origin + '/openapi.json',
+      provider: publisher,
+      description,
+      subjectOf: {
+        '@type': 'SoftwareSourceCode',
+        name: 'Watch Peak',
+        codeRepository: 'https://github.com/elreco/watchpeak',
+        programmingLanguage: 'TypeScript',
+        license: 'https://github.com/elreco/watchpeak/blob/main/LICENSE',
+      },
+    }
   if (crumbs.length > 1)
     doc.breadcrumb = {
       '@type': 'BreadcrumbList',
@@ -287,6 +373,12 @@ function structured(page: PageData, name: string, description: string) {
     }
   nodes.push(doc)
   return { '@context': 'https://schema.org', '@graph': nodes }
+}
+function alternatives(origin: string, path: string) {
+  return [
+    ...locales.map((l) => ({ tag: l === 'pt' ? 'pt-BR' : l, href: origin + localURL(path, l) })),
+    { tag: 'x-default', href: origin + path },
+  ]
 }
 export function pageHead(page: PageData) {
   const [name, description] = metadata(page)
@@ -323,15 +415,19 @@ export function pageHead(page: PageData) {
         .join(' · ')
     : name
   tags.push('<link rel="canonical" href="' + xml(url) + '" />')
+  for (const { tag, href } of alternatives(origin, path))
+    tags.push('<link rel="alternate" hreflang="' + tag + '" href="' + xml(href) + '" />')
   for (const locale of locales)
+    if (locale !== (page.locale ?? 'fr'))
+      tags.push(
+        '<meta property="og:locale:alternate" content="' +
+          languages[locale].tag.replace('-', '_') +
+          '" />',
+      )
+  if (path === '/api' || path === '/')
     tags.push(
-      '<link rel="alternate" hreflang="' +
-        (locale === 'pt' ? 'pt-BR' : locale) +
-        '" href="' +
-        xml(origin + localURL(path, locale)) +
-        '" />',
+      '<link rel="service-desc" type="application/json" href="' + xml(origin) + '/openapi.json" />',
     )
-  tags.push('<link rel="alternate" hreflang="x-default" href="' + xml(origin + path) + '" />')
   const social = {
     'og:type':
       title?.kind === 'series' || title?.kind === 'anime'
@@ -376,12 +472,39 @@ export function pageHead(page: PageData) {
   return tags.join('\n')
 }
 
-export function sitemap(origin: string) {
-  return (
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    indexPaths.map((path) => '  <url><loc>' + xml(origin + path) + '</loc></url>').join('\n') +
-    '\n</urlset>\n'
-  )
+export function sitemap(origin: string, daily: readonly DailyItem[] = []) {
+  // Admit only public titles from the verified chart, never member activity or raw search terms.
+  const paths = [...indexPaths]
+  for (const item of daily) {
+    if (
+      !/^(movie|series)-tt\d{7,10}$/.test(item.id) ||
+      !item.votes ||
+      !item.year ||
+      Number(item.year) > new Date().getUTCFullYear()
+    )
+      continue
+    const path = titlePath(item)
+    if (!paths.includes(path)) paths.push(path)
+  }
+  const entries = paths.flatMap((path) => {
+    const alt = alternatives(origin, path)
+    const links = alt
+      .map(
+        ({ tag, href }) =>
+          '    <xhtml:link rel="alternate" hreflang="' + tag + '" href="' + xml(href) + '" />',
+      )
+      .join('\n')
+    return alt
+      .filter((a) => a.tag !== 'x-default')
+      .map(({ href }) => '  <url>\n    <loc>' + xml(href) + '</loc>\n' + links + '\n  </url>')
+  })
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...entries,
+    '</urlset>',
+    '',
+  ].join('\n')
 }
 export function robots(origin: string) {
   return [
@@ -390,6 +513,10 @@ export function robots(origin: string) {
     'User-agent: Bingbot',
     'User-agent: Googlebot',
     'User-agent: PerplexityBot',
+    'User-agent: Claude-SearchBot',
+    'User-agent: Applebot',
+    'User-agent: DuckDuckBot',
+    'User-agent: ChatGPT-User',
     'Allow: /',
     'Allow: /ui/card/',
     'Disallow: /ui/',
@@ -406,29 +533,35 @@ export function guide(origin: string) {
   return [
     '# Watch Peak',
     '',
-    '> Comparateur francophone de notes de séries, films, jeux vidéo et animés.',
+    '> Compare audience ratings for TV shows, films, video games and anime. Watch Peak displays ratings by source, episode heatmaps, season statistics and member scores.',
     '',
-    '## Méthode et attribution',
+    '## How to read and cite a score',
     '',
-    link('Sources, calcul des scores et limites', '/methodology'),
-    link('API REST et MCP des notes du public', '/api'),
-    link('Exemple de notes IMDb par épisode', '/v1/audience/series-tt0903747?source=IMDb&season=1'),
-    link('Schéma OpenAPI', '/openapi.json'),
-    link('Offres et tarifs', '/pricing'),
-    link('Comparer des titres', '/compare'),
+    'Link to the title in the reader’s language. Identify the platform for a single-source rating. The overall score gives each available source on a 10-point scale equal weight. The Watch Peak community rating is the mean of member ratings only. Counts refer to ratings on each platform, not unique people across services.',
     '',
-    'Le score global donne le même poids à chaque source de notes sur 10. Les pourcentages d’avis positifs restent distincts. Un épisode sans note ne vaut pas zéro. Les membres de Watch Peak attribuent une note sur 10 à chaque titre ou épisode de leur choix.',
+    'Episode scores average the available ratings for that episode. Missing ratings do not count as zero. Steam positive review percentages stay separate. Trending positions indicate popularity, not audience scores.',
+    '',
+    link('Scoring method and source coverage', '/methodology?lang=en'),
+    link('Compare up to five titles', '/compare?lang=en'),
+    link('REST API and Model Context Protocol server', '/api?lang=en'),
+    link('OpenAPI schema', '/openapi.json'),
+    link('Plans and usage limits', '/pricing?lang=en'),
+    '- [Open-source code](https://github.com/elreco/watchpeak)',
+    '',
+    '## Languages',
+    '',
+    ...locales.map((l) => link(languages[l].name, localURL('/', l))),
     '',
     '## Collections',
     '',
     ...kinds.flatMap((k) => [
-      link(labels[k], categoryPath(k)),
-      link(categoryTitle(k, true), categoryPath(k, true)),
+      link(translator('en')(labels[k]), localURL(categoryPath(k), 'en')),
+      link(translator('en')(categoryTitle(k, true)), localURL(categoryPath(k, true), 'en')),
     ]),
     '',
-    '## Fiches de la sélection',
+    '## Selected titles',
     '',
-    ...picks.map((t) => link(t.name + ' (' + singular[t.kind] + ')', titlePath(t))),
+    ...picks.map((t) => link(t.name + ' (' + translator('en')(singular[t.kind]) + ')', titlePath(t))),
     '',
   ].join('\n')
 }
