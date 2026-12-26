@@ -1,4 +1,9 @@
 {
+  "Bibliothèque musicale": ["Music library", "Biblioteca musical", "Musikbibliothek", "Libreria musicale", "Biblioteca musical"],
+  "Rechercher un morceau": ["Search tracks", "Buscar una pista", "Musik suchen", "Cerca un brano", "Buscar uma música"],
+  "Ambiance": ["Mood", "Ambiente", "Stimmung", "Atmosfera", "Clima"],
+  "Calme": ["Calm", "Calma", "Ruhig", "Calma", "Calmo"],
+  "Programmation de test active. Tu peux la suspendre dans le calendrier.": ["Test schedule active. Pause it in Schedules.", "Prueba activa. Puedes pausarla en el calendario.", "Testplan aktiv. Im Zeitplan kannst du ihn pausieren.", "Test attivo. Puoi sospenderlo nel calendario.", "Teste ativo. Pause no calendário."],
   "Selon le genre du titre": ["Match the genre", "Según el género", "Passend zum Genre", "In base al genere", "Por gênero"],
   "Ce Reel sera publié sur Instagram avec la musique indiquée. Le calendrier restera inchangé.": ["This Reel will be published on Instagram with the credited music. Your schedule will stay unchanged.", "Este Reel se publicará en Instagram con la música indicada. Tu calendario no cambiará.", "Dieses Reel wird auf Instagram mit der angegebenen Musik veröffentlicht. Der Zeitplan bleibt unverändert.", "Questo Reel verrà pubblicato su Instagram con la musica indicata. Il calendario resterà invariato.", "Este Reel será publicado no Instagram com a música indicada. O calendário não será alterado."],
   "Sans musique": ["No music", "Sin música", "Ohne Musik", "Senza musica", "Sem música"],

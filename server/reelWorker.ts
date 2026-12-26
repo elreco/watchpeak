@@ -21,6 +21,7 @@ import {
 import * as ig from './instagram.ts'
 import { recordings } from '../shared/reelMusic.ts'
 import { reviewReceipt, reviewUntil } from './reelReview.ts'
+import { pilotAccount, pilotSlots } from './reelPilot.ts'
 
 const db = serviceDb!
 type Job = Schedule & { owner: string; instagram_id: string }
@@ -113,8 +114,9 @@ async function run(input: Job) {
     halt = false
   let last = input.last_title
   try {
-    if (!account || account.instagram_id !== instagram_id || !(await paid(owner)))
-      throw new ig.IgError('access')
+    if (!account || account.instagram_id !== instagram_id) throw new ig.IgError('access')
+    const pilot = pilotSlots(account, id, c).includes(Date.parse(scheduled))
+    if (!pilot && !(await paid(owner))) throw new ig.IgError('access')
     if (Date.now() - Date.parse(scheduled) > 20 * 60000) throw new ig.IgError('late')
     const { content, titleId } = await resolveContent(c, last, Date.parse(scheduled))
     await change({ title: content.model.title })
@@ -127,6 +129,47 @@ async function run(input: Job) {
         content.caption,
         c.feed,
         async () => {
+          if (pilot) {
+            const current = await accountFor(owner)
+            const now = Date.now()
+            const slot = Date.parse(scheduled)
+            if (
+              !current ||
+              current.sealed_token !== account.sealed_token ||
+              !pilotSlots(current, id, c, now).includes(slot) ||
+              now < slot ||
+              now - slot > 20 * 60000
+            )
+              return false
+            // Claim this specific receipt first. The final compare-and-set on
+            // the job serializes with pause, edits, disconnect and lease expiry.
+            const { data: claim } = await events()
+              .update({ status: 'publishing' })
+              .eq('id', receipt)
+              .eq('status', 'preparing')
+              .eq('schedule_id', id)
+              .eq('owner', owner)
+              .eq('instagram_id', instagram_id)
+              .eq('scheduled_at', scheduled)
+              .select('id')
+              .maybeSingle()
+              .throwOnError()
+            if (!claim) return false
+            const { data: active } = await db
+              .from('wp_reel_jobs')
+              .update({ lock_until: iso(now + 8 * 60000) })
+              .eq('id', id)
+              .eq('owner', owner)
+              .eq('instagram_id', instagram_id)
+              .eq('status', 'active')
+              .eq('revision', revision)
+              .eq('next_at', scheduled)
+              .gt('lock_until', iso())
+              .select('id')
+              .maybeSingle()
+              .throwOnError()
+            return !!active
+          }
           const { data } = await db
             .rpc('wp_reel_publish_gate', { receipt, expected: revision })
             .throwOnError()
@@ -178,7 +221,9 @@ export async function recordInsights(e: Receipt) {
     if (
       !a?.insights ||
       a.instagram_id !== e.instagram_id ||
-      (!(await paid(e.owner)) && (!reviewUntil(e.owner) || reviewReceipt(a) !== e.id))
+      (!(await paid(e.owner)) &&
+        !pilotAccount(a, e.schedule_id) &&
+        (!reviewUntil(e.owner) || reviewReceipt(a) !== e.id))
     )
       throw new ig.IgError('access')
     const metrics = await ig.insights(a, e.media_id)

@@ -17,6 +17,7 @@ import {
 } from './instagram.ts'
 import { activeVideo, withVideo } from './reelVideo.ts'
 import { reviewReceipt, reviewUntil } from './reelReview.ts'
+import { pilotAccount } from './reelPilot.ts'
 import { tryMediaTask } from './mediaTask.ts'
 import { shareArt } from './shareArt.ts'
 import { language, localURL } from '../shared/locale.ts'
@@ -330,9 +331,10 @@ studio.use(async (req, res, next) => {
     (req.path === '/login' ||
       (req.path === '/insights' &&
         !!req.body?.id &&
-        [process.env.REELS_META_REVIEW, process.env.REELS_TEST_POST].some(
+        ([process.env.REELS_META_REVIEW, process.env.REELS_TEST_POST].some(
           (g) => g?.split(':')[0] === owner && g?.split(':')[2] === req.body.id,
-        )) ||
+        ) ||
+          (owner === process.env.REELS_REVIEW_ACCESS?.split(':')[0] && !!process.env.REELS_PILOT))) ||
       (req.path === '/save' && req.body?.activate === false))
   if (!reviewing && !(await paid(owner))) return res.sendStatus(403)
   next()
@@ -392,6 +394,11 @@ studio.post('/insights', async (req, res) => {
     .maybeSingle()
     .throwOnError()
   if (!data) return res.sendStatus(404)
+  if (reviewUntil(res.locals.owner) && !(await paid(res.locals.owner))) {
+    const a = await accountFor(res.locals.owner)
+    if (!a || (reviewReceipt(a) !== data.id && !pilotAccount(a, data.schedule_id)))
+      return res.sendStatus(403)
+  }
   await recordInsights(data)
   res.json({ ok: true })
 })

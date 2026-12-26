@@ -6,6 +6,58 @@ import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { newReel } from '../shared/reels.ts'
 import { reviewUntil as until, reviewReceipt } from '../server/reelReview.ts'
+import { pilotSlots } from '../server/reelPilot.ts'
+
+test('Only three approved musical pilot slots are eligible for the operator and destination', () => {
+  const owner = randomUUID(),
+    id = randomUUID(),
+    now = Date.parse('2026-12-26T23:10:00Z')
+  const account = {
+    owner,
+    instagram_id: '345',
+    username: 'watchpeakapp',
+    insights: true,
+    expires_at: new Date(now + 8 * 86400000).toISOString(),
+    sealed_token: 'test',
+  }
+  const c = {
+    ...newReel('en', 'Europe/Paris'),
+    mode: 'trending' as const,
+    music: 'genre' as const,
+    days: [1, 2, 3, 4, 5, 6, 7],
+    start: '2026-12-27',
+    end: '2026-12-29',
+    feed: false,
+    caption: '{title} · {score} #WatchPeak',
+  }
+  process.env.REELS_REVIEW_ACCESS = owner + ':' + now
+  process.env.REELS_TEST_POST = [owner, account.instagram_id, randomUUID()].join(':')
+  try {
+    assert.deepEqual(pilotSlots(account, id, c, now), [])
+    process.env.REELS_PILOT = id + ':' + c.start
+    assert.deepEqual(
+      pilotSlots(account, id, c, now).map((t) => new Date(t).toISOString()),
+      [27, 28, 29].map((d) => '2026-12-' + d + 'T17:00:00.000Z'),
+    )
+    for (const change of [
+      { end: '2026-12-30' },
+      { music: 'none' as const },
+      { feed: true },
+      { caption: 'other' },
+      { times: ['17:00'] },
+      { zone: 'UTC' },
+    ])
+      assert.deepEqual(pilotSlots(account, id, { ...c, ...change }, now), [])
+    assert.deepEqual(pilotSlots(account, randomUUID(), c, now), [])
+    assert.deepEqual(pilotSlots({ ...account, instagram_id: '123' }, id, c, now), [])
+    assert.deepEqual(pilotSlots({ ...account, owner: randomUUID() }, id, c, now), [])
+    assert.deepEqual(pilotSlots(account, id, c, now + 7 * 86400000), [])
+  } finally {
+    delete process.env.REELS_PILOT
+    delete process.env.REELS_TEST_POST
+    delete process.env.REELS_REVIEW_ACCESS
+  }
+})
 
 test('Review seats isolate the owner, one-shot receipt, destination and approved content', () => {
   const owner = randomUUID(),

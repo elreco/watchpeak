@@ -530,9 +530,11 @@ export default function ReelStudio({ account, signIn }: Props) {
           <div className="rsNotice" role="status">
             {tr('Accès de test jusqu’au')} {stamp(dashboard.reviewUntil!, tag)} ·{' '}
             {tr(
-              dashboard.testPost
-                ? 'Un seul Reel de test. Aucune programmation automatique.'
-                : 'Brouillons et connexion Instagram. Publication désactivée.',
+              jobs.some((j) => j.status === 'active')
+                ? 'Programmation de test active. Tu peux la suspendre dans le calendrier.'
+                : dashboard.testPost
+                  ? 'Un seul Reel de test. Aucune programmation automatique.'
+                  : 'Brouillons et connexion Instagram. Publication désactivée.',
             )}
           </div>
         )}

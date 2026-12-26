@@ -12,9 +12,11 @@ Open [the studio](https://www.watchpeak.app/studio?lang=en) or use **Share → S
 
 ## Music for downloads and scheduled Reels
 
-Choose **Match the genre** to select a track when the title is resolved. For example, fantasy uses *The Miracle of Flight* and thrillers use *Signal to Noise*. A title with no matching genre uses the daily rotation. You can also choose the daily rotation directly, select a specific recording, or turn the music off. Rotation follows the date in the schedule's time zone. Existing schedules without a music setting stay silent.
+Choose **Match the genre** to rotate through tracks whose mood tags suit the film or series. A title with no matching genre uses the daily rotation. You can also choose the daily rotation directly, search **Music library** by title or tag, filter by mood, listen to a track, or turn the music off. Rotation follows the date in the schedule's time zone. Existing schedules without a music setting stay silent.
 
-The Studio embeds the music in the video. Keep the artist credit on the video and the full attribution in the caption, including when you upload a downloaded file yourself. The [track list and recording sources](../public/music/CREDITS.md) document Scott Buckley's seven excerpts under CC BY 4.0. These recordings are independent of Instagram's music library.
+The Studio embeds the music in the video and credits the artist in the Instagram caption. When uploading a downloaded file yourself, include the full attribution shown in the preview. The [track list and recording sources](../public/music/CREDITS.md) document the excerpts from Scott Buckley's CC BY 4.0 catalogue. Run `node scripts/sync-reel-music.mjs` with FFmpeg on PATH to import newly licensed tracks before a deployment. Check the report for any source or audio failure before updating. MP3s are loaded on demand, so browsing the catalogue does not download the entire library.
+
+The compact portrait video uses an episode average for the whole selection and a labelled excerpt when a large heatmap needs more than one page. Scheduled trends show the first excerpt. A fixed title can use any available page.
 
 ## Enable the integration on your own host
 
@@ -37,6 +39,8 @@ commit;
 The host can set the server-only secret `REELS_REVIEW_ACCESS` to a single verified Supabase user UUID, a colon and the fixed grant start in Unix milliseconds. The grant expires exactly seven days after that instant, including across restarts. Clearing the secret revokes access early. It allows private draft preparation and Instagram Login. It never writes to the billing tables or grants publishing, insights or other plan benefits. Disconnect the test account in the Studio when finished.
 
 An independent reviewer account can use `REELS_META_REVIEW` with its user UUID, a fixed start time in Unix milliseconds and a unique receipt UUID separated by colons. This seat expires after 365 days. The reviewer can connect their own professional test account, publish once and inspect the resulting metrics. The operator's separate `REELS_TEST_POST` grant binds a single approved test to a specific destination and receipt. Preserve receipt IDs across deployments to prevent a repeat post. Neither seat enables automatic schedules.
+
+The operator can separately enable a trial on a pre-approved draft with the server-only `REELS_PILOT` value (existing schedule UUID, colon, ISO start date). The operator grant, destination and token must cover all three 18:00 Paris slots. The trial is limited to English seven-second top-ten rotations with genre-matched music and the approved caption. Only an operator with backend access can activate the existing draft. Pause or return it to draft in the Studio to stop it. Removing the pilot secret revokes this additional authorization. Billing and the external reviewer seat remain unchanged.
 
 ## Operations
 

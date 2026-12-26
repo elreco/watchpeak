@@ -146,7 +146,12 @@ export function pickTrend(c: ReelConfig, feed?: Trending, lastTitle?: string | n
   return { card: choices[index], rank: index + 1 }
 }
 export function reelParams(c: ReelConfig) {
-  const q = new URLSearchParams({ format: 'portrait', lang: c.locale, page: String(c.page) })
+  const q = new URLSearchParams({
+    format: 'portrait',
+    layout: 'reel',
+    lang: c.locale,
+    page: String(c.page),
+  })
   if (c.season) q.set('season', String(c.season))
   if (c.source) q.set('source', c.source)
   if (c.flipped) q.set('axes', 'seasons')

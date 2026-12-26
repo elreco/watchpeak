@@ -36,14 +36,20 @@ function chunks<T>(values: T[], limit: number) {
 }
 // Split the longer axis into labelled blocks. Keep a consistent grid even when
 // seasons have gaps. Only build cells for the requested page.
-export function gridPage(rows: Cell[][], vertical: boolean, flipped: boolean, page: number): GridPage {
+export function gridPage(
+  rows: Cell[][],
+  vertical: boolean,
+  flipped: boolean,
+  page: number,
+  reel = false,
+): GridPage {
   const all = rows.flat()
   const seasons = rows.map((row) => row[0].s)
   const episodes = Array.from(new Set(all.map((x) => x.e))).sort((a, b) => a - b)
   const across = flipped ? seasons : episodes
   const down = flipped ? episodes : seasons
-  const cols = vertical ? 13 : 20
-  const lines = vertical ? 14 : 11
+  const cols = reel ? 10 : vertical ? 13 : 20
+  const lines = reel ? 11 : vertical ? 14 : 11
   const blockCols = down.length === 1 ? (vertical ? (across.length <= 16 ? 4 : 8) : 12) : cols
   const stacked = chunks(across, blockCols)
   // A tall transposed grid can fit in two or more columns.
@@ -55,7 +61,11 @@ export function gridPage(rows: Cell[][], vertical: boolean, flipped: boolean, pa
   const perPage = side
     ? Math.max(1, perRow)
     : Math.min(4, Math.max(1, Math.floor((lines + 1) / ((blocks[0]?.length ?? 0) + 1))))
-  const parts = blocks.flatMap((ys) => stacked.map((xs) => ({ ys, xs })))
+  const cells = new Map(all.map((c) => [c.s + 'x' + c.e, c]))
+  const get = (x: number, y: number) => cells.get(flipped ? x + 'x' + y : y + 'x' + x)
+  const parts = blocks
+    .flatMap((ys) => stacked.map((xs) => ({ ys, xs })))
+    .filter(({ ys, xs }) => !reel || ys.some((y) => xs.some((x) => get(x, y))))
   const total = Math.max(1, Math.ceil(parts.length / perPage))
   const index = Math.max(1, Math.min(total, page))
   const slice = parts.slice((index - 1) * perPage, index * perPage)
@@ -74,12 +84,11 @@ export function gridPage(rows: Cell[][], vertical: boolean, flipped: boolean, pa
       columns = parts.length
     }
   }
-  const cells = new Map(all.map((c) => [c.s + 'x' + c.e, c]))
   const panels = slice.map(({ ys, xs }) => ({
     columns: xs.map((x) => (flipped ? 'S' : 'E') + x),
     lines: ys.map((y) => ({
       label: (flipped ? 'E' : 'S') + y,
-      cells: xs.map((x) => cells.get(flipped ? x + 'x' + y : y + 'x' + x) ?? null),
+      cells: xs.map((x) => get(x, y) ?? null),
     })),
   }))
   return { index, total, across: columns, panels }
@@ -135,11 +144,13 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
       votes: voteText(r.count, locale, true, r),
       positive: !!r.positive,
     }))
-  const grid = gridPage(stats ? rows : [], vertical, axes === 'seasons', page)
+  const reel = vertical && new URLSearchParams(search).get('layout') === 'reel'
+  const grid = gridPage(stats ? rows : [], vertical, axes === 'seasons', page, reel)
   const coverage = rated.length + '/' + data.length + ' ' + tr('notés')
   const suffix = grid.total > 1 ? tr('Extrait') + ' ' + grid.index + '/' + grid.total : ''
   return {
     title: title.name,
+    reel,
     locale,
     score,
     median,

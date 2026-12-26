@@ -1,6 +1,5 @@
 import { band, bands, code } from './analytics.ts'
 import { translator } from './locale.ts'
-import { recordings } from './reelMusic.ts'
 import { scoreText } from './model.ts'
 import { ratingTone, tileDimensions } from './ratingTile.ts'
 import { palettes, type Settings, type ShareModel, type GridPage } from './shareData.ts'
@@ -246,6 +245,126 @@ function singleRating(
   })
 }
 
+// Keep the chart clear of Instagram's right-hand controls and caption area.
+function paintReel(d: Canvas, m: ShareModel, settings: Settings) {
+  const [accent, , base, mint] = palettes[settings.theme]
+  const tr = translator(m.locale)
+  const left = 60,
+    right = 930,
+    width = right - left
+  const hero = m.stats ? 570 : 780
+  d.rect(0, 0, 1080, 1920, 0, floor)
+  d.wash(0, 0, 1080, 1920, false, [
+    [0, base, 1],
+    [0.65, floor, 1],
+    [1, base, 1],
+  ])
+  if (d.has('banner') || d.has('poster')) {
+    d.image(d.has('banner') ? 'banner' : 'poster', 0, 0, 1080, hero, 0)
+    d.wash(0, 0, 1080, hero, false, [
+      [0, floor, 0.28],
+      [0.29, floor, 0.1],
+      [0.54, floor, 0.72],
+      [1, floor, 1],
+    ])
+  }
+  const lines = headline(m.title, width, 87)
+  const font = Math.min(
+    lines.length === 2 ? 72 : 87,
+    ...lines.map((line) => fitSize(line, width, 87, true)),
+  )
+  const y = hero - 145
+  d.enter(0, 15, () => {
+    if (settings.hook.trim())
+      d.text(
+        settings.hook.trim(),
+        left,
+        y - (lines.length === 2 ? font : font * 0.55) - 48,
+        width,
+        37,
+        mint,
+      )
+    lines.forEach((part, i) =>
+      d.text(
+        part,
+        left,
+        y + (i - (lines.length - 1) / 2) * font * 1.04,
+        width,
+        font,
+        ink,
+        'left',
+        true,
+        true,
+      ),
+    )
+    d.text(m.caption, left, y + (lines.length === 2 ? font : font * 0.55) + 39, width, 33, muted)
+  })
+  const score = m.percent ?? scoreText(m.score)
+  d.enter(0.18, 12, () => {
+    d.text(
+      score + (m.percent || m.score == null ? '' : '/10'),
+      right,
+      hero + 53,
+      275,
+      65,
+      accent,
+      'right',
+    )
+    d.text(m.source ? m.source + ' · ' + m.label : m.label, left, hero + 53, width - 288, 41)
+    d.rect(left, hero + 117, width, 2, 1, '#37394c')
+  })
+  if (m.stats) {
+    const grid = m.grid
+    // On short series centre a single block without shrinking the cells.
+    const origin = hero + 160
+    drawGrid(d, grid, left, origin, width, 1500 - origin, true, m.best)
+    if (grid.total > 1)
+      d.enter(0.4, 8, () =>
+        d.text(
+          tr('Extrait') + ' ' + grid.index + '/' + grid.total,
+          right,
+          1560,
+          width * 0.42,
+          33,
+          muted,
+          'right',
+        ),
+      )
+  } else {
+    const step = Math.min(120, 530 / Math.max(1, m.sources.length))
+    m.sources.forEach((a, i) => {
+      const cy = hero + 158 + (i + 0.5) * step
+      const h = Math.min(19, step * 0.26)
+      d.enter(0.3 + i * 0.06, 16, () => {
+        sourceMark(d, a.name, a.label, left, cy, 270, Math.min(43, step * 0.6))
+        d.rect(360, cy - h / 2, 392, h, h / 2, '#303346')
+        d.rect(
+          360,
+          cy - h / 2,
+          392 * Math.min(1, Math.max(0, a.v / 10)),
+          h,
+          h / 2,
+          band(a.v)?.[3] ?? accent,
+        )
+        d.text(a.score, right, cy, 155, Math.min(55, step * 0.68), ink, 'right')
+      })
+    })
+  }
+  d.enter(0.75, 8, () => {
+    d.path(mark, left, 1533, 1.42, accent)
+    d.text('Watch Peak', left + 73, 1560, 265, 36, ink, 'left', true, true)
+    if (settings.author.trim())
+      d.text(
+        '@' + settings.author.trim().replace(/^@+/, ''),
+        left + 346,
+        1560,
+        m.grid.total > 1 ? 268 : width - 346,
+        29,
+        muted,
+      )
+  })
+}
+
 export function paintShare(
   d: Canvas,
   m: ShareModel,
@@ -254,6 +373,7 @@ export function paintShare(
   host = 'watchpeak.app',
 ) {
   const v = vertical
+  if (v && m.reel) return paintReel(d, m, settings)
   const { stats, global, peak, score, best, grid, source, sources } = m
   const { theme, author, hook } = settings
   const tr = translator(m.locale)
@@ -551,9 +671,5 @@ export function paintShare(
     d.text(host.replace(/^www\./, ''), x, y, w * 0.27, v ? 35 : 22, accent)
     if (author.trim())
       d.text('@' + author.trim().replace(/^@+/, ''), right, y, w * 0.62, v ? 33 : 20, ink, 'right')
-    if (v && settings.track) {
-      d.text(recordings[settings.track].name + ' (excerpt) · CC BY 4.0', x, y + 48, w, 25, muted)
-      d.text('scottbuckley.com.au · creativecommons.org/licenses/by/4.0/', x, y + 81, w, 22, muted)
-    }
   })
 }

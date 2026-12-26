@@ -40,7 +40,16 @@ import { useTitle, useResource } from './useResource.ts'
 import { useShareArt } from './useShareArt.ts'
 import { SharePreview } from './SharePreview.tsx'
 import type { Reel, VideoArt } from './reel.ts'
-import { musicOptions, recordings, trackFor, type Music, type Track } from '../shared/reelMusic.ts'
+import {
+  filters,
+  matchesMood,
+  recordings,
+  tracks,
+  trackFor,
+  type Mood,
+  type Music,
+  type Track,
+} from '../shared/reelMusic.ts'
 import { reelAudio } from './reelAudio.ts'
 
 type Form = { c: ReelConfig; patch: (value: Partial<ReelConfig>) => void }
@@ -437,8 +446,95 @@ function Listen({ track, duration }: { track: Track; duration: number }) {
   )
 }
 
+function MusicLibrary({
+  selected,
+  duration,
+  choose,
+  close,
+}: {
+  selected?: Track
+  duration: number
+  choose: (id: Track) => void
+  close: () => void
+}) {
+  const { tr } = useLocale()
+  const [query, search] = useState('')
+  const [mood, filter] = useState<Mood | ''>('')
+  const [preview, listen] = useState<Track | undefined>()
+  const normalize = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+  const keywords = normalize(query).trim().split(/\s+/)
+  const results = tracks.filter((id) => {
+    const r = recordings[id]
+    const text = normalize([r.name, ...r.tags].join(' '))
+    return (!mood || matchesMood(id, mood)) && keywords.every((word) => text.includes(word))
+  })
+  return (
+    <Modal label={tr('Bibliothèque musicale')} close={close} focusInput={false}>
+      <div className="rsLibrary">
+        <h2>{tr('Bibliothèque musicale')}</h2>
+        <small>Scott Buckley · CC BY 4.0</small>
+        <Field
+          type="search"
+          icon={Search}
+          label={tr('Rechercher un morceau')}
+          hideLabel
+          placeholder={tr('Rechercher un morceau')}
+          value={query}
+          onChange={(e) => {
+            search(e.target.value)
+            listen(undefined)
+          }}
+        />
+        <div className="rsLine">
+          <Choice
+            label={tr('Ambiance')}
+            value={mood || 'Tout'}
+            options={['Tout', ...filters]}
+            onChange={(v) => {
+              filter(v === 'Tout' ? '' : (v as Mood))
+              listen(undefined)
+            }}
+          />
+          <small aria-live="polite">
+            {results.length} / {tracks.length}
+          </small>
+        </div>
+        <div className="rsSongs" key={query + mood}>
+          {!results.length && <p>{tr('Aucun résultat')}</p>}
+          {results.map((id) => (
+            <div key={id} className="rsSong">
+              <div className="rsLine">
+                <button
+                  type="button"
+                  className="rsSongTitle"
+                  aria-expanded={preview === id}
+                  aria-label={tr('Écouter') + ' · ' + recordings[id].name}
+                  onClick={() => listen(preview === id ? undefined : id)}
+                >
+                  {id === selected ? <Check size={16} /> : <Play size={16} />}
+                  {recordings[id].name.split(' · ')[0]}
+                </button>
+                <Button size="sm" onClick={() => choose(id)}>
+                  {tr('Choisir')}
+                </Button>
+              </div>
+              {preview === id && <Listen key={id} track={id} duration={duration} />}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export function Appearance({ c, patch, track }: Form & { track?: Track }) {
   const { tr } = useLocale()
+  const [library, openLibrary] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
   function insert(key: string) {
     const el = ref.current
@@ -491,12 +587,27 @@ export function Appearance({ c, patch, track }: Form & { track?: Track }) {
       <Control label={tr('Musique')}>
         <Choice
           label={tr('Musique')}
-          options={musicOptions}
+          options={['genre', 'daily', ...(track && c.music === track ? [track] : []), 'none']}
           value={c.music ?? 'none'}
           renderOption={(v) => musicLabel(v as Music, tr)}
           onChange={(v) => patch({ music: v as Music })}
         />
-        {track && (
+        <Button size="sm" onClick={() => openLibrary(true)}>
+          <Search />
+          {tr('Bibliothèque musicale')} · {tracks.length}
+        </Button>
+        {library && (
+          <MusicLibrary
+            selected={track}
+            duration={c.duration}
+            close={() => openLibrary(false)}
+            choose={(id) => {
+              patch({ music: id })
+              openLibrary(false)
+            }}
+          />
+        )}
+        {track && !library && (
           <>
             {(c.music === 'daily' || c.music === 'genre') && <small>{recordings[track].name}</small>}
             <Listen key={track + c.duration} track={track} duration={c.duration} />

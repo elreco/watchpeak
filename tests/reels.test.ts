@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { newReel, nextRuns, pickTrend, reelContent } from '../shared/reels.ts'
 import type { Title } from '../shared/model.ts'
-import { recordings, trackFor, tracks } from '../shared/reelMusic.ts'
+import { recordings, trackFor, tracks, matchesMood, filters } from '../shared/reelMusic.ts'
+import { shareSVG } from '../server/share.ts'
 import { createHash } from 'node:crypto'
 
 const rule = {
@@ -103,14 +104,55 @@ test('Reels · légende calculée sur la sélection exacte, pas de substitution 
 test('Music uses the actual title genre, credits the excerpt and respects caption limits', () => {
   const c = { ...rule, music: 'genre' as const, caption: '{title}' }
   const fantasy = reelContent(c, { ...series, genres: ['Fantastique', 'Aventure'] }, '')
-  assert.equal(fantasy.settings.track, 'the-miracle-of-flight')
+  assert.ok(matchesMood(fantasy.settings.track!, 'Fantastique'))
   assert.match(fantasy.caption, /Scott Buckley \(excerpt\)/)
   assert.match(fantasy.caption, /creativecommons.org\/licenses\/by\/4.0\//)
-  assert.equal(reelContent(c, { ...series, genres: ['Thriller'] }, '').settings.track, 'signal-to-noise')
-  assert.equal(reelContent(c, { ...series, genres: ['Science-fiction'] }, '').settings.track, 'titan')
+  assert.ok(
+    matchesMood(reelContent(c, { ...series, genres: ['Thriller'] }, '').settings.track!, 'Thriller'),
+  )
+  assert.ok(
+    matchesMood(
+      reelContent(c, { ...series, genres: ['Science-fiction'] }, '').settings.track!,
+      'Action',
+    ),
+  )
+  assert.ok(tracks.length >= 268)
+  for (const mood of filters) assert.ok(tracks.filter((track) => matchesMood(track, mood)).length >= 3)
+  assert.notEqual(
+    trackFor('genre', '2026-12-27', ['Action']),
+    trackFor('genre', '2026-12-28', ['Action']),
+  )
+  assert.doesNotMatch(
+    shareSVG(fantasy.title, fantasy.params, {}, fantasy.settings),
+    /Scott Buckley|CC BY|creativecommons|scottbuckley/i,
+  )
   assert.equal(reelContent({ ...c, caption: 'x'.repeat(2190) }, series, '').valid, false)
   assert.equal(reelContent({ ...c, music: 'none' }, series, '').caption, series.name)
   assert.throws(() => trackFor('unknown' as never, '2026-03-28'), /audio/)
+})
+test('Large Reel heatmaps keep a readable excerpt and all episodes remain reachable', () => {
+  const c = { ...rule, locale: 'en' as const, music: 'genre' as const }
+  const large = {
+    ...series,
+    episodes: Array.from({ length: 38 * 24 }, (_, i) => ({
+      ...series.episodes[0],
+      s: 1 + Math.floor(i / 24),
+      e: 1 + (i % 24),
+    })),
+  }
+  const first = reelContent(c, large, '')
+  const cells = new Set<string>()
+  assert.ok(first.model.grid.total > 1)
+  assert.match(shareSVG(large, first.params, {}, first.settings), /Excerpt 1\//)
+  for (let page = 1; page <= first.model.grid.total; page++) {
+    const r = reelContent({ ...c, page }, large, '')
+    assert.equal(r.model.score, first.model.score)
+    for (const p of r.model.grid.panels) {
+      assert.ok(p.columns.length <= 10 && p.lines.length <= 11)
+      for (const row of p.lines) for (const e of row.cells) if (e) cells.add(e.s + 'x' + e.e)
+    }
+  }
+  assert.equal(cells.size, large.episodes.length)
 })
 process.env.INSTAGRAM_APP_ID = '1234'
 test('Reels · catalogue CC BY, rotation par jour local et trois envois à 18 h', async () => {
