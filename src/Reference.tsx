@@ -235,7 +235,7 @@ export function Footer() {
         <Brand />
         <p>{tr('Notes, épisodes et classements de séries, films, jeux vidéo et animés.')}</p>
         <LanguagePicker />
-          <InstallApp />
+        <InstallApp />
         <div className="gameCredit">
           {tr('Notes de jeux vidéo')}
           <a href="https://www.igdb.com/">
@@ -274,6 +274,8 @@ export function Footer() {
         </a>
         <a href={local('/community')}>{tr('Communauté')}</a>
         <a href={local('/watchlist')}>{tr('Ma liste')}</a>
+        <a href="/privacy.html">{tr('Confidentialité')}</a>
+        <a href="/data-deletion.html">{tr('Suppression des données')}</a>
         <RepositoryLink />
       </div>
     </footer>

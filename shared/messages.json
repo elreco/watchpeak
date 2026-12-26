@@ -20,6 +20,8 @@
   "Réalisation": ["Director", "Dirección", "Regie", "Regia", "Direção"],
   "Création": ["Creator", "Creación", "Idee", "Ideazione", "Criação"],
   "Musique": ["Music", "Música", "Musik", "Musica", "Música"],
+  "Confidentialité": ["Privacy", "Privacidad", "Datenschutz", "Privacy", "Privacidade"],
+  "Suppression des données": ["Data deletion", "Eliminación de datos", "Datenlöschung", "Eliminazione dei dati", "Exclusão de dados"],
   "Scénario": ["Screenplay", "Guion", "Drehbuch", "Sceneggiatura", "Roteiro"],
   "Production": ["Producer", "Producción", "Produktion", "Produzione", "Produção"],
   "Aucun titre disponible.": ["No titles available.", "No hay títulos disponibles.", "Keine Titel verfügbar.", "Nessun titolo disponibile.", "Nenhum título disponível."],
