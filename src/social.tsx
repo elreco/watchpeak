@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 export { Avatar } from './ui/Avatar.tsx'
 import { Check, ChevronDown, Copy, RefreshCw } from 'lucide-react'
-import { scoreText } from '../shared/model.ts'
 import type { Target } from '../shared/social.ts'
 import { useLocale } from './Locale.tsx'
 import type { useAccount } from './account.tsx'
 import { Button, Loader } from './ui/components.tsx'
-import { scale } from './ui/scale.ts'
+import { RatingTile } from './ui/RatingTile.tsx'
 import './social.css'
 
 export type Session = ReturnType<typeof useAccount>
@@ -166,13 +165,7 @@ export function PageEnd({
   )
 }
 export function Mark({ value }: { value: number }) {
-  const { fill, ink } = scale(value)
-  return (
-    <span className="ratingTile socialScore" style={{ backgroundColor: fill, color: ink }}>
-      {scoreText(value)}
-      <span className="sr-only"> / 10</span>
-    </span>
-  )
+  return <RatingTile value={value} className="socialScore" />
 }
 export function CopyLink({ url, compact = false }: { url: string; compact?: boolean }) {
   const { tr } = useLocale()

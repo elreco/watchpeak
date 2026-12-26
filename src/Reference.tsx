@@ -2,9 +2,10 @@ import { LanguagePicker } from './LanguagePicker.tsx'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
 import { ArrowRight, ChevronRight, CodeXml } from 'lucide-react'
-import { band, code } from '../shared/analytics.ts'
+import { RatingTile } from './ui/RatingTile.tsx'
+import { code } from '../shared/analytics.ts'
 import { categoryPath, kinds, overview, episodeLeaders, titlePath } from '../shared/pages.ts'
-import { type Title, labels, scoreText } from '../shared/model.ts'
+import { type Title, labels } from '../shared/model.ts'
 import { Brand, RepositoryLink } from './ui/components.tsx'
 import { Legend } from './Charts.tsx'
 
@@ -25,14 +26,7 @@ export function TitleOverview({ title }: { title: Title }) {
             {best.map((e) => (
               <li key={code(e)}>
                 <a href={local(titlePath(title) + '?season=' + e.s)}>
-                  <b
-                    style={{
-                      backgroundColor: band(e.v)?.[3],
-                      color: e.v >= 7.95 ? 'var(--on-light)' : 'var(--on-dark)',
-                    }}
-                  >
-                    {scoreText(e.v)}
-                  </b>
+                  <RatingTile value={e.v} />
                   <span>
                     <small>{code(e)}</small>
                     <strong>{e.name || tr('Épisode') + ' ' + e.e}</strong>

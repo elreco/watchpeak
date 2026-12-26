@@ -22,6 +22,8 @@ import { EmptyState, PanelLoading } from './ui/feedback.tsx'
 import { placement, plans, pollId, type Plan } from '../shared/plans.ts'
 import { picks } from '../shared/picks.ts'
 import { mean, scoreText, type Title } from '../shared/model.ts'
+import { RatingButton, RatingChoices } from './ui/RatingTile.tsx'
+import { ratingTone, tileDimensions } from '../shared/ratingTile.ts'
 import { band, measures } from '../shared/analytics.ts'
 import './commerce.css'
 
@@ -1058,9 +1060,11 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
     const columns = Math.min(12, current.episodes)
     const side = 82
     const pitch = side + 9
+    const rowPitch = pitch + 32
+    const { radius, valueSize } = tileDimensions(side)
     const canvas = document.createElement('canvas')
     canvas.width = 1200
-    canvas.height = 285 + Math.ceil(current.episodes / columns) * pitch
+    canvas.height = 285 + Math.ceil(current.episodes / columns) * rowPitch
     const c = canvas.getContext('2d')!
     c.fillStyle = '#0d0e15'
     c.fillRect(0, 0, 1200, canvas.height)
@@ -1079,22 +1083,23 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
     const left = (canvas.width - (columns - 1) * pitch - side) / 2
     for (let i = 0; i < current.episodes; i++) {
       const x = left + (i % columns) * pitch,
-        y = 185 + Math.floor(i / columns) * pitch
+        y = 210 + Math.floor(i / columns) * rowPitch
       const score = current.scores[i + 1]?.mean
-      const scale = band(score)
-      c.fillStyle = scale?.[3] ?? '#282d38'
+      const { level, fill, ink } = ratingTone(score)
+      c.fillStyle = '#b6bdcc'
+      c.font = '20px Figtree, sans-serif'
+      c.fillText('E' + (i + 1), x + side / 2, y - 10)
+      c.fillStyle = fill
       c.beginPath()
-      c.roundRect(x, y, side, side, 12)
+      c.roundRect(x, y, side, side, radius)
       c.fill()
-      c.strokeStyle = scale ? '#ffffff33' : '#919ab580'
+      c.strokeStyle = level ? '#ffffff33' : '#919ab580'
       c.lineWidth = 2
-      c.setLineDash(scale ? [] : [5, 5])
+      c.setLineDash(level ? [] : [5, 5])
       c.stroke()
-      c.fillStyle = scale && (scale[1] >= 5 || scale[1] === 1) ? '#071620' : '#fff'
-      c.font = '17px Figtree, sans-serif'
-      c.fillText('E' + (i + 1), x + side / 2, y + 28)
-      c.font = '750 26px "Peak Display", Figtree, sans-serif'
-      c.fillText(scoreText(score), x + side / 2, y + 59)
+      c.fillStyle = ink
+      c.font = '750 ' + valueSize + 'px "Peak Display", Figtree, sans-serif'
+      c.fillText(scoreText(score), x + side / 2, y + side / 2 + valueSize * 0.35)
     }
     c.textAlign = 'left'
     c.fillStyle = '#b6bdcc'
@@ -1148,22 +1153,22 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
         <div className="pollGrid">
           {Array.from({ length: poll.episodes }, (_, i) => {
             const score = poll.scores[i + 1]
-            const b = band(score?.mean)
             return (
-              <button
-                key={i}
-                className="ratingTile"
-                data-empty={!b}
-                style={{
-                  backgroundColor: b?.[3],
-                  color: !b ? undefined : b[1] >= 5 || b[1] === 1 ? 'var(--on-light)' : 'var(--on-dark)',
-                }}
-                aria-pressed={ep === i + 1}
-                onClick={() => setEp(i + 1)}
-              >
-                <small>E{i + 1}</small>
-                <b>{scoreText(score?.mean)}</b>
-              </button>
+              <label key={i}>
+                <small aria-hidden="true">E{i + 1}</small>
+                <RatingButton
+                  value={score?.mean}
+                  aria-label={
+                    tr('Épisode') +
+                    ' ' +
+                    (i + 1) +
+                    ' · ' +
+                    (score?.mean == null ? tr('Sans note') : scoreText(score.mean))
+                  }
+                  aria-pressed={ep === i + 1}
+                  onClick={() => setEp(i + 1)}
+                />
+              </label>
             )
           })}
         </div>
@@ -1179,19 +1184,7 @@ function Audience({ account: { db, user, pending }, signIn }: Props) {
         ) : (
           <>
             <h2>{tr('Ta note sur 10')}</h2>
-            <div className="numbers">
-              {Array.from({ length: 10 }, (_, i) => (
-                <button
-                  key={i}
-                  className="ratingTile"
-                  disabled={busy}
-                  aria-pressed={mine === i + 1}
-                  onClick={() => change(i + 1)}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
+            <RatingChoices value={mine} disabled={busy} onSelect={change} />
             {mine && (
               <Button variant="ghost" disabled={busy} onClick={() => change(0)}>
                 {tr('Retirer')}

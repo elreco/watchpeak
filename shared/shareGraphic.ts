@@ -1,6 +1,7 @@
 import { band, bands, code } from './analytics.ts'
 import { translator } from './locale.ts'
 import { scoreText } from './model.ts'
+import { ratingTone, tileDimensions } from './ratingTile.ts'
 import { palettes, type Settings, type ShareModel, type GridPage } from './shareData.ts'
 import logos from './logos.json' with { type: 'json' }
 
@@ -146,9 +147,8 @@ function drawGrid(
   const blockHeight = header + maxRows * pitch - gap
   const startX = x + (w - blockWidth * across - gutter * (across - 1)) / 2
   const startY = y + (h - blockHeight * stacked - gutter * (stacked - 1)) / 2
-  const valueSize = Math.min(vert ? 56 : 33, cell * 0.54)
+  const { radius, valueSize } = tileDimensions(cell)
   const axisSize = Math.min(vert ? 26 : 18, cell * 0.39)
-  const radius = Math.min(vert ? 13 : 8, cell * 0.15)
   grid.panels.forEach((p, k) => {
     const left = startX + (k % across) * (blockWidth + gutter)
     const top = startY + Math.floor(k / across) * (blockHeight + gutter)
@@ -170,8 +170,7 @@ function drawGrid(
             d.rect(left, cy, cell, cell, radius, '#171a29')
             return
           }
-          const tone = band(c.v)
-          const fg = !tone || [2, 3, 4].includes(tone[1]) ? ink : '#071528'
+          const tone = ratingTone(c.v)
           const edge = best === code(c) ? (vert ? 3 : 2) : 0
           if (edge) d.rect(left - edge, cy - edge, cell + 2 * edge, cell + 2 * edge, radius + edge, ink)
           else
@@ -181,10 +180,10 @@ function drawGrid(
               cell + 1.6,
               cell + 1.6,
               radius + 0.8,
-              tone ? '#ffffff30' : '#697089',
+              tone.level ? '#ffffff30' : '#697089',
             )
-          d.rect(left, cy, cell, cell, radius, tone?.[3] ?? '#35384c')
-          d.text(scoreText(c.v), left + cell / 2, cy + cell / 2, cell - 5, valueSize, fg, 'center')
+          d.rect(left, cy, cell, cell, radius, tone.fill)
+          d.text(scoreText(c.v), left + cell / 2, cy + cell / 2, cell - 5, valueSize, tone.ink, 'center')
         })
       })
     })

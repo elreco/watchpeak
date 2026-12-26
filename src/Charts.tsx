@@ -39,6 +39,7 @@ import {
 
 import { Button, IconButton, Choice, Segmented, Modal } from './ui/components.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
+import { RatingButton, RatingTile } from './ui/RatingTile.tsx'
 import { scale, bands } from './ui/scale.ts'
 import { allSources, episodeCoverage, points, analyze, code, type Point } from '../shared/analytics.ts'
 import { StatsPanels, Summary, SourceStats, VoteDistribution } from './Stats.tsx'
@@ -138,22 +139,18 @@ function Grid({
   const groups = Object.entries(Object.groupBy(data, (p) => p.s))
   const { bind, tooltip, hide, active } = useTooltip(data)
   function tile(p: Point | undefined, i: number) {
-    const tone = scale(p?.v)
     return p ? (
-      <button
-        className="ratingTile tile"
+      <RatingButton
+        className="tile"
         key={i}
-        style={{ backgroundColor: tone.fill, color: tone.ink }}
-        data-empty={p.v == null}
+        value={p.v}
         aria-label={code(p) + ' · ' + p.name + ' · ' + (p.v == null ? tr('Sans note') : scoreText(p.v))}
         {...bind(p)}
         onClick={() => {
           hide()
           open(p)
         }}
-      >
-        <span>{scoreText(p.v)}</span>
-      </button>
+      />
     ) : (
       <span className="ratingTile blank" key={i} />
     )
@@ -307,7 +304,7 @@ function EpisodeList({
             </small>
             <b>{p.name}</b>
           </span>
-          <strong style={{ color: scale(p.v).label }}>{scoreText(p.v)}</strong>
+          <RatingTile value={p.v} />
         </button>
       ))}
     </div>

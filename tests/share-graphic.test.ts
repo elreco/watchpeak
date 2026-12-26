@@ -5,7 +5,8 @@ import { shareArt, artworkUrl } from '../server/shareArt.ts'
 import { renderCard, shareSVG } from '../server/share.ts'
 import { gridPage, shareModel, shareSelection, pageNumber } from '../shared/shareData.ts'
 import { paintShare, type Canvas } from '../shared/shareGraphic.ts'
-import { home, type Title } from '../shared/model.ts'
+import { ratingTone } from '../shared/ratingTile.ts'
+import { home, scoreText, type Title } from '../shared/model.ts'
 import { locales, translator } from '../shared/locale.ts'
 import { allSources, bands, code } from '../shared/analytics.ts'
 
@@ -43,8 +44,29 @@ test('Portrait et paysage · les 62 notes restent imprimées avec les deux orien
     }
   }
 })
+test('La carte imprime les mêmes chiffres et les mêmes couleurs que les notes affichées, y compris sans note', () => {
+  const values = [5.9, 6.1, 7.2, 7.9, 7.95, 8.5, 9.1, 10, null]
+  const sample = {
+    ...title,
+    episodes: values.map((value, i) => ({
+      ...episode(1, i + 1),
+      scores: value == null ? ({} as Record<string, number>) : { TVmaze: value },
+    })),
+  }
+  for (const format of ['portrait', 'landscape']) {
+    const svg = shareSVG(sample, new URLSearchParams({ format }))
+    for (const value of values) {
+      const { fill, ink } = ratingTone(value)
+      assert.ok(
+        svg.includes('fill="' + fill + '"/><text ') &&
+          svg.includes('fill="' + ink + '">' + scoreText(value) + '</text>'),
+        String(value),
+      )
+    }
+  }
+})
 test('Les exports gardent des cases carrées de même taille, y compris les trous et les épisodes sans note', () => {
-  const fills = new Set<string>([...bands.map((b) => b[3]), '#171a29', '#35384c'])
+  const fills = new Set<string>([...bands.map((b) => b[3]), '#171a29', '#282d38'])
   const sample = {
     ...title,
     episodes: [...title.episodes, { ...episode(5, 17), scores: {} }, episode(5, 48)],

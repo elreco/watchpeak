@@ -2,17 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mean, scoreText } from '../shared/model.ts'
+import { ratingTone, tileDimensions } from '../shared/ratingTile.ts'
 import { bands, scale } from '../src/ui/scale.ts'
 
 const css = readFileSync(new URL('../src/ui/tokens.css', import.meta.url), 'utf8')
-function luminance(token: string) {
+function color(token: string) {
   const key = token.replace(/^var\((.*)\)$/, '$1')
   const hex = css.match(new RegExp(key + ':\\s*#([0-9a-f]{6});', 'i'))?.[1]
   assert.ok(hex, key)
-  const [r, g, b] = hex.match(/../g)!.map((x) => {
-    const c = parseInt(x, 16) / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
+  return '#' + hex
+}
+function luminance(token: string) {
+  const [r, g, b] = color(token)
+    .slice(1)
+    .match(/../g)!
+    .map((x) => {
+      const c = parseInt(x, 16) / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 function contrast(a: string, b: string) {
@@ -52,8 +59,29 @@ test('Logo · formes identiques et animation conditionnée aux préférences', (
   for (const svg of files.slice(1)) assert.deepEqual(paths(svg), paths(files[0]))
   assert.match(files[1], /prefers-reduced-motion:\s*no-preference/)
 })
-test('Les cartes sociales emploient les mêmes couleurs que la grille', () => {
-  for (const [, n, , hex] of bands) assert.ok(css.includes('--scale-' + n + ': ' + hex + ';'))
+test('Affiches, grilles et partages utilisent les mêmes fonds et contrastes aux seuils d’arrondi', () => {
+  for (const value of [
+    null,
+    10,
+    ...bands.flatMap(([n]) => [n, Math.max(0, n - 0.05), Math.max(0, n - 0.06)]),
+  ]) {
+    const web = scale(value)
+    const graphic = ratingTone(value)
+    assert.equal(color(web.fill), graphic.fill)
+    assert.equal(color(web.ink), graphic.ink)
+  }
+})
+test('Les chiffres et les coins suivent les proportions du carré dans l’interface et les exports', () => {
+  const ui = readFileSync(new URL('../src/ui/ui.css', import.meta.url), 'utf8')
+  const { radius, valueSize } = tileDimensions(100)
+  const tile = ui.match(/\.ratingTile(?:,\s*\.ratingTile\.skeleton)?\s*\{([^}]+)\}/)?.[1]
+  assert.ok(tile?.includes('aspect-ratio: 1;'))
+  assert.ok(tile?.includes('border-radius: ' + radius + '%;'))
+  assert.ok(
+    ui
+      .match(/\.ratingTile > \.ratingValue\s*\{([^}]+)\}/)?.[1]
+      .includes('font-size: ' + valueSize + 'cqi;'),
+  )
 })
 
 test('La police des titres et des notes est préchargée depuis le même fichier local', () => {

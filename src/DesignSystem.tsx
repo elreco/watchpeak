@@ -14,7 +14,8 @@ import {
 } from 'lucide-react'
 import { Brand, Button, Choice, Field, IconButton, Loader, Modal, Segmented } from './ui/components.tsx'
 import { CollectionLoading, EmptyState, TitleLoading } from './ui/feedback.tsx'
-import { bands, scale } from './ui/scale.ts'
+import { bands } from './ui/scale.ts'
+import { RatingTile, RatingChoices } from './ui/RatingTile.tsx'
 import { Legend } from './Charts.tsx'
 import { Score } from './Hero.tsx'
 import './design-system.css'
@@ -77,6 +78,7 @@ function DemoAction() {
   )
 }
 export default function DesignSystem() {
+  const [rating, setRating] = useState(8)
   const [dialog, setDialog] = useState(false)
   const [saved, setSaved] = useState(false)
   const [query, setQuery] = useState('')
@@ -144,21 +146,14 @@ export default function DesignSystem() {
             <Score value={8.6} />
             <div className="sampleHeat">
               {bands.map(([n]) => (
-                <b
-                  className="ratingTile tile"
-                  key={n}
-                  style={{ color: scale(n).ink, backgroundColor: scale(n).fill }}
-                >
-                  {n || 5.2}
-                </b>
+                <RatingTile key={n} value={n || 5.2} />
               ))}
-              <b className="ratingTile blank" aria-label="Épisode inexistant" />
-              <b className="ratingTile tile" data-empty="true" style={{ backgroundColor: scale().fill }}>
-                —
-              </b>
+              <span className="ratingTile blank" aria-label="Épisode inexistant" />
+              <RatingTile value={null} />
             </div>
           </div>
           <Legend />
+          <RatingChoices value={rating} onSelect={setRating} />
         </section>
         <section className="panel">
           <h2>Boutons et sélecteurs</h2>

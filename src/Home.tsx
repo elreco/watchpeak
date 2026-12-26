@@ -48,7 +48,7 @@ import {
 import { useLivePicks } from './Catalog.tsx'
 import { Button, IconButton, Choice } from './ui/components.tsx'
 import { Artwork } from './ui/feedback.tsx'
-import { scale } from './ui/scale.ts'
+import { RatingTile } from './ui/RatingTile.tsx'
 
 type Library = { saved: Card[]; save: (item: Card) => void }
 function Mark({ item, saved, save, small = false }: Library & { item: Card; small?: boolean }) {
@@ -463,12 +463,7 @@ function Tile({ item, ...library }: Library & { item: Title }) {
     <article className="posterTile">
       <a href={local(titlePath(item))}>
         <Artwork src={item.poster} />
-        {score !== null && (
-          <span className="ratingTile tileScore" style={{ color: scale(score).label }}>
-            {scoreText(score)}
-            <span className="sr-only"> {tr('sur 10')}</span>
-          </span>
-        )}
+        {score !== null && <RatingTile value={score} overlay />}
         <b>{shortTitle(item)}</b>
         <small>
           {steam && score === null
@@ -512,10 +507,7 @@ function Peaks({ items, pending }: { items: Title[]; pending: boolean }) {
               <PeakRank rank={i + 1} />
               <div className="peakVisual">
                 <Artwork src={image || t.background} fallback={peak.thumbnail} />
-                <strong className="ratingTile" style={{ color: scale(score).label }}>
-                  {scoreText(score)}
-                  <span className="sr-only"> {tr('sur 10')}</span>
-                </strong>
+                <RatingTile value={score} overlay />
                 <span className="peakSeries">
                   <span>{shortTitle(t)}</span> · S{season} E{episode}
                 </span>

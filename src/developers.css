@@ -250,11 +250,6 @@
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 52px));
 }
-.miniHeat span {
-  font-size: clamp(0.92rem, 1.45vw, 1.26rem);
-  border-radius: 6px;
-  font-weight: 740;
-}
 .devBlank {
   display: grid;
   align-content: center;
@@ -630,10 +625,6 @@
   margin-bottom: 6px;
   font-size: clamp(0.65rem, 3cqi, 0.8rem);
 }
-.devEpisodes .ratingTile {
-  border-radius: clamp(4px, 1.55cqi, 8px);
-  font-size: clamp(0.73rem, 5.25cqi, 1.5rem);
-}
 .devFilmSources {
   border-top: 1px solid var(--stroke);
   padding-top: 13px;
@@ -689,9 +680,6 @@
   max-width: 610px;
   gap: 5px;
   margin-top: 8px;
-}
-.responseSummary .ratingTile {
-  font-size: 1rem;
 }
 .responseSummary .button {
   justify-self: start;

@@ -1,12 +1,11 @@
-import { band } from '../../shared/analytics.ts'
+import { ratingTone } from '../../shared/ratingTile.ts'
 export { bands } from '../../shared/analytics.ts'
 export function scale(value?: number | null) {
-  const level = band(value)?.[1] ?? 0
-  const dark = level >= 2 && level <= 4
+  const { level, foreground } = ratingTone(value)
   const fill = level ? 'var(--scale-' + level + ')' : 'var(--unrated)'
   return {
     fill,
-    ink: !level ? 'var(--muted)' : dark ? 'var(--on-dark)' : 'var(--on-light)',
-    label: dark ? 'var(--text)' : level ? fill : 'var(--quiet)',
+    ink: 'var(--' + foreground + ')',
+    label: foreground === 'on-dark' ? 'var(--text)' : level ? fill : 'var(--quiet)',
   }
 }

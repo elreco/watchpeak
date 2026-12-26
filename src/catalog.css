@@ -147,24 +147,6 @@ form {
   color: var(--quiet);
   font-size: var(--caption);
 }
-.numbers {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 52px));
-  gap: 6px;
-}
-.numbers button {
-  font-size: 1.15rem;
-  border-radius: var(--r-sm);
-  background: var(--secondary);
-  font-weight: 680;
-}
-.numbers button:hover {
-  background: var(--secondary-hover);
-}
-.numbers button[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
-}
 .episodeDetail {
   display: flex;
   align-items: center;
@@ -300,10 +282,6 @@ form {
   .ranking small {
     font-size: var(--micro);
   }
-  .numbers {
-    grid-template-columns: repeat(5, minmax(0, 52px));
-    justify-content: center;
-  }
 }
 @media (max-width: 530px) {
   .shelf {
@@ -425,6 +403,10 @@ form {
 .rankCommunity strong {
   color: var(--primary-hover);
   font-size: var(--body);
+}
+.rankingRow > .ratingTile {
+  justify-self: end;
+  width: 2.75rem;
 }
 .rankingRow > strong {
   text-align: right;

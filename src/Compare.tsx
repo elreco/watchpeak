@@ -49,7 +49,7 @@ import { Source } from './ui/Source.tsx'
 import { VoteCount } from './ui/VoteCount.tsx'
 import { Artwork, EmptyState } from './ui/feedback.tsx'
 import { comparisonSlots } from './loading.ts'
-import { scale } from './ui/scale.ts'
+import { RatingTile } from './ui/RatingTile.tsx'
 import { useRail } from './ui/useRail.ts'
 import { Button, Choice, Field, IconButton, Modal, Segmented } from './ui/components.tsx'
 import { useClock } from './useClock.ts'
@@ -152,7 +152,6 @@ function TitleCard({
   const { card, title, score, loading, error, retry, id } = column
   const name = card?.name ?? id
   const { positive } = column
-  const value = positive?.raw ?? scoreText(score)
   const label = positive?.source ?? tr(scoreLabel)
   const cover = title?.background || card?.poster
   return (
@@ -195,17 +194,13 @@ function TitleCard({
             <RefreshCw />
           </IconButton>
         ) : loading ? (
-          <span className="skeleton matchScore" />
-        ) : (
-          <span
-            className="matchScore"
-            title={label}
-            aria-label={label + ' · ' + value}
-            data-percent={!!positive}
-            style={{ color: positive ? 'var(--text)' : scale(score).label }}
-          >
-            {value}
+          <span className="skeleton ratingTile matchScore" />
+        ) : positive ? (
+          <span className="matchPercent" title={label} aria-label={label + ' · ' + positive.raw}>
+            {positive.raw}
           </span>
+        ) : (
+          <RatingTile value={score} className="matchScore" title={label} overlay />
         )}
       </div>
     </article>
@@ -404,16 +399,9 @@ function SeasonTable({
           {columns.map((c, i) => {
             const s = stats[i].seasons.find((v) => v.s === season)
             const avg = s?.avg
-            const tone = scale(avg)
             return (
               <div role="cell" key={c.id} className="seasonCell">
-                <span
-                  className={c.loading ? 'ratingTile skeleton' : 'ratingTile'}
-                  data-empty={avg == null}
-                  style={avg == null ? undefined : { backgroundColor: tone.fill, color: tone.ink }}
-                >
-                  {c.loading ? '' : scoreText(avg)}
-                </span>
+                {c.loading ? <span className="ratingTile skeleton" /> : <RatingTile value={avg} />}
                 {s && (
                   <small title={tr('Épisodes notés')}>
                     {s.count} / {s.row.length}

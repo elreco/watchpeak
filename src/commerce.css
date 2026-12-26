@@ -98,23 +98,15 @@
   grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
   gap: 10px;
 }
-.pollGrid button {
-  border-radius: var(--r-sm);
-  background-color: var(--unrated);
-  gap: 5px;
+.pollGrid label {
+  cursor: pointer;
 }
-.pollGrid button small {
-  color: inherit;
-  font-family: var(--font-body);
+.pollGrid small {
+  display: block;
+  margin-bottom: var(--s2);
+  text-align: center;
   font-weight: 600;
-  letter-spacing: 0;
-}
-.pollGrid button b {
-  font-size: 1.28rem;
-}
-.pollGrid button[aria-pressed='true'] {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  color: var(--muted);
 }
 .commerce .numbers {
   max-width: 520px;

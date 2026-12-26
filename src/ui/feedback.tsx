@@ -131,7 +131,7 @@ export function RankingRows({ count }: { count: number }) {
           <i className="skeleton" />
           <span className="artwork skeleton" />
           <Bars />
-          <i className="skeleton" />
+          <i className="skeleton ratingTile" />
         </div>
       ))}
     </>

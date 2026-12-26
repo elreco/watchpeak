@@ -28,7 +28,7 @@ import {
 } from '../shared/model.ts'
 import { categoryPath, categoryTitle, pageKind, kinds, topics, titlePath } from '../shared/pages.ts'
 import { picks } from '../shared/picks.ts'
-import { scale } from './ui/scale.ts'
+import { RatingTile } from './ui/RatingTile.tsx'
 import { Choice, Button, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
 import { Artwork, CollectionLoading, EmptyState, RankingRows } from './ui/feedback.tsx'
 import { useResource } from './useResource.ts'
@@ -468,14 +468,11 @@ export function Catalog({ selection, route }: { selection: Title[]; route: strin
                           <Source name={current} />
                         )}
                       </div>
-                      <strong
-                        style={{
-                          color:
-                            current === 'Watch Peak' ? 'var(--primary-hover)' : scale(score(t)).label,
-                        }}
-                      >
-                        {rating?.positive ? rating.raw : scoreText(score(t))}
-                      </strong>
+                      {rating?.positive ? (
+                        <strong>{rating.raw}</strong>
+                      ) : (
+                        <RatingTile value={score(t)} />
+                      )}
                     </div>
                   )
                 })}

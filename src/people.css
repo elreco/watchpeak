@@ -124,15 +124,8 @@
   padding: 0;
   list-style: none;
 }
-.episodeLeaders b {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  aspect-ratio: 1;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  border-radius: var(--r-xs);
+.episodeLeaders .ratingTile {
+  width: 2.625rem;
 }
 .recap h3 {
   margin-top: var(--s2);

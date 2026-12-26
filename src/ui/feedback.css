@@ -227,7 +227,7 @@
   gap: 12px;
   padding: 12px;
 }
-.rankGhost > i {
+.rankGhost > i:first-child {
   height: 16px;
   width: 75%;
 }

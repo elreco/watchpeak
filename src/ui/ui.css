@@ -111,7 +111,6 @@ h1,
   .metric b,
   .indicators b,
   .season b,
-  .ep strong,
   .ranking strong,
   .spotScores b,
   .compareTotal strong,
@@ -180,33 +179,51 @@ a {
   border-radius: var(--r-lg);
   min-width: 0;
 }
-/* The track or badge sets the width. The score always keeps the same height. */
-.ratingTile {
+/* Layouts only choose the width and position. The score scales with its own square. */
+.ratingTile,
+.ratingTile.skeleton {
+  container-type: inline-size;
   display: grid;
   place-items: center;
   align-content: center;
   align-self: center;
+  flex: none;
   width: 100%;
   min-width: 0;
   min-height: 0;
   aspect-ratio: 1;
+  border-radius: 15%;
   font-family: var(--font-display);
   font-weight: var(--score-weight);
+  font-stretch: 100%;
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.025em;
   line-height: 1;
+}
+.ratingTile > .ratingValue {
+  font-size: 46cqi;
+  letter-spacing: -0.035em;
+  text-shadow: none;
+  white-space: nowrap;
 }
 .ratingTile:not(.skeleton, .blank) {
   --tile-edge: inset 0 1px 0 #ffffff35, inset 0 0 0 1px #ffffff12, inset 0 -1px 0 #070c2226;
-  box-shadow: var(--tile-edge);
-}
-:is(.tile, .miniHeat span, .pollGrid button).ratingTile:not([data-empty='true']) {
+  box-shadow: var(--tile-edge), var(--tile-shadow, 0 0 transparent);
   background-image: linear-gradient(165deg, #ffffff0f, transparent 44%, #00081b08);
+}
+.ratingTile[data-overlay='true'] {
+  --tile-shadow: 0 0 0 1px #07091466, 0 2px 6px #05081959;
 }
 .ratingTile[data-empty='true'] {
   --tile-edge: inset 0 0 0 0 transparent;
   border: 1px dashed #919ab580;
-  color: var(--muted);
+  background-image: none;
+}
+.ratingTile.blank {
+  background: #ffffff03;
+  box-shadow: inset 0 0 0 1px #ffffff08;
+}
+button.ratingTile[aria-pressed='true'] {
+  --tile-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--primary-hover);
 }
 button.ratingTile:focus-visible {
   outline: 2px solid var(--text);
@@ -215,7 +232,7 @@ button.ratingTile:focus-visible {
   z-index: 1;
 }
 @media (hover: hover) {
-  button.ratingTile:not(:disabled):hover {
+  button.ratingTile:not(:disabled, [aria-pressed='true']):hover {
     position: relative;
     z-index: 1;
     box-shadow:
@@ -224,8 +241,23 @@ button.ratingTile:focus-visible {
       0 0 0 3px var(--text);
   }
 }
+button.ratingTile[aria-pressed='true']:focus-visible {
+  outline-offset: -4px;
+  outline-color: currentColor;
+}
 button.ratingTile:not(:disabled):active {
   box-shadow: inset 0 0 0 2px #0d0e1559;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 52px));
+  gap: var(--s2);
+}
+@media (max-width: 740px) {
+  .numbers {
+    grid-template-columns: repeat(5, minmax(0, 52px));
+    justify-content: center;
+  }
 }
 .actions,
 .buttonContent,

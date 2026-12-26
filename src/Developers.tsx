@@ -25,7 +25,7 @@ import { useLocale } from './Locale.tsx'
 import { Button, Choice, Field, IconButton, Loader, Segmented } from './ui/components.tsx'
 import { home, validId, scoreText } from '../shared/model.ts'
 import { picks } from '../shared/picks.ts'
-import { scale } from './ui/scale.ts'
+import { RatingTile } from './ui/RatingTile.tsx'
 import {
   demoScores,
   toolNames,
@@ -124,21 +124,12 @@ function Code({ value }: { value: string }) {
 function EpisodeStrip({ episodes }: { episodes: AudienceData['episodes'] }) {
   return (
     <div className="devEpisodes">
-      {episodes.map((ep) => {
-        const color = scale(ep.average)
-        return (
-          <div key={ep.episode} title={ep.name}>
-            <small>E{ep.episode}</small>
-            <span
-              className="ratingTile"
-              data-empty={ep.average == null}
-              style={{ backgroundColor: color.fill, color: color.ink }}
-            >
-              {scoreText(ep.average)}
-            </span>
-          </div>
-        )
-      })}
+      {episodes.map((ep) => (
+        <div key={ep.episode} title={ep.name}>
+          <small>E{ep.episode}</small>
+          <RatingTile value={ep.average} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -798,15 +789,7 @@ export function Developers({ origin }: { origin: string }) {
                     {preview && <small>{tr('Simulation dans le navigateur, sans appel API.')}</small>}
                     <div className="miniHeat">
                       {scores.map((n, i) => (
-                        <span
-                          key={i}
-                          className="ratingTile"
-                          title={'E' + (i + 1)}
-                          data-empty={n == null}
-                          style={{ backgroundColor: scale(n).fill, color: scale(n).ink }}
-                        >
-                          {scoreText(n)}
-                        </span>
+                        <RatingTile key={i} title={'E' + (i + 1)} value={n} />
                       ))}
                     </div>
                     <div className="devStats">

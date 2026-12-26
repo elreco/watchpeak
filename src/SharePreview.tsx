@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, Maximize2, Minimize2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { scoreText } from '../shared/model.ts'
 import { useLocale } from './Locale.tsx'
 import { IconButton, Loader } from './ui/components.tsx'
 import { drawReel, type Reel, type VideoArt } from './reel.ts'
@@ -116,7 +117,7 @@ export function SharePreview({
             model.caption,
             ...(model.source ? [tr(model.source)] : []),
             model.label,
-            model.percent ?? model.score?.toFixed(1) ?? model.none,
+            model.percent ?? (model.score == null ? model.none : scoreText(model.score)),
             model.count,
           ].join(' · ')}
         />

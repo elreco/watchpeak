@@ -1,5 +1,6 @@
 import { refreshMs } from '../shared/freshness.ts'
 import { readScores } from '../shared/community.ts'
+import { RatingChoices } from './ui/RatingTile.tsx'
 import { VoteCount } from './ui/VoteCount.tsx'
 import { useLocale } from './Locale.tsx'
 import { returnPathAfterLogin } from '../shared/auth.ts'
@@ -836,19 +837,7 @@ function VoteForm({
               {tr('Note privée, exclue de la moyenne publique.')}
             </small>
           )}
-          <div className="numbers" role="group" aria-label={tr('Ta note sur 10')}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <button
-                key={i}
-                className="ratingTile"
-                disabled={busy != null}
-                aria-pressed={i + 1 === value}
-                onClick={() => setValue(i + 1)}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
+          <RatingChoices value={value} disabled={busy != null} onSelect={setValue} />
           <div className="actions">
             <Button
               variant="primary"

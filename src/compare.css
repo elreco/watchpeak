@@ -213,24 +213,15 @@
   width: 52cqw;
   height: 24px;
 }
-.matchScore {
-  --diam: clamp(46px, 15cqw, 64px);
-  height: var(--diam);
-  width: var(--diam);
-  border-radius: var(--r-md);
-  display: grid;
-  place-items: center;
+.matchCaption .matchScore {
+  align-self: auto;
+  width: clamp(46px, 15cqw, 64px);
+}
+.matchPercent {
   flex: none;
-  font: var(--score-weight) clamp(1.23rem, 6.1cqw, 1.72rem)/1 var(--font-display);
-  letter-spacing: -0.038em;
-}
-.matchScore[data-percent='true'] {
-  font-size: clamp(0.85rem, 4cqw, 1.1rem);
-}
-.matchScore:not(.skeleton) {
-  background: #0c0e18e6;
-  border: 1px solid #ffffff3d;
-  box-shadow: 0 3px 12px #08081036;
+  color: var(--text);
+  font: var(--score-weight) clamp(1rem, 5cqw, 1.4rem)/1 var(--font-display);
+  text-shadow: 0 1px 4px #000b;
 }
 @container (max-width:250px) {
   .matchCaption {
@@ -251,10 +242,8 @@
   .matchCaption h2 {
     font-size: 1.05rem;
   }
-  .matchScore {
-    --diam: 39px;
-    font-size: 1.06rem;
-    border-radius: var(--r-sm);
+  .matchCaption .matchScore {
+    width: 39px;
   }
   .matchCaption small {
     margin-bottom: 3px;
@@ -465,10 +454,6 @@
 }
 .seasonCell .ratingTile {
   width: 48px;
-  height: 48px;
-  border-radius: var(--r-sm);
-  font-size: 1.18rem;
-  flex: none;
 }
 .seasonCell small,
 .seasonSummary small {
@@ -711,8 +696,6 @@
   }
   .seasonCell .ratingTile {
     width: min(100%, 46px);
-    height: auto;
-    max-height: 46px;
   }
   .commonSwitch {
     font-size: var(--caption);
@@ -779,9 +762,6 @@
   }
   .comparePage[data-count='5'] .matrixLine > div:not(:first-child) {
     padding-inline: 3px;
-  }
-  .comparePage[data-count='5'] .seasonCell .ratingTile {
-    font-size: 1rem;
   }
   .comparePage[data-count='5'] .seasonCell small {
     font-size: 10px;

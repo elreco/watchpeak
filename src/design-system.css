@@ -52,7 +52,7 @@
 .sampleHeat {
   gap: 6px;
 }
-.sampleHeat b {
+.sampleHeat .ratingTile {
   width: 53px;
 }
 .library .wrap {

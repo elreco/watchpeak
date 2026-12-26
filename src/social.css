@@ -486,10 +486,7 @@
   border-radius: 4px;
 }
 .ratingTile.socialScore {
-  flex-shrink: 0;
   width: 44px;
-  font-size: 1.08rem;
-  border-radius: 8px;
 }
 .socialStory {
   display: flex;
@@ -516,7 +513,6 @@
 }
 .socialStory .socialScore {
   width: 36px;
-  font-size: 0.95rem;
 }
 .socialStory .socialMedia b {
   font-size: var(--label);
@@ -814,9 +810,7 @@
   margin-left: auto;
 }
 .commentHead .socialScore {
-  width: 31px;
-  font-size: var(--small);
-  border-radius: 6px;
+  width: 32px;
 }
 .commentAuthor {
   color: var(--text);
