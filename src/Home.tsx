@@ -46,6 +46,7 @@ import {
   type Trending,
 } from '../shared/pages.ts'
 import { useLivePicks } from './Catalog.tsx'
+import { observeNearbyPicks } from './loading.ts'
 import { Button, IconButton, Choice } from './ui/components.tsx'
 import { Artwork } from './ui/feedback.tsx'
 import { RatingTile } from './ui/RatingTile.tsx'
@@ -281,8 +282,10 @@ function Rail({
   busy,
   footer,
   all,
+  onNearby,
 }: {
   title: string
+  onNearby?: (ids: string[]) => void
   toolbar?: ReactNode
   note?: string
   children: ReactNode
@@ -295,6 +298,9 @@ function Rail({
 
   const ranked = layout === 'peaks'
   const { row, edges, scroll } = useRail(busy)
+  useEffect(() => {
+    if (row.current && onNearby) return observeNearbyPicks(row.current, onNearby)
+  }, [row, onNearby])
   return (
     <section
       id={ranked ? 'top-episodes' : toolbar ? 'trending' : undefined}
@@ -460,7 +466,7 @@ function Tile({ item, ...library }: Library & { item: Title }) {
   const score = aggregate(item.ratings)
   const steam = item.ratings.find((r) => r.source === 'Steam' && r.positive)
   return (
-    <article className="posterTile">
+    <article className="posterTile" data-pick-id={item.id}>
       <a href={local(titlePath(item))}>
         <Artwork src={item.poster} />
         {score !== null && <RatingTile value={score} overlay />}
@@ -475,6 +481,35 @@ function Tile({ item, ...library }: Library & { item: Title }) {
     </article>
   )
 }
+// Keep the two lower carousels independent of the hero and the ranked episodes.
+// Scrolling one row must not cancel requests that belong to a different row.
+function DiscoveryRail({
+  kind,
+  items,
+  ...library
+}: Library & { kind: 'game' | 'anime'; items: Title[] }) {
+  const { tr } = useLocale()
+  const [nearby, setNearby] = useState<string[]>([])
+  const live = useLivePicks(
+    'home',
+    nearby.length > 0,
+    items.filter((t) => t.kind === kind),
+    nearby,
+  )
+  return (
+    <Rail
+      title={kind === 'game' ? tr('Côté jeux vidéo') : tr('Animés à découvrir')}
+      all={kind}
+      layout={kind === 'game' ? 'wide' : undefined}
+      onNearby={setNearby}
+    >
+      {live.allItems.map((item) => (
+        <Tile key={item.id} item={item} {...library} />
+      ))}
+    </Rail>
+  )
+}
+
 const peakLimit = 6
 
 function Peaks({ items, pending }: { items: Title[]; pending: boolean }) {
@@ -659,12 +694,8 @@ export function Home({
           items={items}
         />
         <PlusPreview />
-        <Rail title={tr('Côté jeux vidéo')} all="game" layout="wide">
-          {tiles(items.filter((t) => t.kind === 'game'))}
-        </Rail>
-        <Rail title={tr('Animés à découvrir')} all="anime">
-          {tiles(items.filter((t) => t.kind === 'anime'))}
-        </Rail>
+        <DiscoveryRail kind="game" items={items} {...library} />
+        <DiscoveryRail kind="anime" items={items} {...library} />
         <section className="discover">
           <div>
             <h2>{tr('Compare les notes de tes titres préférés')}</h2>

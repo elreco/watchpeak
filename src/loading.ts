@@ -29,6 +29,34 @@ export function displayTitle(seed: Title, update: Title | undefined, now: number
   return mergeObservations(previous, next)
 }
 
+// Observe the posters themselves so horizontal clipping also limits requests.
+export function observeNearbyPicks(row: HTMLElement, onNearby: (ids: string[]) => void) {
+  const posters = Array.from(row.querySelectorAll<HTMLElement>('[data-pick-id]'))
+  const publish = (visible: HTMLElement[]) => onNearby(visible.map((el) => el.dataset.pickId!))
+  if (typeof IntersectionObserver !== 'function') {
+    publish(posters)
+    return
+  }
+  const visible = new Set<Element>()
+  let timer: ReturnType<typeof setTimeout>
+  const observer = new IntersectionObserver(
+    (changes) => {
+      for (const { target, isIntersecting } of changes) {
+        if (isIntersecting) visible.add(target)
+        else visible.delete(target)
+      }
+      clearTimeout(timer)
+      timer = setTimeout(() => publish(posters.filter((el) => visible.has(el))), 100)
+    },
+    { rootMargin: '500px 0px' },
+  )
+  for (const el of posters) observer.observe(el)
+  return () => {
+    clearTimeout(timer)
+    observer.disconnect()
+  }
+}
+
 // Each slot owns a pair of existing title/community hooks. Reordering the visible
 // columns or deleting a neighbour must not restart requests for unchanged ids.
 export function comparisonSlots(ids: readonly string[], previous: readonly string[] = []) {

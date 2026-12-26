@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { comparisonSlots, displayTitle, suggestionsFor } from '../src/loading.ts'
+import { comparisonSlots, displayTitle, observeNearbyPicks, suggestionsFor } from '../src/loading.ts'
 import { refreshMs, withoutScores } from '../shared/freshness.ts'
 import type { Title } from '../shared/model.ts'
 
@@ -39,6 +39,53 @@ test('Actualisation · les dernières notes restent affichées pendant une panne
   assert.equal(displayTitle(title, newer, now), newer)
   assert.equal(displayTitle(title, { ...newer, id: 'series-tt1234567' }, now), title)
   assert.equal(displayTitle(newer, seed, later), newer)
+})
+
+test('Accueil · charger les notes des affiches proches et suivre le défilement horizontal', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const posters = ['game-1245620', 'game-1086940', 'game-1091500'].map(
+    (pickId) => ({ dataset: { pickId } }) as unknown as HTMLElement,
+  )
+  const row = { querySelectorAll: () => posters } as unknown as HTMLElement
+  const calls: string[][] = []
+  const observed = new Set<Element>()
+  let report!: (changes: { target: Element; isIntersecting: boolean }[]) => void
+  const original = globalThis.IntersectionObserver
+  t.after(() => {
+    if (original) globalThis.IntersectionObserver = original
+    else Reflect.deleteProperty(globalThis, 'IntersectionObserver')
+  })
+  globalThis.IntersectionObserver = class {
+    constructor(callback: typeof report) {
+      report = callback
+    }
+    observe(el: Element) {
+      observed.add(el)
+    }
+    disconnect() {
+      observed.clear()
+    }
+  } as unknown as typeof IntersectionObserver
+  const stop = observeNearbyPicks(row, (ids) => calls.push(ids))
+  assert.deepEqual([...observed], posters)
+  const show = (i: number, isIntersecting = true) => report([{ target: posters[i], isIntersecting }])
+  show(0)
+  show(1)
+  t.mock.timers.tick(150)
+  assert.deepEqual(calls, [['game-1245620', 'game-1086940']])
+  show(0, false)
+  show(2)
+  t.mock.timers.tick(150)
+  assert.deepEqual(calls[1], ['game-1086940', 'game-1091500'])
+  show(2, false)
+  show(1, false)
+  t.mock.timers.tick(150)
+  assert.deepEqual(calls[2], [])
+  show(0)
+  stop?.()
+  t.mock.timers.tick(150)
+  assert.equal(calls.length, 3)
+  assert.equal(observed.size, 0)
 })
 
 test('Comparateur · inversion, remplacement et retour conservent les requêtes des titres inchangés', () => {

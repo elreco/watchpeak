@@ -305,7 +305,7 @@ export function useLivePicks(
       }
     }
     void Promise.all(
-      Array.from({ length: kind === 'anime' ? 1 : 2 }, async () => {
+      Array.from({ length: missing.every((item) => item.kind === 'anime') ? 1 : 2 }, async () => {
         while (missing.length) {
           if (cancel.signal.aborted) return
           const item = missing.shift()
