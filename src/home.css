@@ -1274,11 +1274,19 @@ footer.wrap.foot {
     margin-bottom: 14px;
   }
   .home .posterStrip {
-    --cols: 2.36;
+    --cols: 2;
     --gap: 12px;
+    --poster-score: 2.25rem;
+    --poster-inset: 7px;
   }
-  .posterStrip.wide {
-    --cols: 1.32;
+  .home .posterStrip.wide {
+    --cols: 1;
+    --preview: 20%;
+  }
+  /* Leave the entire next rating visible when the carousel snaps. */
+  .homeBlock:not(.trendingBlock) .posterStrip:not(.peaks) {
+    --peek: max(var(--poster-score) + 2 * var(--poster-inset), var(--preview, 15%));
+    grid-auto-columns: calc((100% - var(--peek)) / var(--cols) - var(--gap));
   }
   .railActions {
     gap: 6px;
@@ -1292,14 +1300,14 @@ footer.wrap.foot {
   }
   .posterTile .ratingTile,
   .posterTile .iconOnly {
-    top: 7px;
+    top: var(--poster-inset);
   }
   .posterTile .ratingTile {
-    width: 2.25rem;
-    left: 7px;
+    width: var(--poster-score);
+    left: var(--poster-inset);
   }
   .posterTile .iconOnly {
-    right: 7px;
+    right: var(--poster-inset);
   }
   .home .posterStrip.peaks {
     --cols: 1.14;
@@ -1364,12 +1372,6 @@ footer.wrap.foot {
   }
   .railActions .iconOnly {
     --control-sm: 32px;
-  }
-  .home .posterStrip {
-    --cols: 2.22;
-  }
-  .home .posterStrip.wide {
-    --cols: 1.25;
   }
 }
 .languagePicker {
