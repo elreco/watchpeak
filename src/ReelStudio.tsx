@@ -284,6 +284,7 @@ function Performance({
 }
 
 type Action =
+  | { type: 'review-post'; target: string; titleId: string; caption: string; config: ReelConfig }
   | { type: 'delete'; job: Schedule }
   | { type: 'disconnect' }
   | { type: 'activate'; target: string; config: ReelConfig; edit?: Schedule }
@@ -320,6 +321,12 @@ export default function ReelStudio({ account, signIn }: Props) {
   const paid = dashboard?.paid
   const reviewing = !!dashboard?.reviewUntil && dashboard.reviewUntil > time
   const canEdit = paid || reviewing
+  const pendingPost = dashboard?.history.some((e) => ['preparing', 'publishing'].includes(e.status))
+  useEffect(() => {
+    if (tab !== 'reports' || !pendingPost || !reviewing) return
+    const timer = setTimeout(() => recheck((r) => r + 1), 8000)
+    return () => clearTimeout(timer)
+  }, [tab, pendingPost, reviewing, dashboard])
   const name = (
     c.mode === 'trending' ? tr('Tendances du moment') : data.content?.model.title || c.titleId
   ).slice(0, 90)
@@ -402,6 +409,11 @@ export default function ReelStudio({ account, signIn }: Props) {
     notify('')
     try {
       const result = await rpc<{ url?: string }>('/' + route, body)
+      if (route === 'review-post') {
+        switchTo('reports')
+        refresh()
+        return
+      }
       if (route === 'login' && result.url) {
         keep()
         location.assign(result.url)
@@ -437,6 +449,14 @@ export default function ReelStudio({ account, signIn }: Props) {
   }
   const revision = (j?: Schedule) => (j ? { id: j.id, revision: j.revision } : undefined)
   function commit(a: Action) {
+    if (a.type === 'review-post')
+      return action('review-post', {
+        target: a.target,
+        titleId: a.titleId,
+        caption: a.caption,
+        config: a.config,
+        confirm: true,
+      })
     if (a.type === 'activate')
       return action('save', {
         activate: true,
@@ -506,7 +526,11 @@ export default function ReelStudio({ account, signIn }: Props) {
         {reviewing && (
           <div className="rsNotice" role="status">
             {tr('Accès de test jusqu’au')} {stamp(dashboard.reviewUntil!, tag)} ·{' '}
-            {tr('Brouillons et connexion Instagram. Publication désactivée.')}
+            {tr(
+              dashboard.testPost
+                ? 'Un seul Reel de test. Aucune programmation automatique.'
+                : 'Brouillons et connexion Instagram. Publication désactivée.',
+            )}
           </div>
         )}
         <div className="rsTabs" role="group" aria-label={tr('Studio de partage')}>
@@ -582,6 +606,25 @@ export default function ReelStudio({ account, signIn }: Props) {
                             : 'Enregistrer le brouillon',
                         )}
                       </Button>
+                      {reviewing && ready && dashboard.testPost && (
+                        <Button
+                          variant="primary"
+                          disabled={busy || !data.content?.valid || data.loading}
+                          onClick={() => {
+                            if (data.content?.valid)
+                              ask({
+                                type: 'review-post',
+                                target: profile.instagram_id,
+                                config,
+                                titleId: data.id,
+                                caption: data.content.caption,
+                              })
+                          }}
+                        >
+                          <Send />
+                          {tr('Publier un Reel de test')}
+                        </Button>
+                      )}
                       {ready && paid ? (
                         <Button
                           variant="primary"
@@ -719,7 +762,7 @@ export default function ReelStudio({ account, signIn }: Props) {
           <Performance
             items={dashboard?.history || []}
             busy={busy}
-            insights={!!(ready && paid && profile.insights)}
+            insights={!!(ready && canEdit && profile.insights)}
             refresh={(id) => action('insights', { id })}
           />
         )}
@@ -733,10 +776,24 @@ export default function ReelStudio({ account, signIn }: Props) {
                   ? 'Supprimer la programmation ?'
                   : confirm.type === 'disconnect'
                     ? 'Déconnecter Instagram ?'
-                    : 'Activer la programmation ?',
+                    : confirm.type === 'review-post'
+                      ? 'Publier ce Reel maintenant ?'
+                      : 'Activer la programmation ?',
               )}
             </h2>
-            {confirm.type === 'activate' ? (
+            {confirm.type === 'review-post' ? (
+              <>
+                <strong>
+                  @{profile?.username} · {confirm.config.duration} s ·{' '}
+                  {confirm.config.locale.toUpperCase()}
+                </strong>
+                <p className="rsCaption">{confirm.caption}</p>
+                <p>
+                  {tr('Ce Reel sera publié sur Instagram sans musique. Le calendrier restera inchangé.')}
+                </p>
+                {confirm.config.feed && <small>{tr('Afficher aussi dans le fil Instagram')}</small>}
+              </>
+            ) : confirm.type === 'activate' ? (
               <>
                 <strong>
                   @{profile?.username} · {confirm.config.name}
@@ -776,10 +833,18 @@ export default function ReelStudio({ account, signIn }: Props) {
                 disabled={
                   busy || (confirm.type === 'activate' && (!first || !ready || !data.content?.valid))
                 }
-                variant={confirm.type === 'activate' ? 'primary' : 'danger'}
+                variant={
+                  confirm.type === 'activate' || confirm.type === 'review-post' ? 'primary' : 'danger'
+                }
                 onClick={() => commit(confirm)}
               >
-                {tr(confirm.type === 'activate' ? 'Confirmer la programmation' : 'Confirmer')}
+                {tr(
+                  confirm.type === 'activate'
+                    ? 'Confirmer la programmation'
+                    : confirm.type === 'review-post'
+                      ? 'Publier maintenant'
+                      : 'Confirmer',
+                )}
               </Button>
             </div>
           </div>

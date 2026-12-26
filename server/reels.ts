@@ -3,9 +3,22 @@ import { rateLimit } from 'express-rate-limit'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { serviceDb } from './billing.ts'
-import { accountFor, dispatch, paid, recordInsights } from './reelWorker.ts'
-import { configured, connect, loginUrl, origin, seal, unseal } from './instagram.ts'
-import { activeVideo } from './reelVideo.ts'
+import { accountFor, dispatch, paid, recordInsights, resolveContent } from './reelWorker.ts'
+import {
+  configured,
+  connect,
+  loginUrl,
+  origin,
+  seal,
+  unseal,
+  publish,
+  permalink,
+  IgError,
+} from './instagram.ts'
+import { activeVideo, withVideo } from './reelVideo.ts'
+import { reviewReceipt, reviewUntil } from './reelReview.ts'
+import { tryMediaTask } from './mediaTask.ts'
+import { shareArt } from './shareArt.ts'
 import { language, localURL } from '../shared/locale.ts'
 import { validId } from '../shared/model.ts'
 import { nextRuns } from '../shared/reels.ts'
@@ -61,15 +74,7 @@ const save = z
   })
   .strict()
 const db = serviceDb!
-// One time-limited review seat. The start is fixed across restarts. This is
-// independent of billing, and never authorizes an Instagram publication.
-export function reviewUntil(owner: string, now = Date.now()) {
-  const grant = process.env.REELS_REVIEW_ACCESS?.match(/^([a-f0-9-]{36}):(\d{13})$/)
-  if (!grant || grant[1] !== owner || !z.uuid().safeParse(owner).success) return null
-  const start = Number(grant[2])
-  const end = start + 7 * 86400000
-  return now >= start && now < end ? end : null
-}
+export { reviewUntil }
 const cookie = '__Host-wp-instagram'
 const options = { httpOnly: true, sameSite: 'lax' as const, secure: true, path: '/' }
 const studio = express.Router()
@@ -175,8 +180,10 @@ studio.get('/', async (_req, res) => {
       .limit(60)
       .throwOnError(),
   ])
+  const receipt = a && reviewReceipt(a)
   return res.json({
     enabled: configured,
+    testPost: !!receipt && !history.data.some((e) => e.id === receipt),
     paid: premium,
     reviewUntil: premium ? null : reviewUntil(owner),
     account: a
@@ -227,12 +234,103 @@ studio.post(['/pause', '/delete'], async (req, res) => {
   if (!data) return res.sendStatus(409)
   res.json({ ok: true })
 })
+// An explicit, single immediate post. This never writes a schedule or calls
+// the recurring worker. Claim the fixed primary key before contacting Meta.
+studio.post('/review-post', rateLimit({ windowMs: 60000, limit: 3 }), async (req, res) => {
+  const parsed = z
+    .object({
+      config: configSchema,
+      target: z.string(),
+      titleId: z.string(),
+      caption: z.string(),
+      confirm: z.literal(true),
+    })
+    .strict()
+    .safeParse(req.body)
+  if (!configured || !parsed.success) return res.sendStatus(400)
+  const { config, target, titleId, caption } = parsed.data
+  const owner: string = res.locals.owner
+  if (!reviewUntil(owner)) return res.sendStatus(403)
+  const a = await accountFor(owner)
+  if (!a || a.instagram_id !== target) return res.sendStatus(409)
+  const id = reviewReceipt(a, config)
+  if (!id) return res.sendStatus(403)
+  const started = await tryMediaTask(async () => {
+    const resolved = await resolveContent(config, null)
+    const { content } = resolved
+    if (!content.valid || titleId !== resolved.titleId || content.caption !== caption)
+      return res.sendStatus(409)
+    const table = () => db.from('wp_reel_events')
+    const { error } = await table().insert({
+      id,
+      owner,
+      schedule_id: id,
+      name: config.name,
+      scheduled_at: new Date().toISOString(),
+      instagram_id: target,
+      username: a.username,
+      title: content.model.title,
+      status: 'preparing',
+    })
+    if (error) return res.sendStatus(error.code === '23505' ? 409 : 503)
+    res.status(202).json({ ok: true })
+    const update = (fields: Record<string, unknown>) =>
+      table().update(fields).eq('id', id).eq('owner', owner)
+    let sent = false
+    try {
+      const art = await shareArt(content.title)
+      const media_id = await withVideo(content, art, async (video) => {
+        const media = await publish(
+          a,
+          origin + '/api/reels/video/' + video,
+          caption,
+          config.feed,
+          async () => {
+            const current = await accountFor(owner)
+            if (
+              !current ||
+              current.instagram_id !== target ||
+              current.sealed_token !== a.sealed_token ||
+              reviewReceipt(current, config) !== id
+            )
+              return false
+            const claim = await update({ status: 'publishing' })
+              .eq('status', 'preparing')
+              .eq('instagram_id', target)
+              .select('id')
+              .maybeSingle()
+              .throwOnError()
+            return claim.data?.id === id
+          },
+        )
+        sent = true
+        return media
+      })
+      await update({ status: 'published', media_id }).throwOnError()
+      const link = await permalink(a, media_id).catch(() => null)
+      if (link) await update({ permalink: link })
+    } catch (e) {
+      const reason = sent ? 'uncertain' : e instanceof IgError ? e.message : 'render'
+      await update({ status: reason === 'uncertain' ? 'uncertain' : 'failed', reason }).in('status', [
+        'preparing',
+        'publishing',
+      ])
+    }
+  })
+  if (!started) return res.sendStatus(503)
+})
 studio.use(async (req, res, next) => {
   const owner = res.locals.owner
   const reviewing =
     reviewUntil(owner) &&
     req.method === 'POST' &&
-    (req.path === '/login' || (req.path === '/save' && req.body?.activate === false))
+    (req.path === '/login' ||
+      (req.path === '/insights' &&
+        !!req.body?.id &&
+        [process.env.REELS_META_REVIEW, process.env.REELS_TEST_POST].some(
+          (g) => g?.split(':')[0] === owner && g?.split(':')[2] === req.body.id,
+        )) ||
+      (req.path === '/save' && req.body?.activate === false))
   if (!reviewing && !(await paid(owner))) return res.sendStatus(403)
   next()
 })

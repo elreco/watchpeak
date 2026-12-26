@@ -5,6 +5,59 @@ import express from 'express'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { newReel } from '../shared/reels.ts'
+import { reviewUntil as until, reviewReceipt } from '../server/reelReview.ts'
+
+test('Review seats isolate the owner, one-shot receipt, destination and approved content', () => {
+  const owner = randomUUID(),
+    reviewer = randomUUID(),
+    post = randomUUID(),
+    external = randomUUID(),
+    start = Date.now() - 1
+  const a = {
+    owner,
+    instagram_id: '345',
+    username: 'watchpeakapp',
+    insights: true,
+    expires_at: new Date(start + 600000).toISOString(),
+    sealed_token: 'test',
+  }
+  const c = {
+    ...newReel('en', 'Europe/Paris'),
+    mode: 'trending' as const,
+    feed: false,
+    caption: '{title} · {score} #WatchPeak',
+  }
+  process.env.REELS_REVIEW_ACCESS = owner + ':' + start
+  process.env.REELS_META_REVIEW = [reviewer, start, external].join(':')
+  try {
+    assert.equal(reviewReceipt(a, c), null)
+    process.env.REELS_TEST_POST = [owner, a.instagram_id, post].join(':')
+    assert.equal(reviewReceipt(a, c), post)
+    assert.equal(reviewReceipt(a, { ...c, rank: 1 }), post)
+    for (const change of [
+      { rank: 2 },
+      { duration: 10 as const },
+      { locale: 'fr' as const },
+      { feed: true },
+      { caption: 'different' },
+      { hook: 'changed' },
+    ])
+      assert.equal(reviewReceipt(a, { ...c, ...change }), null)
+    assert.equal(reviewReceipt({ ...a, instagram_id: '999' }, c), null)
+    assert.equal(reviewReceipt({ ...a, owner: reviewer }, c), null)
+    assert.equal(
+      reviewReceipt({ ...a, owner: reviewer, instagram_id: '456', username: 'other' }, c),
+      external,
+    )
+    assert.equal(until(reviewer, start + 365 * 86400000), null)
+    assert.equal(until(reviewer, start - 1), null)
+    assert.equal(until(owner, start + 7 * 86400000), null)
+  } finally {
+    delete process.env.REELS_REVIEW_ACCESS
+    delete process.env.REELS_META_REVIEW
+    delete process.env.REELS_TEST_POST
+  }
+})
 
 test('Studio HTTP · brouillon privé, abonnement, destination, activation, pause et suppression', async () => {
   const app = express(),

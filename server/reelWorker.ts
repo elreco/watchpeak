@@ -10,8 +10,16 @@ import { shareArt } from './shareArt.ts'
 import { withVideo } from './reelVideo.ts'
 import { tryMediaTask } from './mediaTask.ts'
 import { displayRevision } from './imdb/runtime.ts'
-import { nextRuns, pickTrend, reelContent, type Schedule, type Publication } from '../shared/reels.ts'
+import {
+  nextRuns,
+  pickTrend,
+  reelContent,
+  type ReelConfig,
+  type Schedule,
+  type Publication,
+} from '../shared/reels.ts'
 import * as ig from './instagram.ts'
+import { reviewReceipt, reviewUntil } from './reelReview.ts'
 
 const db = serviceDb!
 type Job = Schedule & { owner: string; instagram_id: string }
@@ -30,6 +38,21 @@ export async function accountFor(owner: string): Promise<ig.IgAccount | null> {
     .maybeSingle()
     .throwOnError()
   return data
+}
+
+export async function resolveContent(c: ReelConfig, last: string | null) {
+  const trend = c.mode === 'trending' ? pickTrend(c, await trending(), last) : undefined
+  const titleId = c.mode === 'title' ? c.titleId : trend?.card.id
+  if (!titleId) throw new ig.IgError('empty')
+  const [item, votes] = await Promise.all([detail(titleId), optional(community(titleId))])
+  if (!item || item.id !== titleId) throw new ig.IgError('empty')
+  const content = reelContent(
+    c,
+    mergeCommunity(currentTitle(item, Date.now()), votes ?? []),
+    ig.origin,
+    trend?.rank,
+  )
+  return { content, titleId }
 }
 
 async function run(input: Job) {
@@ -91,17 +114,7 @@ async function run(input: Job) {
     if (!account || account.instagram_id !== instagram_id || !(await paid(owner)))
       throw new ig.IgError('access')
     if (Date.now() - Date.parse(scheduled) > 20 * 60000) throw new ig.IgError('late')
-    const trend = c.mode === 'trending' ? pickTrend(c, await trending(), last) : undefined
-    const titleId = c.mode === 'title' ? c.titleId : trend?.card.id
-    if (!titleId) throw new ig.IgError('empty')
-    const [item, votes] = await Promise.all([detail(titleId), optional(community(titleId))])
-    if (!item || item.id !== titleId) throw new ig.IgError('empty')
-    const content = reelContent(
-      c,
-      mergeCommunity(currentTitle(item, Date.now()), votes ?? []),
-      ig.origin,
-      trend?.rank,
-    )
+    const { content, titleId } = await resolveContent(c, last)
     await change({ title: content.model.title })
     if (!content.valid) throw new ig.IgError('empty')
     const art = await shareArt(content.title)
@@ -153,7 +166,11 @@ export async function recordInsights(e: Receipt) {
   const next = age < hour ? 1 : age < 24 * hour ? 24 : age < 168 * hour ? 168 : null
   const measure_at = next ? iso(Date.parse(e.scheduled_at) + next * hour) : null
   try {
-    if (!a?.insights || a.instagram_id !== e.instagram_id || !(await paid(e.owner)))
+    if (
+      !a?.insights ||
+      a.instagram_id !== e.instagram_id ||
+      (!(await paid(e.owner)) && (!reviewUntil(e.owner) || reviewReceipt(a) !== e.id))
+    )
       throw new ig.IgError('access')
     const metrics = await ig.insights(a, e.media_id)
     const link = e.permalink ?? (await ig.permalink(a, e.media_id).catch(() => null))
