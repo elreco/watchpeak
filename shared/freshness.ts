@@ -1,11 +1,12 @@
-import { retiredSource, keyOf, type Episode, type Title } from './model.ts'
+import { metacriticUrl } from './providerLinks.ts'
+import { retiredSource, validCount, keyOf, type Episode, type Title } from './model.ts'
 
 // These are polling intervals. A timer never invalidates a score.
 export const refreshMs = 120000
 export const detailRefreshMs = 60000
 export const detailCacheMs = 45000
 export function needsObservation(source: string) {
-  return source === 'IMDb' || source === 'AlloCiné'
+  return source === 'IMDb' || source === 'AlloCiné' || source === 'Metacritic'
 }
 export function validObservation(stamp: unknown, now = Date.now()) {
   const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN
@@ -34,10 +35,24 @@ export function currentTitle(t: Title, now: number) {
       ? !needsObservation(source)
       : Number.isFinite(time) && (!now || time <= now + 30000)
   }
-  const ratings = t.ratings.filter((r) => valid(r.source, r.cacheAt))
+  const ratings = t.ratings.filter(
+    (r) =>
+      valid(r.source, r.cacheAt) &&
+      (r.source !== 'Metacritic' ||
+        (t.kind === 'game' &&
+          !!r.url &&
+          r.url === metacriticUrl(t.metacriticSlug) &&
+          validCount(r.count) &&
+          Number.isFinite(r.value) &&
+          r.value >= 0 &&
+          r.value <= 10 &&
+          !r.positive)),
+  )
   let changed = false
   const episodes = t.episodes.map((ep) => {
-    const invalid = Object.keys(ep.scores).filter((source) => !valid(source, ep.cacheAt?.[source]))
+    const invalid = Object.keys(ep.scores).filter(
+      (source) => source === 'Metacritic' || !valid(source, ep.cacheAt?.[source]),
+    )
     if (!invalid.length) return ep
     const scores = { ...ep.scores }
     const voteCounts = { ...ep.voteCounts }
@@ -77,6 +92,7 @@ export function mergeObservations(previous: Title, next: Title): Title {
     !next.episodes.some((e) => e.scores.IMDb !== undefined)
   const retain = (source: string, old?: number, incoming?: number, missing = false) => {
     if (source === 'Watch Peak' || retiredSource(source)) return false
+    if (source === 'Metacritic' && previous.metacriticSlug !== next.metacriticSlug) return false
     if (source === 'IMDb' && (next.imdbDaily || previous.imdbDaily)) return !!keepDaily
     return missing || (old ?? priorTime) > (incoming ?? incomingTime)
   }

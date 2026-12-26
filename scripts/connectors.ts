@@ -37,6 +37,7 @@ const providers = [
   'Kitsu',
   'MyAnimeList',
   'IGDB',
+  'Metacritic',
   'RAWG',
 ]
 const observed = new Set<string>()

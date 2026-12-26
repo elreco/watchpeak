@@ -1,5 +1,6 @@
 import { mappedAnime, kitsuMapping, kitsuEpisodes, episodeList, kitsuSearch } from './kitsu.ts'
 import { attachImdb, imdbGraph } from './partners.ts'
+import { metacriticGame, steamMetacriticSlug } from './metacritic.ts'
 import { tvmazeEpisode, tvmazeVotes } from './tvmaze.ts'
 import { enrichEpisodes } from './episodes.ts'
 import { animeShows } from './crosswalk.ts'
@@ -25,8 +26,13 @@ export async function gameSearch(q: string): Promise<Card[]> {
 export async function game(id: string): Promise<Title> {
   const key = id.split('-')[1],
     url = store + 'app/' + key
-  const [data, reviews, extra] = await Promise.all([
-    json(store + 'api/appdetails?l=french&appids=' + key),
+  const details = json(store + 'api/appdetails?l=french&appids=' + key).then((data) => {
+    const g = data[key]?.data
+    const matches = g?.steam_appid == null || String(g.steam_appid) === key
+    return { g, metacriticSlug: matches ? steamMetacriticSlug(g) : undefined }
+  })
+  const [{ g, metacriticSlug }, reviews, extra, meta] = await Promise.all([
+    details,
     optional(
       liveJson(
         steamApi +
@@ -36,9 +42,9 @@ export async function game(id: string): Promise<Title> {
       ),
     ),
     moreGameScores(key),
+    optional(details.then(({ metacriticSlug }) => metacriticGame(metacriticSlug))),
   ])
-  const g = data[key]?.data,
-    r = reviews?.response?.query_summary
+  const r = reviews?.response?.query_summary
   if (!g) throw Error('Jeu introuvable')
   const ratings = unique([
     liveRating(
@@ -51,12 +57,13 @@ export async function game(id: string): Promise<Title> {
       r?.total_reviews,
       true,
     ),
-
     ...extra,
+    meta && liveRating(meta, 'Metacritic', 'Metacritic · PC', meta.url, meta.score, 10, meta.count),
   ])
   return {
     id,
     kind: 'game',
+    metacriticSlug,
     name: g.name,
     year: g.release_date?.date?.match(/\d{4}/)?.[0] ?? '',
     poster: g.header_image,

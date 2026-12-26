@@ -5,6 +5,7 @@ import {
   communityFirst,
   episodeVotes,
   scoreText,
+  sourceLabel,
   singular,
   type Title,
 } from './model.ts'
@@ -128,7 +129,7 @@ export function shareModel(title: Title, search: string, locale: Locale, vertica
     .sort((a, b) => communityFirst(a.source, b.source))
     .map((r) => ({
       name: r.source,
-      label: tr(r.source),
+      label: tr(sourceLabel(r.source)),
       v: r.value,
       score: r.positive ? r.raw : scoreText(r.value),
       votes: voteText(r.count, locale, true, r),

@@ -1,5 +1,6 @@
 import { useLocale } from '../Locale.tsx'
 import { Ticket } from 'lucide-react'
+import { sourceLabel } from '../../shared/model.ts'
 import logos from '../../shared/logos.json'
 const marks: Record<string, { path: string; fill: string }> = logos
 const ink: Record<string, string> = {
@@ -7,6 +8,7 @@ const ink: Record<string, string> = {
   TMDB: '#66dbea',
   Trakt: '#ff5059',
   IGDB: '#ba9bf4',
+  Metacritic: '#ffcb5b',
   IMDb: '#111217',
 }
 export function Source({ name, compact = false }: { name: string; compact?: boolean }) {
@@ -58,9 +60,9 @@ export function Source({ name, compact = false }: { name: string; compact?: bool
       {name === 'IMDb' ? (
         <span className="sr-only">IMDb</span>
       ) : compact ? (
-        <span className="sourceName">{tr(name)}</span>
+        <span className="sourceName">{tr(sourceLabel(name))}</span>
       ) : (
-        tr(name)
+        tr(sourceLabel(name))
       )}
     </span>
   )

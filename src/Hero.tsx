@@ -24,6 +24,7 @@ import {
   inAverage,
   home,
   scoreText,
+  sourceLabel,
   singular,
   titleVotes,
   communityName,
@@ -146,7 +147,8 @@ export function Hero({
                 </a>
               ))}
             {external.map(({ source, href, search }) => {
-              const label = tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + source
+              const label =
+                tr(search ? 'Rechercher sur' : 'Voir les notes sur') + ' ' + sourceLabel(source)
               return (
                 <a
                   className="metric referenceLink"

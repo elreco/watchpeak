@@ -50,6 +50,7 @@ export interface Title extends Card {
   imdbSeriesId?: string
   traktSlug?: string
   allocineId?: number
+  metacriticSlug?: string
   // The personal reader has local lookup links, and never generates share cards.
   imdbDaily?: { runDate: string; publishedAt: number; personal: boolean }
   peak?: {
@@ -73,6 +74,8 @@ export const retiredSource = (name: string) => name === 'AlloCiné presse' || na
 export const isPress = (r: Rating) => retiredSource(r.source)
 export const inAverage = (r: Rating) => !r.positive && !isPress(r)
 export const communityName = 'Watch Peak'
+// Preserve the provider name in the API while identifying platform-specific player ratings on screen and in exports.
+export const sourceLabel = (name: string) => (name === 'Metacritic' ? 'Metacritic PC' : name)
 export const communityFirst = (a: string, b: string) =>
   Number(b === communityName) - Number(a === communityName)
 export function validCount(n: unknown): n is number {

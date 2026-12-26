@@ -38,6 +38,13 @@ export function allocineUrl(id: number, series: boolean) {
   return 'https://www.allocine.fr/' + page + id + '.html'
 }
 
+// Steam supplies the game identifier. Always open the players' PC page, even
+// when another platform is the default on the general game page.
+export function metacriticUrl(slug?: string) {
+  if (typeof slug === 'string' && /^[a-z0-9][a-z0-9-]{0,179}$/.test(slug))
+    return 'https://www.metacritic.com/game/' + slug + '/user-reviews/?platform=pc'
+}
+
 // Only link a scored provider to the episode itself. A season or search page
 // would suggest the source had identified the exact episode.
 export function episodeSourceUrl(
@@ -67,9 +74,15 @@ export function episodeSourceUrl(
 
 // A link is never a rating. Keep it out of the average, filters and public API.
 export function ratingLinks(
-  title: Pick<Title, 'id' | 'name' | 'ratings' | 'allocineId'>,
+  title: Pick<Title, 'id' | 'name' | 'ratings' | 'allocineId' | 'metacriticSlug'>,
   french: boolean,
 ) {
+  if (/^game-[1-9]\d{0,8}$/.test(title.id)) {
+    const href = metacriticUrl(title.metacriticSlug)
+    return href && !title.ratings.some((r) => r.source === 'Metacritic')
+      ? [{ source: 'Metacritic', href, search: false }]
+      : []
+  }
   const match = /^(series|movie)-(tt\d{7,10})$/.exec(title.id)
   if (!match) return []
   const links = []

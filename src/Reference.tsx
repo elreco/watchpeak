@@ -78,6 +78,11 @@ export function Method() {
           'Les notes des joueurs sur IGDB sont divisées par dix. Les notes des spectateurs sur AlloCiné sont multipliées par deux.',
         )}
       </p>
+      <p>
+        {tr(
+          'Pour Metacritic, seule la note des joueurs PC sur 10 entre dans la moyenne. Le Metascore de la presse est exclu.',
+        )}
+      </p>
       <h2>{tr('Que montre la heatmap des épisodes ?')}</h2>
       <p>
         {tr(
@@ -148,6 +153,10 @@ export function Method() {
         ,{' '}
         <a href="https://rawg.io/">
           <Source name="RAWG" />
+        </a>
+        ,{' '}
+        <a href="https://www.metacritic.com/game/">
+          <Source name="Metacritic" />
         </a>
         {tr('. Animés ·')}{' '}
         <a href="https://anilist.co/">

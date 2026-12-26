@@ -77,6 +77,7 @@ const logoColor: Record<string, string> = {
   TMDB: '#66dbea',
   Trakt: '#ff5059',
   IGDB: '#ba9bf4',
+  Metacritic: '#ffcb5b',
   MyAnimeList: '#a2bdff',
 }
 function sourceMark(

@@ -65,9 +65,12 @@ const pageBackoff = new Map<string, number>()
 export async function providerPage(url: string, timeout: number) {
   const { origin } = new URL(url)
   if (
-    !['https://www.tvmaze.com', 'https://www.allocine.fr', 'https://widget.justwatch.com'].includes(
-      origin,
-    )
+    ![
+      'https://www.tvmaze.com',
+      'https://www.allocine.fr',
+      'https://www.metacritic.com',
+      'https://widget.justwatch.com',
+    ].includes(origin)
   )
     return
   if (Date.now() < (pageBackoff.get(origin) ?? 0)) return

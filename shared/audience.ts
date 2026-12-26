@@ -18,6 +18,7 @@ export const audienceSources = [
   'Trakt',
   'TVmaze',
   'IGDB',
+  'Metacritic',
   'RAWG',
   'Steam',
   'AniList',
@@ -38,6 +39,7 @@ export function audienceData(
     (s) =>
       (!source || s === source) &&
       (s === communityName || allowed.includes(s)) &&
+      (s !== 'Metacritic' || title.kind === 'game') &&
       !(s === 'IMDb' && title.imdbDaily?.personal),
   )
   const t = mergeCommunity(title, members ?? [])

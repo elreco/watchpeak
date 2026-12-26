@@ -13,8 +13,9 @@ Les liens ↗ des fiches ouvrent les plateformes. Seules les lignes qui affichen
 | Configurées | TMDB, Trakt, TVmaze, Steam, IGDB, RAWG, AniList, Kitsu et communauté Watch Peak | [Contrôler les réponses](#contrôler-les-réponses) par titre. Les caches, les quotas et la couverture varient. |
 | Fichier quotidien | [IMDb](#imdb) · titres et épisodes | [Voir la grille](https://www.watchpeak.app/title/series-tt0903747?source=IMDb). Le flux GraphQL reste facultatif. |
 | Fiches directes | [AlloCiné](#allociné) | Notes des spectateurs pour les films et séries identifiés. Chaque installation doit disposer de sa propre autorisation. |
+| Jeux PC | [Metacritic](#metacritic) | Liens directs via Steam. La collecte des notes des joueurs se configure séparément. |
 | En attente d’identifiants | MyAnimeList | [Configurer les accès](#accès-à-configurer) et vérifier les conditions commerciales. |
-| Sources à négocier ou à qualifier | Rotten Tomatoes, Metacritic, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
+| Sources à négocier ou à qualifier | Rotten Tomatoes, Letterboxd, Simkl, OpenCritic et autres | [Examiner les conditions](#autres-sources). Aucune de leurs notes n’est reprise en production. |
 
 ## Parcours des notes
 
@@ -24,6 +25,8 @@ flowchart TD
     cache --> media["TMDB · Trakt · TVmaze"]
     cache --> anime["AniList · Kitsu"]
     cache --> jeux["Steam · RAWG"]
+    jeux -->|Lien Steam| metacritic["Metacritic · joueurs PC"]
+    metacritic --> valid
     cache -->|Identifiant Steam| igdb["IGDB · édition unique"]
     twitch["Twitch · jeton applicatif"] --> igdb
     igdb -->|joueurs| valid
@@ -174,6 +177,14 @@ La recherche utilise l’identifiant IMDb du film ou de la série. Les offres de
 | [Kitsu](https://hummingbird-me.github.io/api-docs/) | API publique, édition vérifiée par correspondance MyAnimeList puis `averageRating` sur 100. Les métadonnées des épisodes peuvent être disponibles sans leurs notes. |
 | Watch Peak | [Supabase et migrations](hosting.md#comptes-et-votes), `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`. La fonction `wp_scores` retourne les agrégats. Une liste vide signifie qu’aucun vote n’est disponible. |
 
+### Metacritic
+
+Le [connecteur direct](../server/metacritic.ts) utilise uniquement le lien de la fiche Steam pour identifier le jeu. Il ouvre la page des joueurs PC, par exemple [Elden Ring](https://www.metacritic.com/game/elden-ring/user-reviews/?platform=pc). La fiche générale peut présenter une autre plateforme. Le [Metascore](https://metacritichelp.zendesk.com/hc/en-us/articles/14482674768791-Are-user-votes-included-in-the-METASCORE-calculations) et le champ numérique de Steam concernent la presse et restent hors du calcul.
+
+- Le lien direct fonctionne sans clé. Pour une installation autorisée à collecter et publier les notes, définir `METACRITIC_DIRECT=1` côté serveur. Si la diffusion est limitée au site, définir aussi `AUDIENCE_SOURCES` avec les seules sources redistribuables via REST, MCP et Studio.
+- La plateforme, l’identifiant du jeu, le barème sur 10 et la note visible doivent concorder. Le total doit correspondre à la somme des notes positives, neutres et négatives. Les commentaires et les pages HTML ne sont pas conservés.
+- Les requêtes pour un même jeu sont mutualisées pendant deux minutes sur Fly. En cas d’indisponibilité, la dernière note vérifiée de la même édition reste affichée. Sans note validée, le lien reste accessible et ne compte pas dans la moyenne. Sans correspondance Steam, aucun rapprochement par nom n’est tenté.
+
 ### IGDB et Twitch
 
 1. Activer la double authentification sur un compte Twitch avec une adresse vérifiée. Enregistrer une [application confidentielle](https://dev.twitch.tv/console/apps) et conserver son secret côté serveur. Les visiteurs n’ont pas besoin de compte Twitch.
@@ -196,7 +207,7 @@ Quand le cache d’un lot d’épisodes indique au moins une heure, Watch Peak e
 | Source | Action avant intégration |
 | --- | --- |
 | [Rotten Tomatoes](https://www.rottentomatoes.com/help_desk/licensing) | Utiliser le **Business Proposal Form** pour l’accès aux données et aux visuels. Séparer Tomatometer et Popcornmeter, deux pourcentages hors moyenne. |
-| Metacritic, OpenCritic, Gameblog, CriticDB et Kritikanstvo | Obtenir un flux sous licence par éditeur, avec identifiants, édition du jeu, plateforme, type de public, échelle, effectif et heure de vérification. Créer l’adaptateur correspondant. |
+| OpenCritic, Gameblog, CriticDB et Kritikanstvo | Obtenir un flux sous licence par éditeur, avec identifiants, édition du jeu, plateforme, type de public, échelle, effectif et heure de vérification. Créer l’adaptateur correspondant. |
 | [Letterboxd](https://letterboxd.com/api-beta/access/) | Les projets de visualisation sont actuellement exclus des nouvelles demandes ordinaires. Attendre une offre compatible ou un accord spécifique. |
 | [Simkl](https://simkl.docs.apiary.io/), Roger Ebert | Vérifier les droits d’affichage, la provenance, l’échelle et la fraîcheur auprès de chaque éditeur avant d’écrire le connecteur. |
 
@@ -216,6 +227,7 @@ Pour comparer les connecteurs d’une installation, lancer le bilan depuis le d�
 npm run connectors -- https://www.watchpeak.app --bilan
 npm run connectors -- https://www.watchpeak.app game-1245620 '--require=IGDB,Steam'
 npm run connectors -- https://www.watchpeak.app game-1245620 --require=RAWG,Steam
+npm run connectors -- https://www.watchpeak.app game-1245620 game-1086940 --require=Metacritic,Steam
 ```
 
 Le bilan vérifie trois films, trois séries, trois animés et trois jeux. Chaque colonne de titres compte les fiches où le fournisseur a contribué. La dernière colonne porte sur les épisodes, y compris ceux des animés. La communauté est testée séparément sur la première fiche pour limiter les appels. Un résultat vide est possible avant le premier vote. Les paramètres `--require=IMDb:daily` et `--require=IMDb:graphql` permettent de distinguer les deux modes. Une note quotidienne ne valide jamais le test GraphQL.

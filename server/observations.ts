@@ -26,7 +26,10 @@ export function openObservations(file = ':memory:', budget = 4 * 1024 * 1024) {
     const row = select.get(id)
     if (!row) return
     const t = JSON.parse(String(row.payload)) as Title
-    if (t.id === id) return currentTitle(t, Date.now())
+    if (t.id !== id) return
+    if (t.kind === 'game' && process.env.METACRITIC_DIRECT !== '1')
+      t.ratings = t.ratings.filter((r) => r.source !== 'Metacritic')
+    return currentTitle(t, Date.now())
   }
   function update(incoming: Title) {
     if (

@@ -53,7 +53,7 @@ export async function mcp(req: Request, res: Response) {
     'audience_ratings',
     {
       description:
-        'Audience ratings by provider (including IMDb when available), original scores, vote counts and unweighted average out of 10. Steam positive percent is separate. Omit season for a summary. Set season to include episodes, follow nextOffset until null. Missing scores are not zero.',
+        'Audience ratings by provider (including IMDb and Metacritic PC player scores when available), original scores, vote counts and unweighted average out of 10. Steam positive percent is separate. Omit season for a summary. Set season to include episodes, follow nextOffset until null. Missing scores are not zero.',
       inputSchema: audienceInput,
       annotations: { readOnlyHint: true },
     },
