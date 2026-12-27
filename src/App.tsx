@@ -89,7 +89,7 @@ function NavigationStatus() {
 }
 export function App({ page }: { page: PageData }) {
   return (
-    <LocaleContext.Provider value={page.locale ?? 'fr'}>
+    <LocaleContext.Provider value={page.locale ?? 'en'}>
       <Page page={page} />
     </LocaleContext.Provider>
   )

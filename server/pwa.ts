@@ -12,7 +12,8 @@ export function manifest(locale: Locale) {
     short_name: 'Watch Peak',
     lang: languages[locale].tag,
     description: tr('Notes, épisodes et classements de séries, films, jeux vidéo et animés.'),
-    start_url: localURL('/', locale),
+    // Resolve the current preference at launch, even if it changed after installation.
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     background_color: '#0d0e15',
@@ -28,7 +29,7 @@ export function manifest(locale: Locale) {
       ['Comparer', '/compare'],
       ['Studio de partage', '/studio'],
       ['Hors ligne', '/offline'],
-    ].map(([label, path]) => ({ name: tr(label), url: localURL(path, locale) })),
+    ].map(([label, path]) => ({ name: tr(label), url: path })),
   }
 }
 

@@ -18,7 +18,7 @@ test('Only public home and title routes without custom filters share HTML', () =
     const url = new URL(s, 'https://example.com')
     return publicPageKey(url.pathname, url.searchParams)
   }
-  assert.notEqual(key('/?lang=en'), key('/'))
+  assert.notEqual(key('/?lang=en'), key('/?lang=fr'))
   assert.ok(key('/title/series-tt0903747?lang=en'))
   for (const route of [
     '/studio',

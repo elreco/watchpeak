@@ -10,8 +10,47 @@ export const languages = {
 } as const
 export type Locale = keyof typeof languages
 export const locales = Object.keys(languages) as Locale[]
-export const language = (value: unknown): Locale =>
-  typeof value === 'string' && Object.hasOwn(languages, value) ? (value as Locale) : 'fr'
+export const fallbackLocale: Locale = 'en'
+export function supportedLocale(value: unknown): Locale | undefined {
+  if (typeof value !== 'string' || value.length > 64) return
+  const code = /^([a-z]{2})(?:-[a-z0-9]{1,8})*$/i.exec(value.trim())?.[1].toLowerCase()
+  return code && Object.hasOwn(languages, code) ? (code as Locale) : undefined
+}
+export const language = (value: unknown): Locale => supportedLocale(value) ?? fallbackLocale
+
+export function preferredLocale(header = ''): Locale {
+  const weights = new Map<Locale, number>()
+  let wildcard = 0
+  for (const range of header.split(',', 64)) {
+    const m =
+      /^\s*([a-z0-9-]+|\*)\s*(?:;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?|\.\d{1,3}))?\s*$/i.exec(
+        range,
+      )
+    if (!m) continue
+    const locale = supportedLocale(m[1])
+    const weight = Number(m[2] ?? 1)
+    if (m[1] === '*') wildcard = weight
+    if (locale && weight > (weights.get(locale) ?? -1)) weights.set(locale, weight)
+  }
+  // Explicit ranges win ties in browser order. A wildcard only covers unlisted languages.
+  let best = fallbackLocale
+  let quality = 0
+  for (const [locale, weight] of weights) {
+    if (weight > quality) {
+      best = locale
+      quality = weight
+    }
+  }
+  if (wildcard > quality) return [fallbackLocale, ...locales].find((l) => !weights.has(l)) ?? best
+  return best
+}
+
+export const savedLocale = (cookie = '') =>
+  supportedLocale(/(?:^|;\s*)wp_lang=([^;]*)/.exec(cookie)?.[1])
+
+export function resolveLocale(explicit: unknown, cookie?: string, accept?: string) {
+  return supportedLocale(explicit) ?? savedLocale(cookie) ?? preferredLocale(accept)
+}
 const dictionary: Record<string, string[]> = messages
 export function translator(locale: Locale = 'fr') {
   const index = locales.indexOf(locale) - 1
@@ -30,8 +69,15 @@ export function localTitle<T extends { name: string; originalName?: string }>(
 ): T {
   return locale !== 'fr' && item.originalName ? { ...item, name: item.originalName } : item
 }
-export function localURL(path: string, locale: Locale = 'fr') {
-  if (locale === 'fr' || !/^\/(?!\/)/.test(path) || /^\/(?:auth|ui|v1|mcp)\//.test(path)) return path
-  const [before, hash] = path.split('#', 2)
-  return before + (before.includes('?') ? '&' : '?') + 'lang=' + locale + (hash ? '#' + hash : '')
+export function localURL(path: string, locale?: Locale) {
+  if (!locale || !/^\/(?!\/)/.test(path) || /^\/(?:auth|ui|v1|mcp)\//.test(path)) return path
+  const before = path.split('#', 1)[0]
+  const hash = path.slice(before.length)
+  if (/[?&]lang=/.test(before)) {
+    const [base, query] = before.split('?', 2)
+    const params = new URLSearchParams(query)
+    params.set('lang', locale)
+    return base + '?' + params + hash
+  }
+  return before + (before.includes('?') ? '&' : '?') + 'lang=' + locale + hash
 }

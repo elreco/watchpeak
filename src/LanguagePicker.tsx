@@ -1,8 +1,10 @@
 import { useLocale } from './Locale.tsx'
 import { languages, locales } from '../shared/locale.ts'
 import { Choice } from './ui/Choice.tsx'
+import { rememberLocale } from './languagePreference.ts'
 export function LanguagePicker() {
   const { locale, tr } = useLocale()
+  const automatic = tr('Langue du navigateur')
   const entries = locales.map((code) => ({ ...languages[code], code }))
   const find = (name: string) => entries.find((l) => l.name === name)!
   return (
@@ -10,8 +12,9 @@ export function LanguagePicker() {
       <Choice
         label={tr('Langue')}
         value={languages[locale].name}
-        options={entries.map((l) => l.name)}
+        options={[automatic, ...entries.map((l) => l.name)]}
         renderOption={(name) => {
+          if (name === automatic) return automatic
           const l = find(name)
           return (
             <span className="language" lang={l.tag}>
@@ -21,15 +24,13 @@ export function LanguagePicker() {
           )
         }}
         onChange={(name) => {
-          const next = find(name).code
-          try {
-            localStorage.setItem('wp.language', next)
-          } catch {}
-          if (locale === next) return
+          const next = name === automatic ? undefined : find(name).code
+          rememberLocale(next)
           const url = new URL(location.href)
-          if (next === 'fr') url.searchParams.delete('lang')
-          else url.searchParams.set('lang', next)
-          location.assign(url)
+          if (next) url.searchParams.set('lang', next)
+          else url.searchParams.delete('lang')
+          if (url.href !== location.href) location.assign(url)
+          else if (!next) location.reload()
         }}
       />
     </div>

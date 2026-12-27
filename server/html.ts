@@ -1,7 +1,7 @@
 import { isSocialPath } from '../shared/social.ts'
 import { spotlightTrends } from '../shared/trends.ts'
 import { comparisonPath, comparisonState } from '../shared/compare.ts'
-import { language, languages, localTitle, localURL } from '../shared/locale.ts'
+import { fallbackLocale, language, languages, localTitle, localURL } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
 import {
   type PageData,
@@ -129,7 +129,7 @@ async function resolveContent(
 }
 export function htmlPage(template: string, page: PageData, markup: string) {
   const html = template
-    .replace('<html lang="fr">', '<html lang="' + languages[page.locale ?? 'fr'].tag + '">')
+    .replace('<html lang="fr">', '<html lang="' + languages[page.locale ?? fallbackLocale].tag + '">')
     .replace(
       '<!--page-head-->',
       () =>

@@ -18,10 +18,10 @@ test('Une seule app, avec démarrage, aide et raccourcis dans les six langues', 
     assert.equal(app.scope, '/')
     assert.equal(app.display, 'standalone')
     assert.equal(app.lang, languages[locale].tag)
-    assert.equal(app.start_url, localURL('/', locale))
+    assert.equal(app.start_url, '/')
     assert.deepEqual(
       app.shortcuts.map((item) => item.url),
-      ['/watchlist', '/compare', '/studio', '/offline'].map((path) => localURL(path, locale)),
+      ['/watchlist', '/compare', '/studio', '/offline'],
     )
     const page = await resolvePage('/install', origin, new URLSearchParams({ lang: locale }))
     assert.equal(page.status, 200)

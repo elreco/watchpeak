@@ -1,4 +1,4 @@
-import { language, localURL, languages, type Locale } from '../shared/locale.ts'
+import { language, localURL, languages, supportedLocale, type Locale } from '../shared/locale.ts'
 import { titlePath, type CatalogueReference } from '../shared/pages.ts'
 import { cached, ProviderError } from './network.ts'
 import { tmdb, castMembers, tmdbImage } from './screen.ts'
@@ -28,6 +28,7 @@ export function legacyMatch(path: string, query: URLSearchParams) {
 export async function legacyDestination(
   match: NonNullable<ReturnType<typeof legacyMatch>>,
   query: URLSearchParams,
+  locale = language(query.get('lang')),
 ) {
   const { type, id, review } = match
   const key = type + '/' + id
@@ -41,12 +42,12 @@ export async function legacyDestination(
       throw e
     }
   })
-  if (imdb === null) return readReference(key, id, type === 'movie', language(query.get('lang')))
+  if (imdb === null) return readReference(key, id, type === 'movie', locale)
   if (!imdb) return
   const path = titlePath({ id: (type === 'tv' ? 'series-' : 'movie-') + imdb })
   const season = query.get('season') || ''
   const filter = type === 'tv' && /^[1-9]\d{0,3}$/.test(season) ? '?season=' + season : ''
-  return localURL(path + filter + (review ? '#discussion' : ''), language(query.get('lang')))
+  return localURL(path + filter + (review ? '#discussion' : ''), supportedLocale(query.get('lang')))
 }
 
 // Some real TMDB titles have no IMDb identifier. Keep a useful source page

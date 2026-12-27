@@ -9,7 +9,8 @@ import {
   Trash2,
   WifiOff,
 } from 'lucide-react'
-import { language, languages } from '../shared/locale.ts'
+import { preferredLocale, supportedLocale, languages } from '../shared/locale.ts'
+import { devicePreference } from './languagePreference.ts'
 import { communityName, singular } from '../shared/model.ts'
 import { titleIdFromPath, titlePath } from '../shared/pages.ts'
 import { LocaleContext, useLocale } from './Locale.tsx'
@@ -24,12 +25,11 @@ import './offline.css'
 // bootstrap the account, contact providers or need any server-rendered page data.
 function deviceLocale() {
   const params = new URLSearchParams(location.search)
-  if (params.has('lang')) return language(params.get('lang'))
-  try {
-    return language(localStorage.getItem('wp.language'))
-  } catch {
-    return 'fr' as const
-  }
+  return (
+    supportedLocale(params.get('lang')) ??
+    devicePreference() ??
+    preferredLocale(navigator.languages?.join(',') || navigator.language)
+  )
 }
 function selected() {
   return location.hash.startsWith('#copy-') ? location.hash.slice(6) : titleIdFromPath(location.pathname)

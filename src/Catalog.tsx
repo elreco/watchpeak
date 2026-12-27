@@ -35,9 +35,7 @@ import { useResource } from './useResource.ts'
 export function navigate(path: string) {
   window.dispatchEvent(new Event('wp:navigate'))
   location.assign(
-    path.includes('lang=')
-      ? path
-      : localURL(path, language(new URLSearchParams(location.search).get('lang'))),
+    path.includes('lang=') ? path : localURL(path, language(document.documentElement.lang)),
   )
 }
 export const visit = (id: string) => navigate(titlePath({ id }))

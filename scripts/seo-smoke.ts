@@ -41,7 +41,7 @@ const guide = await read('/llms.txt')
 assert.ok(guide.includes(base + '/methodology'))
 const redirects = [
   ['/index.html', '/'],
-  ['/fr/', '/'],
+  ['/fr/', '/?lang=fr'],
   ['/en/', '/?lang=en'],
   ['/pt-BR/', '/?lang=pt'],
   ['/rankings', '/rankings/series'],
@@ -80,9 +80,10 @@ const links = new Set<string>(),
   descriptions = new Set<string>()
 let cached = 0
 const check = async (path: string) => {
-  const response = await get(path)
+  const french = localURL(path, 'fr')
+  const response = await get(french)
   const html = await response.text()
-  assert.ok(html.includes('rel="canonical" href="' + base + path + '"'), path)
+  assert.ok(html.includes('rel="canonical" href="' + base + french + '"'), path)
   assert.match(html, /name="robots" content="index,follow/)
   assert.equal((html.match(/hreflang=/g) ?? []).length, 7, path)
   assert.ok(html.includes('hreflang="en" href="' + base + path + '?lang=en"'), path)
@@ -95,7 +96,7 @@ const check = async (path: string) => {
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)![1])[
     '@graph'
   ]
-  assert.equal(graph.at(-1).url, base + path)
+  assert.equal(graph.at(-1).url, base + french)
   const main = html.match(/<main[\s\S]*?<\/main>/)?.[0]
   assert.ok(main && main.length > 140, path)
   for (const [, url] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
@@ -134,7 +135,7 @@ await Promise.all(
 )
 for (const path of indexPaths.filter((path) => path.startsWith('/title/anime-'))) await audit(path)
 const filtered = await read('/title/series-tt0903747?season=5&source=TVmaze&utm_campaign=controle')
-assert.ok(filtered.includes('rel="canonical" href="' + base + '/title/series-tt0903747"'))
+assert.ok(filtered.includes('rel="canonical" href="' + base + '/title/series-tt0903747?lang=en"'))
 assert.match(filtered, /series-tt0903747\.png\?season=5&amp;source=TVmaze/)
 assert.ok(!filtered.includes('utm_campaign'))
 const cover = await get('/brand/watch-peak.png')

@@ -418,8 +418,7 @@ export function pageHead(page: PageData) {
     new URLSearchParams(page.query),
     title ? mergeCommunity(title, page.community ?? []) : undefined,
   )
-  const sharedQuery =
-    query + (page.locale && page.locale !== 'fr' ? (query ? '&' : '?') + 'lang=' + page.locale : '')
+  const sharedQuery = query + (page.locale ? (query ? '&' : '?') + 'lang=' + page.locale : '')
   const image =
     origin + (title ? cardPath(title.id) + sharedQuery : localURL('/brand/watch-peak.png', page.locale))
   const headline = title

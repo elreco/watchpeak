@@ -1,4 +1,12 @@
-import { language, localURL, languages, localTitle } from '../shared/locale.ts'
+import {
+  language,
+  localURL,
+  languages,
+  localTitle,
+  supportedLocale,
+  resolveLocale,
+  fallbackLocale,
+} from '../shared/locale.ts'
 import { whereToWatch } from './whereToWatch.ts'
 import { watchableId } from '../shared/watch.ts'
 import { trending, isTrendingId, publishedDaily } from './trending.ts'
@@ -42,6 +50,12 @@ if (personal && (!prod || process.env.FLY_APP_NAME))
   throw Error('Les fichiers IMDb sont réservés au mode personnel local.')
 const port = Number(personal ? (process.env.IMDB_LOCAL_PORT ?? 8091) : (process.env.PORT ?? 8080))
 const app = express()
+function requestLocale(req: express.Request, res: express.Response) {
+  const explicit = supportedLocale(req.query.lang)
+  if (explicit) return explicit
+  res.vary('Accept-Language').vary('Cookie')
+  return resolveLocale(undefined, req.headers.cookie, req.get('Accept-Language'))
+}
 app.disable('x-powered-by')
 // Only the loopback server mounts the raw file lookup routes.
 if (prod && !personal) await startDisplay()
@@ -156,6 +170,7 @@ app.get(
     const id = req.params.id
     if (typeof id !== 'string' || !validId.test(id)) return res.sendStatus(400)
     const params = new URLSearchParams(req.originalUrl.split('?')[1])
+    params.set('lang', requestLocale(req, res))
     const filter = scope(params)
     const key =
       id +
@@ -233,11 +248,11 @@ app.get('/manifest.webmanifest', (req, res) =>
   res
     .type('application/manifest+json')
     .set('Cache-Control', 'no-cache')
-    .send(manifest(language(req.query.lang))),
+    .send(manifest(requestLocale(req, res))),
 )
 const codes = new Map<string, string>()
 app.get('/brand/install.svg', (req, res) => {
-  const locale = language(req.query.lang)
+  const locale = requestLocale(req, res)
   if (!codes.has(locale)) codes.set(locale, installQR(origin, locale))
   res.type('svg').set('Cache-Control', 'public, max-age=3600').send(codes.get(locale))
 })
@@ -265,7 +280,7 @@ for (const [path, body] of Object.entries(files)) {
 }
 const covers = new Map<string, Buffer>()
 app.get('/brand/watch-peak.png', (req, res) => {
-  const locale = language(req.query.lang)
+  const locale = requestLocale(req, res)
   if (!covers.has(locale)) covers.set(locale, siteCard(locale))
   res.set('Cache-Control', 'public,max-age=86400').type('png').send(covers.get(locale))
 })
@@ -317,7 +332,7 @@ app.get(
     if (!match) return next()
     if (!hasTmdb) return res.set('Retry-After', '120').sendStatus(503)
     try {
-      const target = await legacyDestination(match, query)
+      const target = await legacyDestination(match, query, requestLocale(req, res))
       if (!target) return next()
       if (typeof target === 'string') return res.redirect(301, target)
       res.locals.reference = target
@@ -344,13 +359,20 @@ app.get('/{*path}', async (req, res) => {
     if (path === '/compare' || path === '/pricing')
       return res.redirect(301, origin + returnPathAfterLogin(path + query))
     const target = path + scope(new URLSearchParams(query)).query
-    return res.redirect(301, origin + localURL(target, language(req.query.lang)))
+    return res.redirect(301, origin + localURL(target, supportedLocale(req.query.lang)))
   }
   if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(req.path.length))
   const { template, render } = await layout()
   const params = new URLSearchParams(req.originalUrl.split('?')[1])
+  const locale = requestLocale(req, res)
+  params.set('lang', locale)
   const key =
-    prod && !personal && !res.locals.reference && !req.headers.cookie && !req.headers.authorization
+    prod &&
+    !personal &&
+    !res.locals.reference &&
+    !req.headers.cookie &&
+    !req.headers.authorization &&
+    !Array.isArray(req.query.lang)
       ? publicPageKey(path, params)
       : undefined
   const result = await publicRender(key, async () => {
@@ -362,14 +384,14 @@ app.get('/{*path}', async (req, res) => {
           query: '',
           selection: [],
           status: 200,
-          locale: language(req.query.lang),
+          locale,
           reference: res.locals.reference,
         }
       : await resolvePage(path, origin, params, readDetail)
     const markup = path === '/design-system' || path === '/studio' ? '' : render(page)
     return {
       status: page.status,
-      language: languages[page.locale ?? 'fr'].tag,
+      language: languages[page.locale ?? fallbackLocale].tag,
       public: !personal && isPublic(page),
       html: htmlPage(template, page, markup),
     }

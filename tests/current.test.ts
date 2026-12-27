@@ -136,8 +136,8 @@ test('Classement Steam indépendant de la moyenne sur 10', () => {
 })
 test('Les six langues sont complètes, isolées côté serveur et reliées par hreflang', async () => {
   const root = 'https://www.watchpeak.app'
-  assert.equal(language('__proto__'), 'fr')
-  assert.equal(language('fr<script>'), 'fr')
+  assert.equal(language('__proto__'), 'en')
+  assert.equal(language('fr<script>'), 'en')
   for (const [key, row] of Object.entries(messages))
     assert.ok(row.length === locales.length - 1 && row.every((s) => s.trim().length), key)
   await Promise.all(
