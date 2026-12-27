@@ -64,8 +64,20 @@ Dans le bac à sable, activer `WATCHPEAK_CHECKOUT=true` pour tester les quatre p
 
 Dans Stripe, les métadonnées `service=watchpeak`, `offer` et `entry` sont communes à la session et à l’abonnement. Pour identifier les parcours qui aboutissent, comparer les sessions créées et les abonnements payés par offre et point d’entrée. Le champ `entry` vient d’une liste fermée (accueil, console, espace, campagnes, notes ou tarifs). Il ne contient ni URL libre, ni identifiant de visiteur.
 
+## Déploiement de l’instance officielle
+
+Le [workflow GitHub Actions](../.github/workflows/deploy.yml) installe les dépendances verrouillées sous Node.js 24, exécute les tests et compile le site. Les demandes de fusion s’arrêtent là. Sur `main`, le dépôt officiel vérifie aussi que le commit testé est toujours en tête, déploie sur Fly.io puis vérifie la santé du site et la langue du HTML. Une relance manuelle est disponible dans Actions sur `main`. Pour revenir à une version précédente, annuler le changement dans Git et pousser le correctif sur `main`.
+
+L’environnement GitHub `production` autorise uniquement la branche `main`. Utiliser un jeton de déploiement limité à cette application. Pour le renouveler avant son échéance annuelle, exécuter depuis un terminal authentifié puis vérifier un déploiement avant de révoquer l’ancien jeton.
+
+```sh
+fly tokens create deploy --app watchpeak --expiry 8760h | gh secret set FLY_API_TOKEN --env production --repo elreco/watchpeak
+```
+
+Le script `node scripts/upload-instance.mjs` prépare en mémoire les seuls fichiers propres à l’instance (configuration Fly, deux sélections éditoriales, images et fichier de vérification). Depuis la copie de l’opérateur qui les contient, ajouter `--upload` après toute modification pour renouveler les fragments chiffrés dans les secrets GitHub. Le déploiement vérifie l’empreinte de l’ensemble avant extraction. Garder les clés applicatives dans Fly Secrets et les données des comptes dans leur base. Ne jamais ajouter de clé privée à `fly.toml`. Pour un fork, utiliser sa propre configuration et adapter le workflow à sa propre infrastructure.
+
 ## API et MCP
 
 Les routes publiques `GET /v1/titles?q=breaking` et `GET /v1/ratings/series-tt0903747` ont pour équivalents MCP `find_titles` et `community_ratings`. L’URL du serveur MCP est `/mcp`. Pour une instance privée, la variable facultative `WATCHPEAK_API_KEY` réserve l’API et MCP à une clé unique. Laisser cette variable vide en mode Studio multi-utilisateur.
 
-La [référence API et MCP](api.md) décrit les deux routes publiques et les trois routes Studio, leurs équivalents MCP et le compteur commun. Une clé Studio est affichée une seule fois dans l’espace membre. Fournir l’en-tête `Authorization: Bearer wp_…` pour `GET /v1/history/series-tt0903747` et l’outil MCP `community_history`. Chaque lecture d’historique, comparaison ou analyse consomme une unité sur 200 000 par mois UTC. Une rotation conserve le compteur. Le service fournit au maximum 365 observations de la note globale, sur les jours de modification avec au moins cinq votants. Les jours absents ne sont pas interpolés. Les votes de campagnes et les données de fournisseurs en sont exclus.
+La [référence API et MCP](api.md) décrit les trois routes publiques et les trois routes Studio, leurs équivalents MCP et le compteur commun. Une clé Studio est affichée une seule fois dans l’espace membre. Fournir l’en-tête `Authorization: Bearer wp_…` pour `GET /v1/history/series-tt0903747` et l’outil MCP `community_history`. Chaque lecture d’historique, comparaison ou analyse consomme une unité sur 200 000 par mois UTC. Une rotation conserve le compteur. Le service fournit au maximum 365 observations de la note globale, sur les jours de modification avec au moins cinq votants. Les jours absents ne sont pas interpolés. Les votes de campagnes et les données de fournisseurs en sont exclus.

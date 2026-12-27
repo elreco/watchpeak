@@ -43,6 +43,8 @@ Your browser creates the personalized files locally. Export a silent 5, 7 or 10 
 
 [Open the sharing studio](https://www.watchpeak.app/studio) to preview a Reel, pick a single title or rotate through the current top ten, and simulate a calendar in your time zone. Paid accounts can save drafts. Automatic posting and insights require a configured [Instagram Login integration](docs/instagram.md) and each member’s permission. The studio shows whether the installation is connected.
 
+The Studio can match a track to a genre, rotate daily or use a track you choose. Its [268 excerpts by Scott Buckley](public/music/CREDITS.md) are licensed under CC BY 4.0. Keep the artist credit when sharing a download.
+
 To see how your audience would rate a season, [start a poll](https://www.watchpeak.app/workspace). Poll votes stay separate from the public score.
 
 </details>
@@ -110,7 +112,7 @@ The personal server runs on loopback, keeps the index in SQLite and does not con
 
 Use only providers you’re authorised to access. To refresh local catalogue data, run `npm run refresh` and `npm run editorial`, then restart the server. The generated `server/*.local.json` files stay out of version control.
 
-Stripe is optional. Payments are off by default. See the [self-hosting guide in French](docs/hosting.md) for authentication, deployment and billing.
+Stripe is optional. Payments are off by default. See the [self-hosting guide in French](docs/hosting.md) for authentication, deployment and billing. The [GitHub Actions workflow](.github/workflows/deploy.yml) tests pull requests. Only the original repository deploys its tested main branch to Watch Peak. Forks use their own hosting, credentials and data.
 
 </details>
 

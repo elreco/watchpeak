@@ -1,0 +1,86 @@
+name: Test and deploy Watch Peak
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: verify
+    if: github.repository == 'elreco/watchpeak' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: watchpeak-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://www.watchpeak.app/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the tested commit is still main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Install pinned flyctl
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/superfly/flyctl/releases/download/v0.5.42/flyctl_0.5.42_Linux_x86_64.tar.gz -o flyctl.tar.gz
+          echo 'd6f84b79fc986403c0f569b55164e59348d80d2a6645ca618a507b7e3c658493  flyctl.tar.gz' | sha256sum -c -
+          tar xzf flyctl.tar.gz flyctl
+      - name: Restore instance configuration and licensed assets
+        env:
+          PART_00: ${{ secrets.INSTANCE_00 }}
+          PART_01: ${{ secrets.INSTANCE_01 }}
+          PART_02: ${{ secrets.INSTANCE_02 }}
+          PART_03: ${{ secrets.INSTANCE_03 }}
+          PART_04: ${{ secrets.INSTANCE_04 }}
+          PART_05: ${{ secrets.INSTANCE_05 }}
+          PART_06: ${{ secrets.INSTANCE_06 }}
+          PART_07: ${{ secrets.INSTANCE_07 }}
+          PART_08: ${{ secrets.INSTANCE_08 }}
+          PART_09: ${{ secrets.INSTANCE_09 }}
+          INSTANCE_SHA256: ${{ secrets.INSTANCE_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/instance.tgz"
+          for part in PART_0{0..9}; do
+            if [[ "${!part}" != EMPTY ]]; then printf '%s' "${!part}" | base64 -d; fi
+          done > "$archive"
+          echo "$INSTANCE_SHA256  $archive" | sha256sum --status -c -
+          tar xzf "$archive"
+          test -s fly.toml && test -s server/selection.local.json && test -s public/breaking-bad.jpg
+      - name: Deploy to Paris
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: '"$RUNNER_TEMP/flyctl" deploy --app watchpeak --remote-only --ha=false --wait-timeout 240 --yes'
+      - name: Check public health and HTML language negotiation
+        run: |
+          curl -fsS --retry 4 --retry-all-errors https://www.watchpeak.app/health | jq -e '.ok == true'
+          for pair in ja:en-GB fr-CA:fr-FR; do
+            curl -fsS --retry 3 -H "Accept-Language: ${pair%:*}" https://www.watchpeak.app/ -o "$RUNNER_TEMP/home.html"
+            grep -Fq "<html lang=\"${pair#*:}\">" "$RUNNER_TEMP/home.html"
+          done
