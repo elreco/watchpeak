@@ -30,6 +30,8 @@ import { htmlPage, resolvePage, redirectPath } from './html.ts'
 import { robots, guide, sitemap, isPublic } from './seo.ts'
 import { manifest, installQR, buildWorker } from './pwa.ts'
 import { standing } from './directory.ts'
+import { flyVisitor } from './ingress.ts'
+import { publicPageKey, publicRender } from './publicRender.ts'
 import { type PageData } from '../shared/pages.ts'
 import { picks } from '../shared/picks.ts'
 import { mergeCommunity, validId } from '../shared/model.ts'
@@ -48,7 +50,17 @@ async function readDetail(id: string) {
   const item = await detail(id)
   return item && decorate ? decorate(item) : item
 }
-if (process.env.FLY_APP_NAME) app.set('trust proxy', 1)
+if (process.env.FLY_APP_NAME) {
+  app.set('trust proxy', 1)
+  // Fly appends the app address to X-Forwarded-For. Give Express a single
+  // verified hop so unrelated visitors don't exhaust one another's quotas.
+  app.use((req, _res, next) => {
+    const visitor = flyVisitor(req.get('Fly-Client-IP'), req.get('CF-Connecting-IP'))
+    if (visitor) req.headers['x-forwarded-for'] = visitor
+    else delete req.headers['x-forwarded-for']
+    next()
+  })
+}
 if (!personal) app.use('/api/billing', billing)
 app.use(compression(), express.json({ limit: '32kb' }))
 app.use((_req, res, next) => {
@@ -336,32 +348,42 @@ app.get('/{*path}', async (req, res) => {
   }
   if (redirect) return res.redirect(301, redirect + req.originalUrl.slice(req.path.length))
   const { template, render } = await layout()
-  const page: PageData = res.locals.reference
-    ? {
-        origin,
-        path,
-        config,
-        query: '',
-        selection: [],
-        status: 200,
-        locale: language(req.query.lang),
-        reference: res.locals.reference,
-      }
-    : await resolvePage(path, origin, new URLSearchParams(req.originalUrl.split('?')[1]), readDetail)
-  res.set('Content-Language', languages[page.locale ?? 'fr'].tag)
-  if (personal || !isPublic(page))
+  const params = new URLSearchParams(req.originalUrl.split('?')[1])
+  const key =
+    prod && !personal && !res.locals.reference && !req.headers.cookie && !req.headers.authorization
+      ? publicPageKey(path, params)
+      : undefined
+  const result = await publicRender(key, async () => {
+    const page: PageData = res.locals.reference
+      ? {
+          origin,
+          path,
+          config,
+          query: '',
+          selection: [],
+          status: 200,
+          locale: language(req.query.lang),
+          reference: res.locals.reference,
+        }
+      : await resolvePage(path, origin, params, readDetail)
+    const markup = path === '/design-system' || path === '/studio' ? '' : render(page)
+    return {
+      status: page.status,
+      language: languages[page.locale ?? 'fr'].tag,
+      public: !personal && isPublic(page),
+      html: htmlPage(template, page, markup),
+    }
+  })
+  res.set('Content-Language', result.language)
+  if (!result.public)
     res.set({
       'X-Robots-Tag': 'noindex, nofollow',
       'Cache-Control': 'private, no-store',
       'Referrer-Policy': 'no-referrer',
     })
   else res.set('Cache-Control', 'public,max-age=0,must-revalidate')
-  if (page.status === 503) res.set('Retry-After', '120')
-  const markup = path === '/design-system' || path === '/studio' ? '' : render(page)
-  res
-    .status(page.status)
-    .type('html')
-    .send(htmlPage(template, page, markup))
+  if (result.status === 503) res.set('Retry-After', '120')
+  res.status(result.status).type('html').send(result.html)
 })
 app.use(((err, req, res, next) => {
   if (res.headersSent) return next(err)

@@ -1,4 +1,4 @@
-import { currentTitle } from '../shared/freshness.ts'
+import { currentTitle, refreshMs } from '../shared/freshness.ts'
 import { detail, selection } from './catalog.ts'
 import { community } from './community.ts'
 import { optional, cached } from './network.ts'
@@ -63,7 +63,7 @@ export function directory(): Title[] {
 }
 export async function standing(id: string) {
   const revision = id.startsWith('game-') ? 0 : displayRevision()
-  const result = await cached('standing:' + revision + ':' + id, 60000, async () => {
+  const result = await cached('standing:' + revision + ':' + id, refreshMs, async () => {
     const [title, votes] = await Promise.all([detail(id), optional(community(id))])
     if (!title) throw Error('Indisponible')
     const compact = summary(mergeCommunity(title, votes ?? []))
