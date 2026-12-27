@@ -22,6 +22,8 @@
 
 ## Explore the ratings
 
+**Which shows ended on a high?** [Compare the last ten episodes of 18 TV dramas](https://www.watchpeak.app/charts/last-ten.html) or [download the 180 ratings](public/charts/last-ten.csv). The [chart](public/charts/last-ten.png) and adapted [TVmaze](https://www.tvmaze.com/api) data are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 | Open a title | Try this |
 | --- | --- |
 | [Game of Thrones](https://www.watchpeak.app/title/series-tt0944947) | Find the two highest-rated episodes. Does the answer change when you select a single source? |

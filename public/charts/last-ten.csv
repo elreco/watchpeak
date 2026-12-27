@@ -1,0 +1,181 @@
+series,tvmaze_id,season,episode,episodes_before_finale,airdate,rating_out_of_10,source
+Six Feet Under,367,5,3,9,2005-06-20,8.4,https://www.tvmaze.com/episodes/34247/six-feet-under-5x03-hold-my-hand
+Six Feet Under,367,5,4,8,2005-06-27,8.6,https://www.tvmaze.com/episodes/34248/six-feet-under-5x04-time-flies
+Six Feet Under,367,5,5,7,2005-07-04,8.2,https://www.tvmaze.com/episodes/34249/six-feet-under-5x05-eat-a-peach
+Six Feet Under,367,5,6,6,2005-07-10,8.4,https://www.tvmaze.com/episodes/34250/six-feet-under-5x06-the-rainbow-of-her-reasons
+Six Feet Under,367,5,7,5,2005-07-17,8.4,https://www.tvmaze.com/episodes/34251/six-feet-under-5x07-the-silence
+Six Feet Under,367,5,8,4,2005-07-24,8.5,https://www.tvmaze.com/episodes/34252/six-feet-under-5x08-singing-for-our-lives
+Six Feet Under,367,5,9,3,2005-07-31,8.9,https://www.tvmaze.com/episodes/34253/six-feet-under-5x09-ecotone
+Six Feet Under,367,5,10,2,2005-08-07,9.3,https://www.tvmaze.com/episodes/34254/six-feet-under-5x10-all-alone
+Six Feet Under,367,5,11,1,2005-08-14,8.9,https://www.tvmaze.com/episodes/34255/six-feet-under-5x11-static
+Six Feet Under,367,5,12,0,2005-08-21,9.6,https://www.tvmaze.com/episodes/34256/six-feet-under-5x12-everyones-waiting
+The Americans,157,6,1,9,2018-03-28,7.1,https://www.tvmaze.com/episodes/1356409/the-americans-6x01-dead-hand
+The Americans,157,6,2,8,2018-04-04,7.0,https://www.tvmaze.com/episodes/1359600/the-americans-6x02-tchaikovsky
+The Americans,157,6,3,7,2018-04-11,7.1,https://www.tvmaze.com/episodes/1363213/the-americans-6x03-urban-transport-planning
+The Americans,157,6,4,6,2018-04-18,6.8,https://www.tvmaze.com/episodes/1370129/the-americans-6x04-mr-and-mrs-teacup
+The Americans,157,6,5,5,2018-04-25,7.2,https://www.tvmaze.com/episodes/1375059/the-americans-6x05-the-great-patriotic-war
+The Americans,157,6,6,4,2018-05-02,7.1,https://www.tvmaze.com/episodes/1384833/the-americans-6x06-rififi
+The Americans,157,6,7,3,2018-05-09,7.8,https://www.tvmaze.com/episodes/1384834/the-americans-6x07-harvest
+The Americans,157,6,8,2,2018-05-16,7.7,https://www.tvmaze.com/episodes/1384835/the-americans-6x08-the-summit
+The Americans,157,6,9,1,2018-05-23,8.0,https://www.tvmaze.com/episodes/1384836/the-americans-6x09-jennings-elizabeth
+The Americans,157,6,10,0,2018-05-30,9.1,https://www.tvmaze.com/episodes/1384837/the-americans-6x10-start
+Succession,23470,4,1,9,2023-03-26,7.8,https://www.tvmaze.com/episodes/2479029/succession-4x01-the-munsters
+Succession,23470,4,2,8,2023-04-02,8.1,https://www.tvmaze.com/episodes/2479923/succession-4x02-rehearsal
+Succession,23470,4,3,7,2023-04-09,9.0,https://www.tvmaze.com/episodes/2479924/succession-4x03-connors-wedding
+Succession,23470,4,4,6,2023-04-16,8.2,https://www.tvmaze.com/episodes/2479925/succession-4x04-honeymoon-states
+Succession,23470,4,5,5,2023-04-23,8.2,https://www.tvmaze.com/episodes/2479926/succession-4x05-kill-list
+Succession,23470,4,6,4,2023-04-30,8.2,https://www.tvmaze.com/episodes/2479927/succession-4x06-living
+Succession,23470,4,7,3,2023-05-07,8.1,https://www.tvmaze.com/episodes/2479928/succession-4x07-tailgate-party
+Succession,23470,4,8,2,2023-05-14,8.2,https://www.tvmaze.com/episodes/2479929/succession-4x08-america-decides
+Succession,23470,4,9,1,2023-05-21,8.3,https://www.tvmaze.com/episodes/2479930/succession-4x09-church-and-state
+Succession,23470,4,10,0,2023-05-28,8.7,https://www.tvmaze.com/episodes/2479931/succession-4x10-with-open-eyes
+The Wire,179,5,1,9,2008-01-06,7.8,https://www.tvmaze.com/episodes/12959/the-wire-5x01-more-with-less
+The Wire,179,5,2,8,2008-01-13,7.9,https://www.tvmaze.com/episodes/12960/the-wire-5x02-unconfirmed-reports
+The Wire,179,5,3,7,2008-01-20,8.1,https://www.tvmaze.com/episodes/12961/the-wire-5x03-not-for-attribution
+The Wire,179,5,4,6,2008-01-27,8.3,https://www.tvmaze.com/episodes/12962/the-wire-5x04-transitions
+The Wire,179,5,5,5,2008-02-03,8.1,https://www.tvmaze.com/episodes/12963/the-wire-5x05-react-quotes
+The Wire,179,5,6,4,2008-02-10,8.1,https://www.tvmaze.com/episodes/12965/the-wire-5x06-the-dickensian-aspect
+The Wire,179,5,7,3,2008-02-17,8.2,https://www.tvmaze.com/episodes/12966/the-wire-5x07-took
+The Wire,179,5,8,2,2008-02-24,8.3,https://www.tvmaze.com/episodes/12967/the-wire-5x08-clarifications
+The Wire,179,5,9,1,2008-03-02,8.6,https://www.tvmaze.com/episodes/12968/the-wire-5x09-late-editions
+The Wire,179,5,10,0,2008-03-09,8.7,https://www.tvmaze.com/episodes/12969/the-wire-5x10-30
+Mr. Robot,1871,4,4,9,2019-10-27,7.7,https://www.tvmaze.com/episodes/1733128/mr-robot-4x04-404-not-found
+Mr. Robot,1871,4,5,8,2019-11-03,8.2,https://www.tvmaze.com/episodes/1742746/mr-robot-4x05-405-method-not-allowed
+Mr. Robot,1871,4,6,7,2019-11-10,7.9,https://www.tvmaze.com/episodes/1746057/mr-robot-4x06-406-not-acceptable
+Mr. Robot,1871,4,7,6,2019-11-17,8.3,https://www.tvmaze.com/episodes/1752609/mr-robot-4x07-407-proxy-authentication-required
+Mr. Robot,1871,4,8,5,2019-11-24,8.4,https://www.tvmaze.com/episodes/1754672/mr-robot-4x08-408-request-timeout
+Mr. Robot,1871,4,9,4,2019-12-01,8.5,https://www.tvmaze.com/episodes/1759731/mr-robot-4x09-409-conflict
+Mr. Robot,1871,4,10,3,2019-12-08,7.8,https://www.tvmaze.com/episodes/1762039/mr-robot-4x10-410-gone
+Mr. Robot,1871,4,11,2,2019-12-15,8.1,https://www.tvmaze.com/episodes/1762040/mr-robot-4x11-exit
+Mr. Robot,1871,4,12,1,2019-12-22,8.0,https://www.tvmaze.com/episodes/1762041/mr-robot-4x12-whoami
+Mr. Robot,1871,4,13,0,2019-12-22,8.5,https://www.tvmaze.com/episodes/1762042/mr-robot-4x13-hello-elliot
+Better Call Saul,618,6,4,9,2022-05-02,8.1,https://www.tvmaze.com/episodes/2273424/better-call-saul-6x04-hit-and-run
+Better Call Saul,618,6,5,8,2022-05-09,7.6,https://www.tvmaze.com/episodes/2273425/better-call-saul-6x05-black-and-blue
+Better Call Saul,618,6,6,7,2022-05-16,7.5,https://www.tvmaze.com/episodes/2273426/better-call-saul-6x06-axe-and-grind
+Better Call Saul,618,6,7,6,2022-05-23,8.8,https://www.tvmaze.com/episodes/2273427/better-call-saul-6x07-plan-and-execution
+Better Call Saul,618,6,8,5,2022-07-11,8.4,https://www.tvmaze.com/episodes/2273428/better-call-saul-6x08-point-and-shoot
+Better Call Saul,618,6,9,4,2022-07-18,8.2,https://www.tvmaze.com/episodes/2355727/better-call-saul-6x09-fun-and-games
+Better Call Saul,618,6,10,3,2022-07-25,7.7,https://www.tvmaze.com/episodes/2355728/better-call-saul-6x10-nippy
+Better Call Saul,618,6,11,2,2022-08-01,8.3,https://www.tvmaze.com/episodes/2355729/better-call-saul-6x11-breaking-bad
+Better Call Saul,618,6,12,1,2022-08-08,8.2,https://www.tvmaze.com/episodes/2355730/better-call-saul-6x12-waterworks
+Better Call Saul,618,6,13,0,2022-08-15,8.4,https://www.tvmaze.com/episodes/2355731/better-call-saul-6x13-saul-gone
+Mad Men,385,7,5,9,2014-05-11,8.3,https://www.tvmaze.com/episodes/35267/mad-men-7x05-the-runaways
+Mad Men,385,7,6,8,2014-05-18,8.8,https://www.tvmaze.com/episodes/35268/mad-men-7x06-the-strategy
+Mad Men,385,7,7,7,2014-05-25,8.5,https://www.tvmaze.com/episodes/35269/mad-men-7x07-waterloo
+Mad Men,385,7,8,6,2015-04-05,8.1,https://www.tvmaze.com/episodes/117599/mad-men-7x08-severance
+Mad Men,385,7,9,5,2015-04-12,8.1,https://www.tvmaze.com/episodes/152873/mad-men-7x09-new-business
+Mad Men,385,7,10,4,2015-04-19,8.5,https://www.tvmaze.com/episodes/152874/mad-men-7x10-the-forecast
+Mad Men,385,7,11,3,2015-04-26,8.4,https://www.tvmaze.com/episodes/152875/mad-men-7x11-time-life
+Mad Men,385,7,12,2,2015-05-03,8.3,https://www.tvmaze.com/episodes/154711/mad-men-7x12-lost-horizon
+Mad Men,385,7,13,1,2015-05-10,8.4,https://www.tvmaze.com/episodes/154712/mad-men-7x13-the-milk-and-honey-route
+Mad Men,385,7,14,0,2015-05-17,8.4,https://www.tvmaze.com/episodes/154713/mad-men-7x14-person-to-person
+The Walking Dead,73,11,15,9,2022-03-27,7.5,https://www.tvmaze.com/episodes/2295049/the-walking-dead-11x15-trust
+The Walking Dead,73,11,16,8,2022-04-03,8.1,https://www.tvmaze.com/episodes/2295050/the-walking-dead-11x16-acts-of-god
+The Walking Dead,73,11,17,7,2022-10-02,7.9,https://www.tvmaze.com/episodes/2365715/the-walking-dead-11x17-lockdown
+The Walking Dead,73,11,18,6,2022-10-02,7.8,https://www.tvmaze.com/episodes/2372834/the-walking-dead-11x18-a-new-deal
+The Walking Dead,73,11,19,5,2022-10-09,7.9,https://www.tvmaze.com/episodes/2408238/the-walking-dead-11x19-variant
+The Walking Dead,73,11,20,4,2022-10-16,8.1,https://www.tvmaze.com/episodes/2408239/the-walking-dead-11x20-whats-been-lost
+The Walking Dead,73,11,21,3,2022-10-23,7.8,https://www.tvmaze.com/episodes/2408240/the-walking-dead-11x21-outpost-22
+The Walking Dead,73,11,22,2,2022-10-30,7.9,https://www.tvmaze.com/episodes/2408241/the-walking-dead-11x22-faith
+The Walking Dead,73,11,23,1,2022-11-06,8.6,https://www.tvmaze.com/episodes/2408242/the-walking-dead-11x23-family
+The Walking Dead,73,11,24,0,2022-11-20,8.4,https://www.tvmaze.com/episodes/2408243/the-walking-dead-11x24-rest-in-peace
+Dark,17861,2,7,9,2019-06-21,8.6,https://www.tvmaze.com/episodes/1661805/dark-2x07-der-weisse-teufel
+Dark,17861,2,8,8,2019-06-21,8.5,https://www.tvmaze.com/episodes/1661806/dark-2x08-enden-und-anfange
+Dark,17861,3,1,7,2020-06-27,8.1,https://www.tvmaze.com/episodes/1843536/dark-3x01-deja-vu
+Dark,17861,3,2,6,2020-06-27,7.9,https://www.tvmaze.com/episodes/1893760/dark-3x02-die-uberlebende
+Dark,17861,3,3,5,2020-06-27,8.3,https://www.tvmaze.com/episodes/1893761/dark-3x03-adam-und-eva
+Dark,17861,3,4,4,2020-06-27,8.0,https://www.tvmaze.com/episodes/1893762/dark-3x04-der-ursprung
+Dark,17861,3,5,3,2020-06-27,8.2,https://www.tvmaze.com/episodes/1893763/dark-3x05-leben-und-tod
+Dark,17861,3,6,2,2020-06-27,8.1,https://www.tvmaze.com/episodes/1893764/dark-3x06-licht-und-schatten
+Dark,17861,3,7,1,2020-06-27,8.2,https://www.tvmaze.com/episodes/1893765/dark-3x07-zwischen-der-zeit
+Dark,17861,3,8,0,2020-06-27,8.3,https://www.tvmaze.com/episodes/1893766/dark-3x08-das-paradies
+Breaking Bad,169,5,7,9,2012-08-26,8.3,https://www.tvmaze.com/episodes/12244/breaking-bad-5x07-say-my-name
+Breaking Bad,169,5,8,8,2012-09-02,8.9,https://www.tvmaze.com/episodes/12245/breaking-bad-5x08-gliding-over-all
+Breaking Bad,169,5,9,7,2013-08-11,8.3,https://www.tvmaze.com/episodes/12246/breaking-bad-5x09-blood-money
+Breaking Bad,169,5,10,6,2013-08-18,7.9,https://www.tvmaze.com/episodes/12247/breaking-bad-5x10-buried
+Breaking Bad,169,5,11,5,2013-08-25,8.1,https://www.tvmaze.com/episodes/12248/breaking-bad-5x11-confessions
+Breaking Bad,169,5,12,4,2013-09-01,7.3,https://www.tvmaze.com/episodes/12249/breaking-bad-5x12-rabid-dog
+Breaking Bad,169,5,13,3,2013-09-08,8.3,https://www.tvmaze.com/episodes/12250/breaking-bad-5x13-tohajiilee
+Breaking Bad,169,5,14,2,2013-09-15,9.1,https://www.tvmaze.com/episodes/12251/breaking-bad-5x14-ozymandias
+Breaking Bad,169,5,15,1,2013-09-22,8.2,https://www.tvmaze.com/episodes/12252/breaking-bad-5x15-granite-state
+Breaking Bad,169,5,16,0,2013-09-29,8.0,https://www.tvmaze.com/episodes/12253/breaking-bad-5x16-felina
+Hannibal,194,3,4,9,2015-06-25,6.2,https://www.tvmaze.com/episodes/144074/hannibal-3x04-aperitivo
+Hannibal,194,3,5,8,2015-07-02,6.8,https://www.tvmaze.com/episodes/171253/hannibal-3x05-contorno
+Hannibal,194,3,6,7,2015-07-09,6.6,https://www.tvmaze.com/episodes/180513/hannibal-3x06-dolce
+Hannibal,194,3,7,6,2015-07-18,7.1,https://www.tvmaze.com/episodes/157281/hannibal-3x07-digestivo
+Hannibal,194,3,8,5,2015-07-25,6.8,https://www.tvmaze.com/episodes/174131/hannibal-3x08-the-great-red-dragon
+Hannibal,194,3,9,4,2015-08-01,6.7,https://www.tvmaze.com/episodes/185620/hannibal-3x09-and-the-woman-clothed-with-the-sun
+Hannibal,194,3,10,3,2015-08-08,6.8,https://www.tvmaze.com/episodes/185621/hannibal-3x10-and-the-woman-clothed-in-sun
+Hannibal,194,3,11,2,2015-08-15,6.6,https://www.tvmaze.com/episodes/174134/hannibal-3x11-and-the-beast-from-the-sea
+Hannibal,194,3,12,1,2015-08-22,7.1,https://www.tvmaze.com/episodes/201569/hannibal-3x12-the-number-of-the-beast-is-666
+Hannibal,194,3,13,0,2015-08-29,8.0,https://www.tvmaze.com/episodes/201570/hannibal-3x13-the-wrath-of-the-lamb
+Lost,123,6,9,9,2010-03-23,8.9,https://www.tvmaze.com/episodes/10251/lost-6x09-ab-aeterno
+Lost,123,6,10,8,2010-03-30,7.2,https://www.tvmaze.com/episodes/10252/lost-6x10-the-package
+Lost,123,6,11,7,2010-04-06,8.4,https://www.tvmaze.com/episodes/10253/lost-6x11-happily-ever-after
+Lost,123,6,12,6,2010-04-13,7.8,https://www.tvmaze.com/episodes/10254/lost-6x12-everybody-loves-hugo
+Lost,123,6,13,5,2010-04-20,7.5,https://www.tvmaze.com/episodes/10255/lost-6x13-the-last-recruit
+Lost,123,6,14,4,2010-05-04,8.5,https://www.tvmaze.com/episodes/10256/lost-6x14-the-candidate
+Lost,123,6,15,3,2010-05-11,7.8,https://www.tvmaze.com/episodes/10257/lost-6x15-across-the-sea
+Lost,123,6,16,2,2010-05-18,7.9,https://www.tvmaze.com/episodes/10258/lost-6x16-what-they-died-for
+Lost,123,6,17,1,2010-05-23,8.3,https://www.tvmaze.com/episodes/10259/lost-6x17-the-end-1
+Lost,123,6,18,0,2010-05-23,7.9,https://www.tvmaze.com/episodes/10260/lost-6x18-the-end-2
+Sherlock,335,1,3,9,2010-08-08,8.5,https://www.tvmaze.com/episodes/32180/sherlock-1x03-the-great-game
+Sherlock,335,2,1,8,2012-01-01,8.7,https://www.tvmaze.com/episodes/32181/sherlock-2x01-a-scandal-in-belgravia
+Sherlock,335,2,2,7,2012-01-08,7.9,https://www.tvmaze.com/episodes/32182/sherlock-2x02-the-hounds-of-baskerville
+Sherlock,335,2,3,6,2012-01-15,8.6,https://www.tvmaze.com/episodes/32183/sherlock-2x03-the-reichenbach-fall
+Sherlock,335,3,1,5,2014-01-01,8.1,https://www.tvmaze.com/episodes/32184/sherlock-3x01-the-empty-hearse
+Sherlock,335,3,2,4,2014-01-05,8.1,https://www.tvmaze.com/episodes/32185/sherlock-3x02-the-sign-of-three
+Sherlock,335,3,3,3,2014-01-12,8.1,https://www.tvmaze.com/episodes/32186/sherlock-3x03-his-last-vow
+Sherlock,335,4,1,2,2017-01-01,7.3,https://www.tvmaze.com/episodes/941297/sherlock-4x01-the-six-thatchers
+Sherlock,335,4,2,1,2017-01-08,7.9,https://www.tvmaze.com/episodes/941298/sherlock-4x02-the-lying-detective
+Sherlock,335,4,3,0,2017-01-15,7.4,https://www.tvmaze.com/episodes/1004191/sherlock-4x03-the-final-problem
+The Sopranos,527,6,12,9,2006-06-04,7.8,https://www.tvmaze.com/episodes/47916/the-sopranos-6x12-kaisha
+The Sopranos,527,6,13,8,2007-04-08,8.0,https://www.tvmaze.com/episodes/47917/the-sopranos-6x13-soprano-home-movies
+The Sopranos,527,6,14,7,2007-04-15,7.8,https://www.tvmaze.com/episodes/47918/the-sopranos-6x14-stage-5
+The Sopranos,527,6,15,6,2007-04-22,7.6,https://www.tvmaze.com/episodes/47919/the-sopranos-6x15-remember-when
+The Sopranos,527,6,16,5,2007-04-29,6.7,https://www.tvmaze.com/episodes/47920/the-sopranos-6x16-chasing-it
+The Sopranos,527,6,17,4,2007-05-06,8.1,https://www.tvmaze.com/episodes/47921/the-sopranos-6x17-walk-like-a-man
+The Sopranos,527,6,18,3,2007-05-13,8.0,https://www.tvmaze.com/episodes/47922/the-sopranos-6x18-kennedy-and-heidi
+The Sopranos,527,6,19,2,2007-05-20,8.4,https://www.tvmaze.com/episodes/47923/the-sopranos-6x19-the-second-coming
+The Sopranos,527,6,20,1,2007-06-03,8.7,https://www.tvmaze.com/episodes/47924/the-sopranos-6x20-the-blue-comet
+The Sopranos,527,6,21,0,2007-06-10,7.2,https://www.tvmaze.com/episodes/47925/the-sopranos-6x21-made-in-america
+Killing Eve,22904,3,7,9,2020-05-24,8.0,https://www.tvmaze.com/episodes/1842741/killing-eve-3x07-beautiful-monster
+Killing Eve,22904,3,8,8,2020-05-31,7.8,https://www.tvmaze.com/episodes/1842742/killing-eve-3x08-are-you-leading-or-am-i
+Killing Eve,22904,4,1,7,2022-02-20,7.0,https://www.tvmaze.com/episodes/2238307/killing-eve-4x01-just-dunk-me
+Killing Eve,22904,4,2,6,2022-02-27,6.8,https://www.tvmaze.com/episodes/2238557/killing-eve-4x02-dont-get-eaten
+Killing Eve,22904,4,3,5,2022-03-06,7.5,https://www.tvmaze.com/episodes/2286042/killing-eve-4x03-a-rainbow-in-beige-boots
+Killing Eve,22904,4,4,4,2022-03-13,7.5,https://www.tvmaze.com/episodes/2286043/killing-eve-4x04-its-agony-and-im-ravenous
+Killing Eve,22904,4,5,3,2022-03-20,7.3,https://www.tvmaze.com/episodes/2286044/killing-eve-4x05-dont-get-attached
+Killing Eve,22904,4,6,2,2022-03-27,7.3,https://www.tvmaze.com/episodes/2298864/killing-eve-4x06-oh-goodie-im-the-winner
+Killing Eve,22904,4,7,1,2022-04-03,7.2,https://www.tvmaze.com/episodes/2298865/killing-eve-4x07-making-dead-things-look-nice
+Killing Eve,22904,4,8,0,2022-04-10,6.3,https://www.tvmaze.com/episodes/2298866/killing-eve-4x08-hello-losers
+Dexter,161,8,3,9,2013-07-14,7.6,https://www.tvmaze.com/episodes/11682/dexter-8x03-whats-eating-dexter-morgan
+Dexter,161,8,4,8,2013-07-21,7.6,https://www.tvmaze.com/episodes/11683/dexter-8x04-scar-tissue
+Dexter,161,8,5,7,2013-07-28,7.5,https://www.tvmaze.com/episodes/11684/dexter-8x05-this-little-piggy
+Dexter,161,8,6,6,2013-08-04,7.4,https://www.tvmaze.com/episodes/11685/dexter-8x06-a-little-reflection
+Dexter,161,8,7,5,2013-08-11,7.4,https://www.tvmaze.com/episodes/11686/dexter-8x07-dress-code
+Dexter,161,8,8,4,2013-08-18,7.9,https://www.tvmaze.com/episodes/11687/dexter-8x08-are-we-there-yet
+Dexter,161,8,9,3,2013-08-25,7.3,https://www.tvmaze.com/episodes/11688/dexter-8x09-make-your-own-kind-of-music
+Dexter,161,8,10,2,2013-09-08,7.2,https://www.tvmaze.com/episodes/11689/dexter-8x10-goodbye-miami
+Dexter,161,8,11,1,2013-09-15,7.2,https://www.tvmaze.com/episodes/11690/dexter-8x11-monkey-in-a-box
+Dexter,161,8,12,0,2013-09-22,5.6,https://www.tvmaze.com/episodes/11691/dexter-8x12-remember-the-monsters
+Game of Thrones,82,7,4,9,2017-08-06,8.1,https://www.tvmaze.com/episodes/1221412/game-of-thrones-7x04-the-spoils-of-war
+Game of Thrones,82,7,5,8,2017-08-13,7.7,https://www.tvmaze.com/episodes/1221413/game-of-thrones-7x05-eastwatch
+Game of Thrones,82,7,6,7,2017-08-20,8.0,https://www.tvmaze.com/episodes/1221414/game-of-thrones-7x06-beyond-the-wall
+Game of Thrones,82,7,7,6,2017-08-27,8.1,https://www.tvmaze.com/episodes/1221415/game-of-thrones-7x07-the-dragon-and-the-wolf
+Game of Thrones,82,8,1,5,2019-04-14,7.0,https://www.tvmaze.com/episodes/1590943/game-of-thrones-8x01-winterfell
+Game of Thrones,82,8,2,4,2019-04-21,7.0,https://www.tvmaze.com/episodes/1623964/game-of-thrones-8x02-a-knight-of-the-seven-kingdoms
+Game of Thrones,82,8,3,3,2019-04-28,7.2,https://www.tvmaze.com/episodes/1623965/game-of-thrones-8x03-the-long-night
+Game of Thrones,82,8,4,2,2019-05-05,6.1,https://www.tvmaze.com/episodes/1623966/game-of-thrones-8x04-the-last-of-the-starks
+Game of Thrones,82,8,5,1,2019-05-12,6.2,https://www.tvmaze.com/episodes/1623967/game-of-thrones-8x05-the-bells
+Game of Thrones,82,8,6,0,2019-05-19,5.3,https://www.tvmaze.com/episodes/1623968/game-of-thrones-8x06-the-iron-throne
+House of Cards,175,5,12,9,2017-05-30,5.8,https://www.tvmaze.com/episodes/1185038/house-of-cards-5x12-chapter-64
+House of Cards,175,5,13,8,2017-05-30,5.6,https://www.tvmaze.com/episodes/1185039/house-of-cards-5x13-chapter-65
+House of Cards,175,6,1,7,2018-11-02,5.6,https://www.tvmaze.com/episodes/1421350/house-of-cards-6x01-chapter-66
+House of Cards,175,6,2,6,2018-11-02,5.4,https://www.tvmaze.com/episodes/1510280/house-of-cards-6x02-chapter-67
+House of Cards,175,6,3,5,2018-11-02,5.4,https://www.tvmaze.com/episodes/1510281/house-of-cards-6x03-chapter-68
+House of Cards,175,6,4,4,2018-11-02,5.9,https://www.tvmaze.com/episodes/1510282/house-of-cards-6x04-chapter-69
+House of Cards,175,6,5,3,2018-11-02,5.3,https://www.tvmaze.com/episodes/1510283/house-of-cards-6x05-chapter-70
+House of Cards,175,6,6,2,2018-11-02,5.4,https://www.tvmaze.com/episodes/1510284/house-of-cards-6x06-chapter-71
+House of Cards,175,6,7,1,2018-11-02,5.1,https://www.tvmaze.com/episodes/1510285/house-of-cards-6x07-chapter-72
+House of Cards,175,6,8,0,2018-11-02,4.9,https://www.tvmaze.com/episodes/1510286/house-of-cards-6x08-chapter-73
