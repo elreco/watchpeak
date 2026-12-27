@@ -33,7 +33,7 @@ function graph(data: PageData) {
 
 test('Plan du site et guide des robots limités aux URL publiques stables', () => {
   const map = sitemap(origin)
-  assert.equal(new Set(indexPaths).size, 13 + picks.length)
+  assert.equal(new Set(indexPaths).size, 14 + picks.length)
   assert.deepEqual(
     Array.from(map.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]),
     indexPaths.flatMap((p) => locales.map((l) => origin + localURL(p, l))),

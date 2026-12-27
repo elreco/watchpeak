@@ -9,6 +9,8 @@ Watch Peak is an open-source ratings aggregator for **TV shows, movies, video ga
   &nbsp; · &nbsp;
   <a href="https://www.watchpeak.app/title/series-tt0903747?lang=en">Try a heatmap</a>
   &nbsp; · &nbsp;
+  <a href="https://www.watchpeak.app/install?lang=en">Install the web app</a>
+  &nbsp; · &nbsp;
   <a href="https://www.watchpeak.app/api?lang=en">API &amp; MCP</a>
   &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a>
@@ -18,7 +20,9 @@ Watch Peak is an open-source ratings aggregator for **TV shows, movies, video ga
 
 Open [Watch Peak](https://www.watchpeak.app/) in your browser. When installation is available, choose **Install Watch Peak** in the mobile menu or the page footer. On iPhone and iPad, open Safari and choose **Share → Add to Home Screen → Add**.
 
-The installed app opens in its own window and follows the same releases as the website. Ratings and the Studio require a connection. If you lose connectivity, the offline screen lets you retry the same page. The service worker never saves account pages, API responses or drafts.
+The installed app opens in its own window and follows the same releases as the website. Fresh ratings and the Studio require a connection. If you lose connectivity, the offline screen lets you retry the same page. The service worker never saves account pages, API responses or drafts.
+
+Use the download button beside a title’s rating sources to save its public scores and episode grid. [Offline titles](https://www.watchpeak.app/offline?lang=en) are local to the device and may be cleared by your browser. Open a title online to update its copy.
 
 ## Explore the ratings
 

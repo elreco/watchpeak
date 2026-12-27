@@ -13,6 +13,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     ? { copyPublicDir: false }
     : {
         rolldownOptions: {
+          input: ['index.html', 'offline.html'],
           output: {
             codeSplitting: { groups: [{ name: 'supabase', test: /node_modules\/@supabase\// }] },
           },

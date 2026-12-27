@@ -28,6 +28,7 @@ import { legacyDestination, legacyMatch } from './legacy.ts'
 import { cacheTime, optional } from './network.ts'
 import { htmlPage, resolvePage, redirectPath } from './html.ts'
 import { robots, guide, sitemap, isPublic } from './seo.ts'
+import { manifest, installQR, buildWorker } from './pwa.ts'
 import { standing } from './directory.ts'
 import { type PageData } from '../shared/pages.ts'
 import { picks } from '../shared/picks.ts'
@@ -60,7 +61,7 @@ app.use((_req, res, next) => {
   if (prod)
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; " +
+      "default-src 'self'; worker-src 'self'; manifest-src 'self'; " +
         (config?.appleServiceId
           ? "script-src 'self' https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/; "
           : '') +
@@ -216,6 +217,22 @@ app.post('/mcp', mcp)
 app.all('/mcp', (_req, res) => res.set('Allow', 'POST').sendStatus(405))
 app.use(['/v1', '/ui'], (_req, res) => res.sendStatus(404))
 const origin = new URL((!personal && process.env.PUBLIC_URL) || 'http://127.0.0.1:' + port).origin
+app.get('/manifest.webmanifest', (req, res) =>
+  res
+    .type('application/manifest+json')
+    .set('Cache-Control', 'no-cache')
+    .send(manifest(language(req.query.lang))),
+)
+const codes = new Map<string, string>()
+app.get('/brand/install.svg', (req, res) => {
+  const locale = language(req.query.lang)
+  if (!codes.has(locale)) codes.set(locale, installQR(origin, locale))
+  res.type('svg').set('Cache-Control', 'public, max-age=3600').send(codes.get(locale))
+})
+app.use(['/offline', '/offline.html', '/sw.js'], (_req, res, next) => {
+  res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-cache' })
+  next()
+})
 const schema = openapi(origin)
 app.get('/openapi.json', (_req, res) => res.set('Cache-Control', 'public, max-age=600').json(schema))
 let publishedMap: { chart: ReturnType<typeof publishedDaily>; xml: string } | undefined
@@ -245,6 +262,10 @@ type Renderer = (page: PageData) => string
 let layout: () => Promise<{ template: string; render: Renderer }>
 if (prod) {
   const template = await readFile('dist/index.html', 'utf-8')
+  const offline = await readFile('dist/offline.html', 'utf-8')
+  const worker = await buildWorker(offline)
+  app.get('/offline', (_req, res) => res.type('html').send(offline))
+  app.get('/sw.js', (_req, res) => res.type('js').send(worker))
   const { render } = await import(new URL('../dist-ssr/ssr.js', import.meta.url).href)
   layout = async () => ({ template, render })
   app.use(
@@ -256,6 +277,11 @@ if (prod) {
   const vite = await (
     await import('vite')
   ).createServer({ configLoader: 'native', server: { middlewareMode: true }, appType: 'custom' })
+  app.get('/offline', async (_req, res) =>
+    res
+      .type('html')
+      .send(await vite.transformIndexHtml('/offline.html', await readFile('offline.html', 'utf8'))),
+  )
   app.use(vite.middlewares)
   layout = async () => ({
     template: await vite.transformIndexHtml('/', await readFile('index.html', 'utf-8')),
@@ -299,7 +325,7 @@ app.get('/{*path}', async (req, res) => {
     req.hostname === process.env.FLY_APP_NAME + '.fly.dev' &&
     req.hostname !== new URL(origin).hostname &&
     (path === '/' ||
-      /^\/(?:title|person|explore|rankings|compare|api|methodology|pricing)(?:\/|$)/.test(path))
+      /^\/(?:title|person|explore|rankings|compare|api|methodology|pricing|install)(?:\/|$)/.test(path))
   ) {
     // Keep callbacks on their original host and forward only public display parameters.
     const query = req.originalUrl.slice(req.path.length)

@@ -96,6 +96,7 @@ export const indexPaths = [
   '/methodology',
   '/api',
   '/pricing',
+  '/install',
   ...picks.map(titlePath),
 ]
 export const otherPaths = [

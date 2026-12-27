@@ -57,6 +57,10 @@ const copy: Record<string, [string, string]> = {
     'Comparez les offres Plus, Creator et Studio. Les notes et une première campagne de vote sont gratuites.',
   ],
   '/studio': ['Studio de partage | Watch Peak', 'Studio de partage'],
+  '/install': [
+    'Installer Watch Peak sur iPhone, Android et ordinateur',
+    'Ajoute Watch Peak à ton écran d’accueil et garde tes grilles de notes à portée de main, même sans connexion.',
+  ],
   '/workspace': ['Mon espace | Watch Peak', 'Mon espace'],
   '/poll': ['Vote de la communauté | Watch Peak', 'Vote de la communauté'],
   '/watchlist': ['Ma liste | Watch Peak', 'Vos titres enregistrés sur Watch Peak.'],
@@ -141,6 +145,7 @@ function metadata(page: PageData) {
     if (
       path === '/' ||
       path === '/api' ||
+      path === '/install' ||
       path === '/compare' ||
       path === '/methodology' ||
       path === '/pricing'
@@ -346,13 +351,15 @@ function structured(page: PageData, name: string, description: string) {
   } else
     crumbs.push({
       name: tr(
-        path === '/compare'
-          ? 'Comparer des titres'
-          : path === '/pricing'
-            ? 'Offres et tarifs'
-            : path === '/methodology'
-              ? 'Sources et méthode'
-              : 'API et MCP',
+        path === '/install'
+          ? 'Installer Watch Peak'
+          : path === '/compare'
+            ? 'Comparer des titres'
+            : path === '/pricing'
+              ? 'Offres et tarifs'
+              : path === '/methodology'
+                ? 'Sources et méthode'
+                : 'API et MCP',
       ),
       item: url,
     })

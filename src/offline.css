@@ -1,0 +1,134 @@
+.library {
+  max-width: 860px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 0 42px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+}
+.library header,
+.copyHeading,
+.copyRatings > div,
+.copyList a,
+.library header > span {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.library header {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-bottom: var(--s5);
+  border-bottom: 1px solid var(--stroke);
+  margin-bottom: var(--s3);
+}
+.library header .brand {
+  font-size: 1.14rem;
+}
+.library header .brand svg {
+  width: 34px;
+}
+.library header > span {
+  font-size: var(--small);
+  color: var(--primary-hover);
+  gap: 6px;
+}
+.library header > span svg {
+  width: 16px;
+}
+.library h1 {
+  font-size: clamp(1.7rem, 5vw, 2.4rem);
+}
+.library :is(small, p) {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.library .button {
+  text-decoration: none;
+  gap: var(--s2);
+}
+.library .actions {
+  margin-top: var(--s2);
+}
+.copyHeading {
+  max-width: 100%;
+  gap: var(--s4);
+}
+.copyHeading .ratingTile {
+  width: 64px;
+}
+.copyEmpty {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s3);
+  padding-block: 36px;
+}
+.copyEmpty svg {
+  color: var(--primary);
+}
+.copyEmpty p {
+  max-width: 42ch;
+}
+.copyList,
+.copyRatings,
+.copySeasons {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+.copyList a,
+.copyRatings > div {
+  padding: 14px;
+  text-decoration: none;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  overflow-wrap: anywhere;
+}
+.copyList a:hover {
+  background: var(--raised);
+  border-color: var(--edge);
+}
+.copyList small {
+  display: block;
+  margin-top: 3px;
+}
+.copyList .ratingTile {
+  width: 44px;
+}
+.copyList svg {
+  margin-left: auto;
+  color: var(--quiet);
+  flex: none;
+}
+.copyRatings {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.copyRatings > div {
+  justify-content: space-between;
+}
+.copyRatings .ratingTile {
+  width: 36px;
+}
+.copySeasons {
+  gap: var(--s5);
+}
+.copySeasons h3 {
+  font-size: var(--body);
+}
+.copyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.copyGrid small {
+  display: block;
+  margin-bottom: 3px;
+  text-align: center;
+}

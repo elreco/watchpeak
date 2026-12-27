@@ -34,6 +34,7 @@ import { voteText } from '../shared/votes.ts'
 import { visit } from './Catalog.tsx'
 import { Button, IconButton } from './ui/components.tsx'
 import { Artwork } from './ui/feedback.tsx'
+import { SaveOffline } from './SaveOffline.tsx'
 
 const featured = [home, 'series-tt11280740', 'movie-tt0816692', 'game-1245620', 'series-tt0944947']
 export function Score({ value }: { value: number | null }) {
@@ -169,11 +170,12 @@ export function Hero({
           </div>
           <div className="fresh">
             {discuss && (
-              <a href="#discussion" className="socialLink discussJump">
+              <a href="#discussion" className="socialLink discussJump" aria-label={tr('Discussions')}>
                 <MessageCircle />
-                {tr('Discussions')}
+                <span>{tr('Discussions')}</span>
               </a>
             )}
+            {!title.imdbDaily?.personal && <SaveOffline key={title.id} title={title} />}
             <Button
               aria-label={tr('Actualiser les notes')}
               title={tr('Actualiser les notes')}

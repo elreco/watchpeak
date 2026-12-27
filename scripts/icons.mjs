@@ -30,3 +30,13 @@ const icons = sizes.map((size, i) => {
 writeFileSync('public/favicon.ico', Buffer.concat([header, ...icons]))
 writeFileSync('public/brand/icon-32.png', png(32))
 writeFileSync('public/apple-touch-icon.png', png(180, true))
+for (const size of [192, 512]) writeFileSync('public/brand/app-' + size + '.png', png(size))
+
+// Keep the entire mark inside the central 80% diameter under every Android mask.
+const adaptive = base
+  .replace(/<rect [^>]+>/, '<rect width="48" height="48" fill="#5437bd"/>')
+  .replace('translate(3 6)', 'translate(7.2 9.6) scale(.8)')
+writeFileSync(
+  'public/brand/maskable-512.png',
+  new Resvg(adaptive, { fitTo: { mode: 'width', value: 512 } }).render().asPng(),
+)

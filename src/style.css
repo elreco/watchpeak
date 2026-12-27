@@ -5,6 +5,7 @@
 @import './catalog.css';
 @import './home.css';
 @import './navigation.css';
+@import './pwa.css';
 
 :root {
   --hero-height: 246px;

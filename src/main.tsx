@@ -2,18 +2,14 @@ import { redirectAnchor } from '../shared/redirects.ts'
 import { language, localURL } from '../shared/locale.ts'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './App.tsx'
+import { startPWA } from './pwa.ts'
 import type { PageData } from '../shared/pages.ts'
 import './style.css'
 import './votes.css'
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(() => {
-    // Storage restrictions must not prevent the regular website from starting.
-  })
-}
-
 const element = document.getElementById('root')!
 const page: PageData = JSON.parse(document.getElementById('wp-page')!.textContent!)
+startPWA()
 const migrated = redirectAnchor(page.path, location.hash)
 if (migrated) {
   history.replaceState(history.state, '', migrated)

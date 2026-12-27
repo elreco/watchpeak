@@ -3,6 +3,7 @@
 !package.json
 !package-lock.json
 !index.html
+!offline.html
 !tsconfig.json
 !vite.config.ts
 !src/**

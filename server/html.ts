@@ -1,7 +1,7 @@
 import { isSocialPath } from '../shared/social.ts'
 import { spotlightTrends } from '../shared/trends.ts'
 import { comparisonPath, comparisonState } from '../shared/compare.ts'
-import { language, languages, localTitle } from '../shared/locale.ts'
+import { language, languages, localTitle, localURL } from '../shared/locale.ts'
 import { setTimeout, clearTimeout } from 'node:timers'
 import {
   type PageData,
@@ -70,6 +70,7 @@ async function resolveContent(
     const comparison = comparisonState(params)
     return { ...base, selection: directory(), query: comparisonPath(comparison).split('?')[1] }
   }
+  if (path === '/install') return base
   if (path === '/') {
     const deadline = Date.now() + 650
     const popular = await within(optional(trending()), 650)
@@ -129,7 +130,14 @@ async function resolveContent(
 export function htmlPage(template: string, page: PageData, markup: string) {
   const html = template
     .replace('<html lang="fr">', '<html lang="' + languages[page.locale ?? 'fr'].tag + '">')
-    .replace('<!--page-head-->', () => pageHead(page))
+    .replace(
+      '<!--page-head-->',
+      () =>
+        '<link rel="manifest" href="' +
+        localURL('/manifest.webmanifest', page.locale) +
+        '" />\n' +
+        pageHead(page),
+    )
   return html
     .replace('<!--app-shell-->', () => markup)
     .replace(

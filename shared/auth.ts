@@ -24,6 +24,7 @@ export function returnPathAfterLogin(raw: string | null) {
       '/methodology',
       '/api',
       '/pricing',
+      '/install',
       '/workspace',
       '/studio',
       '/poll',

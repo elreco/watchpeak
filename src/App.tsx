@@ -18,6 +18,7 @@ import { Method, Footer, TitleOverview } from './Reference.tsx'
 import { type PageData, titleIdFromPath } from '../shared/pages.ts'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
 import { SiteHeader } from './SiteHeader.tsx'
+import { Install } from './Install.tsx'
 import { type Episode, keyOf, mergeCommunity } from '../shared/model.ts'
 import { ListStatus, WatchlistPage } from './WatchlistPage.tsx'
 import { Account, Rate, useAccount, profileInitial } from './account.tsx'
@@ -186,6 +187,8 @@ function Page({ page }: { page: PageData }) {
           search={search}
           saveFailed={saveFailed}
         />
+      ) : path === '/install' ? (
+        <Install />
       ) : isSocialPath(path) ? (
         <Community account={account} signIn={signIn} path={path} />
       ) : path === '/watchlist' ? (

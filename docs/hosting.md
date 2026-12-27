@@ -2,6 +2,14 @@
 
 Utiliser Node.js 24, copier `.env.example` dans `.env` et exécuter `npm ci`, puis `npm run dev`. Le serveur local écoute sur http://127.0.0.1:8080. Sans configuration externe, on peut explorer le catalogue et consulter les sources accessibles sans clé. Le site signale les notes indisponibles.
 
+## Application web installable
+
+Définir `PUBLIC_URL` avec l’origine HTTPS du site. Lancer `npm run build` puis `npm start` et ouvrir `/install`. Le serveur génère le QR code sur place à partir de cette origine. En local, utiliser `http://localhost:8080` ou `http://127.0.0.1:8080`. La commande de développement laisse le service worker désactivé pour éviter de conserver les fichiers de travail.
+
+Servir `/manifest.webmanifest`, `/sw.js` et `/offline` à la racine sans redirection vers la page d’accueil. Respecter les directives de cache du serveur. Le service worker installe une version complète du lecteur en arrière-plan. Fermer les onglets et rouvrir l’application pour passer à la nouvelle version. Une mise à jour ne recharge jamais un formulaire ouvert.
+
+La navigation demande les pages au serveur. En cas de coupure, le lecteur peut afficher les fiches explicitement enregistrées sur l’appareil. Il conserve les notes publiques et la moyenne de chaque épisode dans le stockage local, avec un budget total d’un million de caractères. Les copies restent visibles sur cet appareil après déconnexion. On peut les actualiser ou les retirer depuis la fiche et les supprimer depuis `/offline`. Le navigateur peut aussi libérer cet espace. Les favoris synchronisés, les sessions, les paiements, les commentaires et les brouillons ne font pas partie de cette copie.
+
 ## Comptes et votes
 
 Sur un projet Supabase personnel, appliquer tous les fichiers de `supabase/migrations` dans l’ordre. Le premier crée les votes et les agrégats. Le deuxième ajoute les campagnes, la gestion des abonnements et l’historique. Le troisième ajoute la liste privée et sa fonction de synchronisation. Sur une base existante, appliquer uniquement les migrations manquantes. La suppression d’un utilisateur entraîne celle de ses données liées. La migration ne crée et ne supprime aucun utilisateur.

@@ -2,7 +2,7 @@ import { LanguagePicker } from './LanguagePicker.tsx'
 import { InstallApp } from './InstallApp.tsx'
 import { useLocale } from './Locale.tsx'
 import { Source } from './ui/Source.tsx'
-import { ArrowRight, ChevronRight, CodeXml } from 'lucide-react'
+import { ArrowRight, ChevronRight, CodeXml, FolderDown } from 'lucide-react'
 import { RatingTile } from './ui/RatingTile.tsx'
 import { code } from '../shared/analytics.ts'
 import { categoryPath, kinds, overview, episodeLeaders, titlePath } from '../shared/pages.ts'
@@ -236,6 +236,10 @@ export function Footer() {
         <p>{tr('Notes, épisodes et classements de séries, films, jeux vidéo et animés.')}</p>
         <LanguagePicker />
         <InstallApp />
+        <a href={local('/offline')}>
+          <FolderDown />
+          {tr('Mes fiches hors ligne')}
+        </a>
         <div className="gameCredit">
           {tr('Notes de jeux vidéo')}
           <a href="https://www.igdb.com/">

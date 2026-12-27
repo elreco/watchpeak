@@ -1,0 +1,487 @@
+/* Safe insets also apply when the site runs in a landscape browser tab. */
+body {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  padding-bottom: calc(var(--dock, 0px) + env(safe-area-inset-bottom, 0px));
+}
+:root {
+  scroll-padding-bottom: calc(var(--dock, 0px) + env(safe-area-inset-bottom, 0px) + 10px);
+}
+dialog[open] {
+  max-width: calc(100vw - 16px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right)));
+  max-height: min(
+    var(--dialog-max, 90dvh),
+    calc(100dvh - 16px - 2 * max(env(safe-area-inset-top), env(safe-area-inset-bottom)))
+  );
+}
+dialog.wide {
+  --dialog-max: 96dvh;
+}
+.appBack,
+.appDock {
+  display: none;
+}
+@media (width < 59rem) {
+  :root[data-standalone] .appBack {
+    display: grid;
+    place-content: center;
+    height: 44px;
+    min-width: 40px;
+    margin-left: -10px;
+    color: var(--primary-hover);
+    border-radius: var(--r-sm);
+  }
+  :root[data-standalone] .appBack:active {
+    background: var(--tint);
+  }
+}
+.headerRow .navPanel a[href^='/install'],
+footer.foot a.installLink {
+  color: var(--primary-hover);
+}
+.headerRow .navPanel a[href^='/install'] svg:first-child {
+  color: currentColor;
+}
+footer.foot .installLink,
+.deviceLink,
+.connectionHint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--primary-hover);
+}
+footer.foot .installLink {
+  min-height: 42px;
+  padding: 8px 13px;
+  border-radius: var(--r-sm);
+  background: var(--tint);
+  white-space: normal;
+}
+footer.foot .installLink:hover {
+  background: var(--secondary-hover);
+}
+footer.foot svg.lucide,
+.deviceLink svg,
+.connectionHint svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.connectionHint {
+  font-size: var(--small);
+  background: var(--raised);
+  justify-content: center;
+  padding: 10px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.connectionHint a {
+  color: var(--primary-hover);
+}
+@media (width < 59rem) {
+  :root[data-standalone] {
+    --dock: 62px;
+  }
+  :root[data-standalone] .appDock {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    inset: auto 0 0;
+    height: calc(var(--dock) + env(safe-area-inset-bottom, 0px));
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
+    z-index: 19;
+    border-top: 1px solid var(--stroke);
+    background-color: var(--canvas);
+    box-shadow: 0 -8px 24px #08080d33;
+  }
+  .appDock a {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: clamp(0.61rem, 2.85vw, 0.75rem);
+    font-weight: 600;
+    text-decoration: none;
+    outline-offset: -3px;
+  }
+  .appDock svg {
+    width: 21px;
+    height: 21px;
+  }
+  .appDock a[aria-current] {
+    color: var(--primary-hover);
+  }
+  .appDock a[aria-current] svg {
+    fill: var(--tint);
+    stroke-width: 2.4;
+  }
+  .appDock a:active {
+    background: var(--tint);
+  }
+  :root[data-standalone] .navPanel {
+    max-height: calc(100dvh - var(--nav-offset) - 24px - var(--dock) - env(safe-area-inset-bottom, 0px));
+  }
+  :root[data-standalone] :is(.listUndo, .saveIssue) {
+    bottom: calc(12px + var(--dock) + env(safe-area-inset-bottom, 0px));
+  }
+  :root[data-standalone] .headerRow:has(.appBack) .brand svg {
+    display: none;
+  }
+  :root[data-standalone] .headerRow:has(.appBack) .brand {
+    margin-right: auto;
+  }
+}
+.saveForLater .buttonContent > span {
+  display: none;
+}
+/* Keep the horizontal rail for scores. Give actions their own touch targets. */
+@media (width <= 560px) {
+  .rail .sourceCard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .rail .sourceCard .fresh {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    gap: 2px;
+    border-top: 1px solid var(--stroke);
+  }
+  .rail .sourceCard .fresh :is(.button, .discussJump) {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 0;
+    min-height: 44px;
+    font-size: var(--micro);
+    justify-content: center;
+  }
+  .rail .sourceCard .fresh .buttonContent > span {
+    display: inline;
+  }
+  .rail .sourceCard .fresh .buttonContent {
+    gap: 6px;
+  }
+}
+@media (width < 380px) {
+  .rail .sourceCard .fresh :is(.buttonContent, .discussJump) {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@media (width < 21rem) {
+  :root[data-standalone] .headerRow:has(.appBack) .brand {
+    font-size: 0.96rem;
+  }
+}
+@media (height < 30rem) {
+  :root[data-standalone] {
+    --dock: 0px;
+  }
+  :root[data-standalone] .appDock {
+    display: none;
+  }
+}
+@media (width < 59rem) and (hover: none) {
+  :root[data-standalone]:has(:is(input, textarea, [contenteditable]):focus) .appDock {
+    display: none;
+  }
+}
+
+.installPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 0.94fr);
+  align-items: center;
+  gap: 6%;
+  max-width: 1120px;
+  padding-block: clamp(42px, 8svh, 108px);
+  min-height: calc(92svh - var(--nav-offset));
+}
+.installGuide {
+  min-width: 0;
+}
+.installEyebrow,
+.installOffline a,
+.installQR span {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--primary-hover);
+  font-weight: 680;
+}
+.installEyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: var(--micro);
+}
+.installEyebrow svg,
+.installOffline a svg {
+  width: 17px;
+  height: 17px;
+}
+.installGuide h1 {
+  margin: var(--s4) 0;
+  font-size: clamp(2.1rem, 3.5vw, 3.25rem);
+}
+.installGuide > p {
+  max-width: 49ch;
+  font-size: 1.08rem;
+  line-height: 1.52;
+  color: var(--muted);
+}
+.installGuide > .button {
+  margin-top: var(--s5);
+  text-decoration: none;
+  gap: 10px;
+}
+.installGuide > p[role='status'] {
+  font-size: var(--small);
+  color: var(--primary-hover);
+  margin-top: var(--s3);
+}
+.installGuide .switch {
+  display: inline-flex;
+  max-width: 100%;
+  margin: var(--s6) 0;
+  border-radius: var(--r-md);
+  padding: 4px;
+  background: var(--surface);
+}
+.installGuide .switch button {
+  min-height: 39px;
+  padding-inline: clamp(10px, 1.25vw, 21px);
+  border-radius: var(--r-sm);
+}
+.installSteps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--s4);
+}
+.installSteps li,
+.installOffline {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 15px;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 530;
+  line-height: 1.45;
+}
+.installSteps li > span {
+  display: grid;
+  place-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--primary-hover);
+  background: var(--tint);
+}
+.installSteps li svg,
+.installOffline > svg {
+  width: 20px;
+  height: 20px;
+}
+.installOffline {
+  border-top: 1px solid var(--stroke);
+  padding-top: var(--s5);
+  margin-top: var(--s6);
+  align-items: start;
+}
+.installOffline > svg {
+  margin: 2px auto 0;
+  color: var(--muted);
+}
+.installOffline a {
+  width: fit-content;
+  text-decoration: none;
+  font-size: var(--label);
+}
+.installOffline a:hover {
+  color: var(--text);
+}
+.installOffline p {
+  font-size: var(--small);
+  line-height: 1.48;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.appPreview {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  padding: 14px 0;
+  background: radial-gradient(ellipse closest-side, #6653c757, transparent);
+}
+.previewPhone {
+  width: clamp(247px, 23vw, 294px);
+  aspect-ratio: 0.49;
+  padding: 9px;
+  position: relative;
+  border-radius: 16% / 8%;
+  transform: rotate(7deg);
+  background: linear-gradient(116deg, #bdb3dd 1%, #555263 15%, #262431 40%, #847ca4 69%, #312c41);
+  box-shadow:
+    inset 0 0 0 1px #e6deff80,
+    inset 0 0 0 3px #8f88ae8c,
+    inset 0 0 0 9px #0a0911,
+    -8px 12px 0 -5px #29273a,
+    -22px 35px 52px #0008,
+    0 0 140px #6340d345;
+}
+.previewScreen {
+  position: relative;
+  height: 100%;
+  border-radius: 13.5% / 6.75%;
+  background: #281f57 url('/brand/summit.svg') center / cover;
+  overflow: hidden;
+  color: white;
+}
+.previewStatus {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 13px 7% 0 10%;
+  font-size: 0.78rem;
+}
+.previewStatus i {
+  position: absolute;
+  width: 28%;
+  height: 21px;
+  left: 36%;
+  border-radius: 999px;
+  background: #05050d;
+}
+.previewStatus b {
+  margin-right: auto;
+}
+.previewStatus svg {
+  width: 13px;
+  height: 13px;
+}
+.previewStatus svg:last-child {
+  width: 17px;
+  height: 17px;
+}
+.previewIcon {
+  position: absolute;
+  inset: 20% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-shadow: 0 2px 6px #160f45aa;
+  font-size: 0.86rem;
+}
+.previewIcon img {
+  width: 29%;
+  height: auto;
+  border-radius: 23%;
+  box-shadow: 0 10px 22px #210c6f61;
+  outline: 1px solid #fff4;
+  outline-offset: -1px;
+}
+.swipeHandle {
+  position: absolute;
+  bottom: 8px;
+  left: 32%;
+  width: 36%;
+  height: 4px;
+  border-radius: 4px;
+  background: white;
+}
+.installQR {
+  position: absolute;
+  bottom: 6%;
+  right: 0;
+  padding: 12px;
+  background: var(--raised);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--edge);
+  box-shadow: 0 14px 46px #07051388;
+}
+.installQR img {
+  display: block;
+  background: white;
+  border-radius: var(--r-sm);
+}
+.installQR span {
+  max-width: 132px;
+  margin-top: 10px;
+  font-size: var(--caption);
+  line-height: 1.25;
+  color: var(--text);
+}
+.installQR svg {
+  width: 20px;
+  flex: none;
+  color: var(--primary-hover);
+}
+@media (width < 52rem) {
+  main.installPage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
+    min-height: 0;
+    max-width: 540px;
+    padding-block: var(--s4);
+    align-content: start;
+  }
+  .appPreview {
+    grid-row: 1;
+    padding: 0;
+  }
+  .previewPhone {
+    display: contents;
+  }
+  .previewScreen {
+    width: 100%;
+    height: clamp(120px, 36vw, 174px);
+    border-radius: var(--r-lg);
+    background-position: center 63%;
+  }
+  .previewIcon {
+    inset: 0;
+    place-content: center;
+    padding-bottom: 10px;
+  }
+  .previewIcon img {
+    width: clamp(62px, 18vw, 82px);
+    outline-color: #fff5;
+  }
+  .installQR,
+  .previewStatus,
+  .previewIcon b,
+  .swipeHandle,
+  .installEyebrow {
+    display: none;
+  }
+  .installGuide h1 {
+    margin: 0 0 var(--s3);
+    font-size: clamp(1.62rem, 7vw, 2.18rem);
+  }
+  .installGuide > p {
+    font-size: 1rem;
+  }
+  .installGuide .switch {
+    display: flex;
+    margin-block: 20px;
+  }
+  .installGuide .switch button {
+    padding-inline: 5px;
+    flex: auto;
+    font-size: clamp(0.77rem, 3.55vw, 0.9rem);
+  }
+  .installSteps li,
+  .installOffline {
+    gap: var(--s3);
+    font-size: var(--label);
+  }
+  .installGuide > .button {
+    width: 100%;
+  }
+}

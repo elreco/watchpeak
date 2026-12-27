@@ -8,6 +8,9 @@ import {
   Columns2,
   Compass,
   CreditCard,
+  ChevronLeft,
+  FolderDown,
+  WifiOff,
   House,
   Menu,
   Search,
@@ -22,6 +25,7 @@ import { InstallApp } from './InstallApp.tsx'
 import type { Portrait } from '../shared/avatars.ts'
 import { Avatar } from './ui/Avatar.tsx'
 import { Brand } from './ui/components.tsx'
+import { useInstall } from './pwa.ts'
 
 const shortcuts = [
   ['/watchlist', 'Ma liste', Bookmark],
@@ -42,6 +46,9 @@ type HeaderProps = {
 
 export function SiteHeader({ path, kind, initial, portrait, resolving, search, account }: HeaderProps) {
   const { local, tr } = useLocale()
+  const { installed } = useInstall()
+  const [disconnected, setDisconnected] = useState(false)
+  const [back, setBack] = useState(false)
   const start = useRef<HTMLDivElement>(null)
   const compact = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -59,6 +66,7 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
     ['/', 'Accueil', House],
     ...sections,
     shortcuts[0],
+    ['/offline', 'Hors ligne', FolderDown],
     ['/workspace', 'Mon espace', UserRound],
     shortcuts[3],
     shortcuts[1],
@@ -71,6 +79,22 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
       : kind && href === categoryPath(kind)
         ? 'location'
         : undefined
+
+  useEffect(() => {
+    function sync() {
+      setDisconnected(!navigator.onLine)
+      setBack(history.length > 1 && document.referrer.startsWith(location.origin + '/'))
+    }
+    sync()
+    window.addEventListener('online', sync)
+    window.addEventListener('offline', sync)
+    window.addEventListener('pageshow', sync)
+    return () => {
+      window.removeEventListener('online', sync)
+      window.removeEventListener('offline', sync)
+      window.removeEventListener('pageshow', sync)
+    }
+  }, [])
 
   useEffect(() => {
     setMac(/Mac|iPhone|iPad/.test(navigator.platform))
@@ -120,6 +144,16 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
       <div ref={start} className="navStart" aria-hidden="true" />
       <header className="siteHeader" data-pinned={pinned}>
         <nav className="wrap headerRow" aria-label={tr('Principal')}>
+          {installed && back && path !== '/' && (
+            <button
+              type="button"
+              className="appBack"
+              aria-label={tr('Retour')}
+              onClick={() => history.back()}
+            >
+              <ChevronLeft />
+            </button>
+          )}
           <Brand home={path === '/' && !open} />
           <div className="navSections">
             {sections.map(([href, name]) => (
@@ -200,7 +234,7 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
               {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
             </button>
             <div className="navPanel" id="site-menu" hidden={!open}>
-              {open && <InstallApp />}
+              {open && <InstallApp menu close={() => setOpen(false)} />}
               {open &&
                 menu.map(([href, name, Icon]) => (
                   <a
@@ -218,6 +252,21 @@ export function SiteHeader({ path, kind, initial, portrait, resolving, search, a
           </div>
         </nav>
       </header>
+      {disconnected && (
+        <div className="connectionHint" role="status">
+          <WifiOff /> {tr('Hors ligne')} <a href={local('/offline')}>{tr('Mes fiches hors ligne')}</a>
+        </div>
+      )}
+      <nav className="appDock" aria-label={tr('Raccourcis')}>
+        {([menu[0], sections[0], sections[2], shortcuts[0], shortcuts[3]] as const).map(
+          ([href, name, Icon]) => (
+            <a key={href} href={local(href)} aria-current={current(href)}>
+              <Icon aria-hidden="true" />
+              {tr(href === '/studio' ? 'Studio' : name)}
+            </a>
+          ),
+        )}
+      </nav>
     </>
   )
 }

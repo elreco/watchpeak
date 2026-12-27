@@ -7,6 +7,12 @@ export function dated<T>(payload: T, stamp: number | undefined) {
   return payload
 }
 const cache = new Map<string, { end: number; promise: Promise<unknown> }>()
+// Expired responses were ignored on reads but could retain entire series
+// in RAM until 400 unrelated keys arrived. Keep the existing revalidation cadence.
+setInterval(() => {
+  const now = Date.now()
+  for (const [key, entry] of cache) if (entry.end <= now) cache.delete(key)
+}, 60_000).unref()
 export function cached<T>(key: string, ms: number, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key)
   if (hit && hit.end > Date.now()) return hit.promise as Promise<T>
