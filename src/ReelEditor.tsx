@@ -10,6 +10,8 @@ import {
   Film,
   Layers,
   Palette,
+  Play,
+  Square,
   Plus,
   RefreshCw,
   Search,
@@ -20,7 +22,14 @@ import { languages, locales, type Locale } from '../shared/locale.ts'
 import { allSources } from '../shared/analytics.ts'
 import { mergeCommunity, type Community } from '../shared/model.ts'
 import type { Trending } from '../shared/pages.ts'
-import { pickTrend, reelContent, reelParams, variables, type ReelConfig } from '../shared/reels.ts'
+import {
+  localDay,
+  pickTrend,
+  reelContent,
+  reelParams,
+  variables,
+  type ReelConfig,
+} from '../shared/reels.ts'
 import { palettes, shareSelection } from '../shared/shareData.ts'
 import { picks } from '../shared/picks.ts'
 import { useLocale } from './Locale.tsx'
@@ -31,10 +40,21 @@ import { useTitle, useResource } from './useResource.ts'
 import { useShareArt } from './useShareArt.ts'
 import { SharePreview } from './SharePreview.tsx'
 import type { Reel, VideoArt } from './reel.ts'
+import {
+  filters,
+  matchesMood,
+  recordings,
+  tracks,
+  trackFor,
+  type Mood,
+  type Music,
+  type Track,
+} from '../shared/reelMusic.ts'
+import { reelAudio } from './reelAudio.ts'
 
 type Form = { c: ReelConfig; patch: (value: Partial<ReelConfig>) => void }
 const nothing = () => {}
-export function useReel(c: ReelConfig, last?: string | null) {
+export function useReel(c: ReelConfig, last?: string | null, slot?: number) {
   const live = c.mode === 'trending'
   const feed = useResource<Trending>(live ? '/ui/trending' : '')
   const trend = live ? pickTrend(c, feed.data, last) : undefined
@@ -46,8 +66,8 @@ export function useReel(c: ReelConfig, last?: string | null) {
     [detail.data, votes.data],
   )
   const content = useMemo(
-    () => title && reelContent(c, title, location.origin, trend?.rank),
-    [c, title, trend?.rank],
+    () => title && reelContent(c, title, location.origin, trend?.rank, slot),
+    [c, title, trend?.rank, slot],
   )
   const { art } = useShareArt(id)
   const loading = feed.loading || detail.loading
@@ -362,8 +382,159 @@ const names = {
   rank: 'Rang',
   best: 'Meilleur épisode',
 }
-export function Appearance({ c, patch }: Form) {
+export function musicLabel(value: Music, tr: ReturnType<typeof useLocale>['tr']) {
+  if (value === 'none') return tr('Sans musique')
+  if (value === 'genre') return tr('Selon le genre du titre')
+  if (value === 'daily') return tr('Un morceau différent chaque jour')
+  return recordings[value].name
+}
+
+function Listen({ track, duration }: { track: Track; duration: number }) {
   const { tr } = useLocale()
+  const active = useRef<AbortController | null>(null)
+  const [state, set] = useState<'idle' | 'playing' | 'error'>('idle')
+  useEffect(() => () => active.current?.abort(), [])
+  async function listen() {
+    if (active.current) {
+      active.current.abort()
+      set('idle')
+      return
+    }
+    const task = new AbortController()
+    active.current = task
+    task.signal.onabort = () => {
+      active.current = null
+    }
+    try {
+      const ctx = new AudioContext()
+      task.signal.addEventListener('abort', () => void ctx.close(), { once: true })
+      set('playing')
+      await ctx.resume()
+      const source = ctx.createBufferSource()
+      source.buffer = await reelAudio(track, duration, task.signal)
+      if (task.signal.aborted) return
+      source.onended = () => {
+        if (!task.signal.aborted) {
+          task.abort()
+          set('idle')
+        }
+      }
+      source.connect(ctx.destination)
+      source.start()
+    } catch {
+      if (!task.signal.aborted) {
+        task.abort()
+        set('error')
+      }
+    }
+  }
+  return (
+    <>
+      <div className="rsLine">
+        <Button size="sm" onClick={listen}>
+          {state === 'playing' ? <Square /> : <Play />}
+          {tr(state === 'playing' ? 'Arrêter' : 'Écouter')} · {duration} s
+        </Button>
+        <small>
+          <a target="_blank" rel="noopener noreferrer" href="/music/CREDITS.md">
+            Scott Buckley · CC BY 4.0
+          </a>
+        </small>
+      </div>
+      {state === 'error' && <small role="alert">{tr('Écoute indisponible.')}</small>}
+    </>
+  )
+}
+
+function MusicLibrary({
+  selected,
+  duration,
+  choose,
+  close,
+}: {
+  selected?: Track
+  duration: number
+  choose: (id: Track) => void
+  close: () => void
+}) {
+  const { tr } = useLocale()
+  const [query, search] = useState('')
+  const [mood, filter] = useState<Mood | ''>('')
+  const [preview, listen] = useState<Track | undefined>()
+  const normalize = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+  const keywords = normalize(query).trim().split(/\s+/)
+  const results = tracks.filter((id) => {
+    const r = recordings[id]
+    const text = normalize([r.name, ...r.tags].join(' '))
+    return (!mood || matchesMood(id, mood)) && keywords.every((word) => text.includes(word))
+  })
+  return (
+    <Modal label={tr('Bibliothèque musicale')} close={close} focusInput={false}>
+      <div className="rsLibrary">
+        <h2>{tr('Bibliothèque musicale')}</h2>
+        <small>Scott Buckley · CC BY 4.0</small>
+        <Field
+          type="search"
+          icon={Search}
+          label={tr('Rechercher un morceau')}
+          hideLabel
+          placeholder={tr('Rechercher un morceau')}
+          value={query}
+          onChange={(e) => {
+            search(e.target.value)
+            listen(undefined)
+          }}
+        />
+        <div className="rsLine">
+          <Choice
+            label={tr('Ambiance')}
+            value={mood || 'Tout'}
+            options={['Tout', ...filters]}
+            onChange={(v) => {
+              filter(v === 'Tout' ? '' : (v as Mood))
+              listen(undefined)
+            }}
+          />
+          <small aria-live="polite">
+            {results.length} / {tracks.length}
+          </small>
+        </div>
+        <div className="rsSongs" key={query + mood}>
+          {!results.length && <p>{tr('Aucun résultat')}</p>}
+          {results.map((id) => (
+            <div key={id} className="rsSong">
+              <div className="rsLine">
+                <button
+                  type="button"
+                  className="rsSongTitle"
+                  aria-expanded={preview === id}
+                  aria-label={tr('Écouter') + ' · ' + recordings[id].name}
+                  onClick={() => listen(preview === id ? undefined : id)}
+                >
+                  {id === selected ? <Check size={16} /> : <Play size={16} />}
+                  {recordings[id].name.split(' · ')[0]}
+                </button>
+                <Button size="sm" onClick={() => choose(id)}>
+                  {tr('Choisir')}
+                </Button>
+              </div>
+              {preview === id && <Listen key={id} track={id} duration={duration} />}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+export function Appearance({ c, patch, track }: Form & { track?: Track }) {
+  const { tr } = useLocale()
+  const [library, openLibrary] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
   function insert(key: string) {
     const el = ref.current
@@ -413,6 +584,36 @@ export function Appearance({ c, patch }: Form) {
           />
         </Control>
       </div>
+      <Control label={tr('Musique')}>
+        <Choice
+          label={tr('Musique')}
+          options={['genre', 'daily', ...(track && c.music === track ? [track] : []), 'none']}
+          value={c.music ?? 'none'}
+          renderOption={(v) => musicLabel(v as Music, tr)}
+          onChange={(v) => patch({ music: v as Music })}
+        />
+        <Button size="sm" onClick={() => openLibrary(true)}>
+          <Search />
+          {tr('Bibliothèque musicale')} · {tracks.length}
+        </Button>
+        {library && (
+          <MusicLibrary
+            selected={track}
+            duration={c.duration}
+            close={() => openLibrary(false)}
+            choose={(id) => {
+              patch({ music: id })
+              openLibrary(false)
+            }}
+          />
+        )}
+        {track && !library && (
+          <>
+            {(c.music === 'daily' || c.music === 'genre') && <small>{recordings[track].name}</small>}
+            <Listen key={track + c.duration} track={track} duration={c.duration} />
+          </>
+        )}
+      </Control>
       <div className="rsTwo">
         <Field
           label={tr('Accroche')}
@@ -469,7 +670,7 @@ export function Appearance({ c, patch }: Form) {
 }
 
 const zones = ['UTC', ...Intl.supportedValuesOf('timeZone')]
-export function Slots({ runs, zone }: { runs: number[]; zone: string }) {
+export function Slots({ runs, zone, music }: { runs: number[]; zone: string; music?: Music }) {
   const { tag, tr } = useLocale()
   const fmt = new Intl.DateTimeFormat(tag, {
     weekday: 'short',
@@ -488,7 +689,11 @@ export function Slots({ runs, zone }: { runs: number[]; zone: string }) {
       {runs.length ? (
         <ul>
           {runs.map((t) => (
-            <li key={t}>{fmt.format(t)}</li>
+            <li key={t}>
+              {fmt.format(t)}
+              {music === 'daily' &&
+                ' · ' + recordings[trackFor(music, localDay(new Date(t), zone))!].name}
+            </li>
           ))}
         </ul>
       ) : (
@@ -639,7 +844,7 @@ export function Planning({
           </Button>
         )}
       </div>
-      <Slots runs={runs} zone={c.zone} />
+      <Slots runs={runs} zone={c.zone} music={c.music} />
     </section>
   )
 }

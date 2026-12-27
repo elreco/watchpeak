@@ -1,3 +1,50 @@
+.rsLibrary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.rsLibrary h2 {
+  margin: 0 42px 0 0;
+  font-size: 1.28rem;
+}
+.rsLibrary small {
+  color: var(--muted);
+}
+.rsSongs {
+  max-height: min(45dvh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rsSong {
+  padding: 9px 5px 9px 0;
+  border-top: 1px solid var(--stroke);
+}
+.rsSong > .rsLine:first-child {
+  flex-wrap: nowrap;
+}
+.rsSongTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  flex: 1;
+  text-align: left;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 6px;
+}
+.rsSongTitle svg { color: var(--primary); flex-shrink: 0; }
+.rsSongTitle:hover,
+.rsSongTitle[aria-expanded='true'] {
+  color: var(--primary-hover);
+}
+.rsSong .rsLine + .rsLine {
+  margin-top: 10px;
+}
 .reelStudio {
   padding-block: clamp(24px, 3vw, 46px) 60px;
   max-width: 1180px;

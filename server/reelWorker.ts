@@ -10,8 +10,18 @@ import { shareArt } from './shareArt.ts'
 import { withVideo } from './reelVideo.ts'
 import { tryMediaTask } from './mediaTask.ts'
 import { displayRevision } from './imdb/runtime.ts'
-import { nextRuns, pickTrend, reelContent, type Schedule, type Publication } from '../shared/reels.ts'
+import {
+  nextRuns,
+  pickTrend,
+  reelContent,
+  type ReelConfig,
+  type Schedule,
+  type Publication,
+} from '../shared/reels.ts'
 import * as ig from './instagram.ts'
+import { recordings } from '../shared/reelMusic.ts'
+import { reviewReceipt, reviewUntil } from './reelReview.ts'
+import { pilotAccount, pilotSlots } from './reelPilot.ts'
 
 const db = serviceDb!
 type Job = Schedule & { owner: string; instagram_id: string }
@@ -30,6 +40,22 @@ export async function accountFor(owner: string): Promise<ig.IgAccount | null> {
     .maybeSingle()
     .throwOnError()
   return data
+}
+
+export async function resolveContent(c: ReelConfig, last: string | null, slot = Date.now()) {
+  const trend = c.mode === 'trending' ? pickTrend(c, await trending(), last) : undefined
+  const titleId = c.mode === 'title' ? c.titleId : trend?.card.id
+  if (!titleId) throw new ig.IgError('empty')
+  const [item, votes] = await Promise.all([detail(titleId), optional(community(titleId))])
+  if (!item || item.id !== titleId) throw new ig.IgError('empty')
+  const content = reelContent(
+    c,
+    mergeCommunity(currentTitle(item, Date.now()), votes ?? []),
+    ig.origin,
+    trend?.rank,
+    slot,
+  )
+  return { content, titleId }
 }
 
 async function run(input: Job) {
@@ -88,20 +114,11 @@ async function run(input: Job) {
     halt = false
   let last = input.last_title
   try {
-    if (!account || account.instagram_id !== instagram_id || !(await paid(owner)))
-      throw new ig.IgError('access')
+    if (!account || account.instagram_id !== instagram_id) throw new ig.IgError('access')
+    const pilot = pilotSlots(account, id, c).includes(Date.parse(scheduled))
+    if (!pilot && !(await paid(owner))) throw new ig.IgError('access')
     if (Date.now() - Date.parse(scheduled) > 20 * 60000) throw new ig.IgError('late')
-    const trend = c.mode === 'trending' ? pickTrend(c, await trending(), last) : undefined
-    const titleId = c.mode === 'title' ? c.titleId : trend?.card.id
-    if (!titleId) throw new ig.IgError('empty')
-    const [item, votes] = await Promise.all([detail(titleId), optional(community(titleId))])
-    if (!item || item.id !== titleId) throw new ig.IgError('empty')
-    const content = reelContent(
-      c,
-      mergeCommunity(currentTitle(item, Date.now()), votes ?? []),
-      ig.origin,
-      trend?.rank,
-    )
+    const { content, titleId } = await resolveContent(c, last, Date.parse(scheduled))
     await change({ title: content.model.title })
     if (!content.valid) throw new ig.IgError('empty')
     const art = await shareArt(content.title)
@@ -112,11 +129,53 @@ async function run(input: Job) {
         content.caption,
         c.feed,
         async () => {
+          if (pilot) {
+            const current = await accountFor(owner)
+            const now = Date.now()
+            const slot = Date.parse(scheduled)
+            if (
+              !current ||
+              current.sealed_token !== account.sealed_token ||
+              !pilotSlots(current, id, c, now).includes(slot) ||
+              now < slot ||
+              now - slot > 20 * 60000
+            )
+              return false
+            // Claim this specific receipt first. The final compare-and-set on
+            // the job serializes with pause, edits, disconnect and lease expiry.
+            const { data: claim } = await events()
+              .update({ status: 'publishing' })
+              .eq('id', receipt)
+              .eq('status', 'preparing')
+              .eq('schedule_id', id)
+              .eq('owner', owner)
+              .eq('instagram_id', instagram_id)
+              .eq('scheduled_at', scheduled)
+              .select('id')
+              .maybeSingle()
+              .throwOnError()
+            if (!claim) return false
+            const { data: active } = await db
+              .from('wp_reel_jobs')
+              .update({ lock_until: iso(now + 8 * 60000) })
+              .eq('id', id)
+              .eq('owner', owner)
+              .eq('instagram_id', instagram_id)
+              .eq('status', 'active')
+              .eq('revision', revision)
+              .eq('next_at', scheduled)
+              .gt('lock_until', iso())
+              .select('id')
+              .maybeSingle()
+              .throwOnError()
+            return !!active
+          }
           const { data } = await db
             .rpc('wp_reel_publish_gate', { receipt, expected: revision })
             .throwOnError()
           return data === true
         },
+        { audioName: content.settings.track && recordings[content.settings.track].name },
       )
       sent = true
       return result
@@ -130,7 +189,13 @@ async function run(input: Job) {
     const permalink = await ig.permalink(account, media_id).catch(() => null)
     if (permalink) await change({ permalink }).catch(() => {})
   } catch (e) {
-    const reason = sent ? 'uncertain' : e instanceof ig.IgError ? e.message : 'render'
+    const reason = sent
+      ? 'uncertain'
+      : e instanceof ig.IgError
+        ? e.message
+        : e instanceof Error && e.message === 'audio'
+          ? 'audio'
+          : 'render'
     const skipped = ['empty', 'late', 'cancelled'].includes(reason)
     halt = ['expired', 'access', 'uncertain', 'cancelled'].includes(reason) || !c.repeat
     await change({
@@ -153,7 +218,13 @@ export async function recordInsights(e: Receipt) {
   const next = age < hour ? 1 : age < 24 * hour ? 24 : age < 168 * hour ? 168 : null
   const measure_at = next ? iso(Date.parse(e.scheduled_at) + next * hour) : null
   try {
-    if (!a?.insights || a.instagram_id !== e.instagram_id || !(await paid(e.owner)))
+    if (
+      !a?.insights ||
+      a.instagram_id !== e.instagram_id ||
+      (!(await paid(e.owner)) &&
+        !pilotAccount(a, e.schedule_id) &&
+        (!reviewUntil(e.owner) || reviewReceipt(a) !== e.id))
+    )
       throw new ig.IgError('access')
     const metrics = await ig.insights(a, e.media_id)
     const link = e.permalink ?? (await ig.permalink(a, e.media_id).catch(() => null))

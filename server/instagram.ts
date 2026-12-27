@@ -149,7 +149,7 @@ export async function publish(
   caption: string,
   feed: boolean,
   authorize: () => Promise<boolean>,
-  pause = () => delay(60000),
+  { pause = () => delay(60000), audioName }: { pause?: () => Promise<void>; audioName?: string } = {},
 ) {
   const token = access(account)
   const user = endpoint(account.instagram_id)
@@ -158,6 +158,7 @@ export async function publish(
     token,
     new URLSearchParams({
       media_type: 'REELS',
+      ...(audioName ? { audio_name: audioName } : {}),
       video_url: videoUrl,
       caption,
       share_to_feed: String(feed),

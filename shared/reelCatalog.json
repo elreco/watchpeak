@@ -1,0 +1,3260 @@
+{
+  "a-dragons-lullaby-2023": {
+    "name": "A Dragon’s Lullaby (2023 Remaster) · Scott Buckley",
+    "sha256": "40e0861359e0becfd5effda750c3b50bda780bf8bf22cf6bfa0d169103d40eb1",
+    "offset": -33,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "brooding",
+      "dark",
+      "peaceful",
+      "sinister"
+    ]
+  },
+  "a-dragons-lullabye": {
+    "name": "A Dragon’s Lullaby · Scott Buckley",
+    "sha256": "e6c04f5a89599a41ff852e7f355fa96ec7175a374f8cb9fcea55c0072fb71fa1",
+    "offset": -91,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "dark",
+      "emotional",
+      "lonely",
+      "melancholy",
+      "mysterious",
+      "somber"
+    ]
+  },
+  "a-kind-of-hope": {
+    "name": "A Kind Of Hope · Scott Buckley",
+    "sha256": "deb792434528a2d80f427836fe737bfe14ae9ab674cb2ae0f4c8f50515fc7353",
+    "offset": 307.89,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "a-new-year": {
+    "name": "A New Year · Scott Buckley",
+    "sha256": "52c588eb86858ce8e77bc49a0326be3e83d1a7a74f769c43f79601e67a39d6f9",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "inspirational",
+      "reflective",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "absolution": {
+    "name": "Absolution · Scott Buckley",
+    "sha256": "c8e04bb760a3af1488c383837ae3d71942d0afda99e0d396d098ff013f533c28",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "emotional"
+    ]
+  },
+  "adrift-among-infinite-stars": {
+    "name": "Adrift Among Infinite Stars · Scott Buckley",
+    "sha256": "7d9021d67b1607a687b177b15814962f862dbf4b654be195eb6244917facaf3e",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "emotional",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "affirmations": {
+    "name": "Affirmations · Scott Buckley",
+    "sha256": "9d7314e26949b183104134f73d5e165fad038a22bff0f4c6539c4cfcb2d01bb8",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "pop",
+      "bittersweet",
+      "peaceful",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "age-of-wonder": {
+    "name": "Age of Wonder · Scott Buckley",
+    "sha256": "2063e2ab0867d90b124ebc8ad07938bd4f1b6c7d3fd0e92b5bff932e3263e017",
+    "offset": -32.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "inspirational"
+    ]
+  },
+  "air": {
+    "name": "Air · Scott Buckley",
+    "sha256": "fe36c8ed299212dfafadf7699a59df020b93de7b42f50c4eaa1d23ec2c0d6d8f",
+    "offset": -36.25,
+    "tags": [
+      "pop",
+      "driving",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "amberlight": {
+    "name": "Amberlight · Scott Buckley",
+    "sha256": "9ecf5df240213141829f8b1154bcdd18058fbf7f969bcb711223924dde083ed7",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "peaceful",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "ambush": {
+    "name": "Ambush · Scott Buckley",
+    "sha256": "d2a32d49626fa308466d80d165ba6276fb4004891b7fab0fe4f93076bda1451e",
+    "offset": -102.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "orchestral",
+      "techno",
+      "dark",
+      "depressed",
+      "driving",
+      "emotional",
+      "epic",
+      "intense",
+      "mysterious"
+    ]
+  },
+  "an-unexpected-party": {
+    "name": "An Unexpected Party · Scott Buckley",
+    "sha256": "50f453c1ebecaab5f23fe04f0d322b6b430c63d54f578fb3025790a3d758040a",
+    "offset": -18.75,
+    "tags": [
+      "orchestral",
+      "excited",
+      "happy",
+      "playful"
+    ]
+  },
+  "anabasis-i": {
+    "name": "The Weight of Air – Anabasis I · Scott Buckley",
+    "sha256": "820127e6f0bc02809dfa3077aa0852df900ea7e3218780db7a465c4f1d9fc0d9",
+    "offset": -23,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "mysterious"
+    ]
+  },
+  "anabasis-ii": {
+    "name": "The Weight of Air – Anabasis II · Scott Buckley",
+    "sha256": "b11abd48828a4d356f651951911306a9518037b818e6fe6a0c6c81bdda5396c1",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "excited",
+      "thoughtful"
+    ]
+  },
+  "and-then-we-rest": {
+    "name": "And Then We Rest · Scott Buckley",
+    "sha256": "ac2410e26e9cd5fccf7b71f8fae2e86bbf2d0d67d7fc384b41828a850f55e993",
+    "offset": -36.75,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "bittersweet",
+      "calm",
+      "contemplative"
+    ]
+  },
+  "annas-theme": {
+    "name": "Anna’s Theme · Scott Buckley",
+    "sha256": "68525b14ccbb1f58260d207dcb12f9f1d6edbe73632b4b2603005e6312b8307d",
+    "offset": -80.5,
+    "tags": [
+      "orchestral",
+      "pop",
+      "calm",
+      "depressed",
+      "intense",
+      "melancholy",
+      "sad"
+    ]
+  },
+  "aphelion": {
+    "name": "Aphelion · Scott Buckley",
+    "sha256": "af90ab21a46f075c2ac0f23d993b83aff15a8a064440469128f4f841b8ff5243",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic"
+    ]
+  },
+  "artemis": {
+    "name": "Artemis · Scott Buckley",
+    "sha256": "83d1a6804004ce171116971039d7952954e3a8a6228b4574c9721ddf19c7c032",
+    "offset": -38,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "adventurous",
+      "brooding",
+      "emotional"
+    ]
+  },
+  "ascension": {
+    "name": "Ascension · Scott Buckley",
+    "sha256": "c96fc760768970ca9c111f309efb929f6817791c00ad03cc4d80c5a68ef878b8",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "driving",
+      "emotional",
+      "epic",
+      "melancholy"
+    ]
+  },
+  "ashes-of-a-fallen-year": {
+    "name": "Ashes of a Fallen Year · Scott Buckley",
+    "sha256": "1e92b9d016e9b2768082ee43e60d3ca3466cc82b50a06e049618cceb056f1173",
+    "offset": -43,
+    "tags": [
+      "orchestral",
+      "pop",
+      "happy",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "ashes-of-a-fallen-year-2019-remaster": {
+    "name": "Ashes of a Fallen Year (2019 Remaster) · Scott Buckley",
+    "sha256": "7d9e0aa7879ed585a57334a6b3a1f4e2680e9f63272a9b0dfac4e0113ca5678e",
+    "offset": -40.25,
+    "tags": [
+      "orchestral",
+      "pop",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "at-the-end-of-all-things": {
+    "name": "At The End Of All Things · Scott Buckley",
+    "sha256": "65ed59243d4ce0df2164fd41da8479a6c918e3224083e985a57311a91569f7a9",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "blissful",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "aurora": {
+    "name": "Aurora · Scott Buckley",
+    "sha256": "3d6c24af40ae237e1f8798b709ae1fb27b79a4bc8a4d6c8848d06bcba246490b",
+    "offset": -31,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "awakening": {
+    "name": "Awakening · Scott Buckley",
+    "sha256": "18b978e561252a5ac44ae6daf135a20296def00315928695110fdf36154cb8e8",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "calm",
+      "emotional",
+      "lonely",
+      "melancholy"
+    ]
+  },
+  "balefire": {
+    "name": "Balefire · Scott Buckley",
+    "sha256": "ad90ca32ca5614d1b45e5bd48886aa5aee1397e0f47217961c5285288a6ab646",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "folk",
+      "halloween",
+      "orchestral",
+      "brooding",
+      "dark",
+      "sinister"
+    ]
+  },
+  "beautiful-oblivion": {
+    "name": "Beautiful Oblivion · Scott Buckley",
+    "sha256": "b9a17554e6230d95e165db359528983a458da2e9162a359338c6e310239da6fe",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "beyond-these-walls": {
+    "name": "Beyond These Walls · Scott Buckley",
+    "sha256": "ba7e7b1804c6c79fafc3294d0a1f2667c90c5fb00a356ea2dd8dfebbb71df47d",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "mysterious",
+      "peaceful",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "blood": {
+    "name": "Blood · Scott Buckley",
+    "sha256": "0473170447c2eaf465f66a6ddc6170dc82afa913cfbc361f5545a032a951375f",
+    "offset": -29.75,
+    "tags": [
+      "ambient",
+      "pop",
+      "calm",
+      "happy",
+      "inspirational",
+      "melancholy",
+      "relaxed",
+      "uplifting"
+    ]
+  },
+  "borealis": {
+    "name": "Borealis · Scott Buckley",
+    "sha256": "7bf87e22ec3b953fba33df36d3f6f6824f06159e60ada56f365f509178f6f6f7",
+    "offset": -40.75,
+    "tags": [
+      "calm",
+      "mysterious",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "born-of-the-sky": {
+    "name": "Born Of The Sky · Scott Buckley",
+    "sha256": "2edb8f3bbfc27001e8af29bb6290856273a2852ca228cdf6485aec9cebee9927",
+    "offset": -40.25,
+    "tags": [
+      "orchestral",
+      "rock",
+      "heroic",
+      "uplifting"
+    ]
+  },
+  "bring-me-the-sky": {
+    "name": "Bring Me The Sky · Scott Buckley",
+    "sha256": "cffe0794162910862419435fe193be8907c80db258854d958834b32ae020742b",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "call-to-adventure": {
+    "name": "Call To Adventure · Scott Buckley",
+    "sha256": "72eb30c6bba6bafb23141a150c83f9df6aab87e599492afbfda3bf33d9a0f310",
+    "offset": -22.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "fun",
+      "heroic"
+    ]
+  },
+  "cassini": {
+    "name": "Cassini · Scott Buckley",
+    "sha256": "6a7f6695de57ea378e5b59ef1beabb6fd131f28e199728e7308093e4c575d44f",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "emotional",
+      "inspirational",
+      "melancholy",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "castles-in-the-sky": {
+    "name": "Castles in the Sky · Scott Buckley",
+    "sha256": "80b504de84f64311c08b018f1f90c2bad24132b7b9fc7cfdf6bde38473158e55",
+    "offset": -39.5,
+    "tags": [
+      "folk",
+      "pop",
+      "calm",
+      "happy",
+      "peaceful",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "catalyst": {
+    "name": "Catalyst · Scott Buckley",
+    "sha256": "83c6b4c2a43c09df3363f334b98a689c6c6b9b7bc0a17c4e6f0e1970b9bf5890",
+    "offset": -38.5,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "inspirational"
+    ]
+  },
+  "celestial": {
+    "name": "Celestial · Scott Buckley",
+    "sha256": "97fb8406ffe8046103dff8f7c2e1196176ea5dde9cd72463302296a4bfd3766f",
+    "offset": -33.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "emotional",
+      "mysterious",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "chasing-daylight": {
+    "name": "Chasing Daylight · Scott Buckley",
+    "sha256": "216ee4da9707db388015eb7beb9017ce5284103a2496e0053d8f969006148b5d",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "adventurous",
+      "bittersweet",
+      "emotional",
+      "thoughtful"
+    ]
+  },
+  "childhood": {
+    "name": "Childhood · Scott Buckley",
+    "sha256": "9a1dbd35cc997e70104c84bfd132d85d539fe3bcb05b3d250b71ce83dd784945",
+    "offset": -32.75,
+    "tags": [
+      "pop",
+      "calm",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "chronicle": {
+    "name": "Chronicle · Scott Buckley",
+    "sha256": "b2d14198d1dc3ba8b73627cdb1e1257ef1e93cc5ec4c5185423fabb2961bbd38",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "emotional",
+      "mysterious",
+      "sombre",
+      "thoughtful"
+    ]
+  },
+  "cicadas": {
+    "name": "Cicadas · Scott Buckley",
+    "sha256": "5ed0b0140cea4b3e463dc7492b952618b27654f5d045f7d6b6863898a2bf896b",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "blissful",
+      "calm",
+      "dreamy",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "cirrus": {
+    "name": "Cirrus · Scott Buckley",
+    "sha256": "51564781c9aac4e85f12f27561a8ec1ee4490ca95d8f1a894b20e17256b724bd",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "blissful",
+      "peaceful"
+    ]
+  },
+  "clarion": {
+    "name": "Clarion · Scott Buckley",
+    "sha256": "4d470c1d9830ecd89da4369b6409fdc9475f545907398e9263378275376d2d1d",
+    "offset": -31,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "happy",
+      "inspirational"
+    ]
+  },
+  "clear-skies": {
+    "name": "Clear Skies · Scott Buckley",
+    "sha256": "0ed31cedf25e563bc667c1a6146ebbf11b8ab28bb43857962e5306a5e8fa99a1",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "cobalt": {
+    "name": "Cobalt · Scott Buckley",
+    "sha256": "c811f5e4527141bc074eea098b2369a7ccd09ab7d63562fbc92f1a20f00e7d3b",
+    "offset": -37,
+    "tags": [
+      "ambient",
+      "calm",
+      "melancholy",
+      "mysterious",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "computations": {
+    "name": "Computations in a Snowstorm · Scott Buckley",
+    "sha256": "7955c9bb6a09af2a0df4545f43a3839ca182e6a7bb8e3e6554c2bb57db9550ee",
+    "offset": -37.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "dreamy",
+      "mysterious",
+      "ominous"
+    ]
+  },
+  "concerning-hobbits": {
+    "name": "Concerning Hobbits · Scott Buckley",
+    "sha256": "d58d924594ef87830db059c15b2371989e4dfb81293a4dbe1d027fe6229cdad5",
+    "offset": -25.75,
+    "tags": [
+      "orchestral",
+      "excited",
+      "fun",
+      "happy",
+      "playful"
+    ]
+  },
+  "confessions": {
+    "name": "Confessions · Scott Buckley",
+    "sha256": "33f73a94f9335d1e259355a4c2b44fdddd7060ef5bc8cc582733f4336f2b2b81",
+    "offset": -70,
+    "tags": [
+      "orchestral",
+      "pop",
+      "melancholy",
+      "peaceful",
+      "reflective",
+      "sombre",
+      "thoughtful"
+    ]
+  },
+  "contagion": {
+    "name": "Contagion · Scott Buckley",
+    "sha256": "b52118995775dd15e87eea958020713679f4f7ec5445878cf2404e087c622578",
+    "offset": -33,
+    "tags": [
+      "rock",
+      "brooding",
+      "intense",
+      "sinister"
+    ]
+  },
+  "convergence": {
+    "name": "Convergence · Scott Buckley",
+    "sha256": "e9fdfe9c1b40cfebb76b68d5582701a6915c842ece851a1de9f4ced2d7047ad7",
+    "offset": -35.25,
+    "tags": [
+      "neoclassical",
+      "emotional",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "crusader": {
+    "name": "Crusader · Scott Buckley",
+    "sha256": "ca40e61b59d56ce99e326c48bf8b4ce6dc5b8ad50f2b42a30b730947261a76f1",
+    "offset": -20,
+    "tags": [
+      "orchestral",
+      "driving",
+      "epic",
+      "militaristic",
+      "uplifting"
+    ]
+  },
+  "decoherence": {
+    "name": "Decoherence · Scott Buckley",
+    "sha256": "b62985463f50cde25d7e02d0b45d6bc29de1b57c8816166e098ca392512f7dee",
+    "offset": -30,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "brooding",
+      "mysterious"
+    ]
+  },
+  "descent": {
+    "name": "Descent · Scott Buckley",
+    "sha256": "34eb062d54d6c648a3f408594eca653584d834dbd912bc8e04a32d463fd3d7f9",
+    "offset": -20.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "dark",
+      "industrial",
+      "mysterious",
+      "sinister"
+    ]
+  },
+  "desperation": {
+    "name": "Desperation · Scott Buckley",
+    "sha256": "2739f44ca493fb57e02a852bfeafe106526f155fd8125dfdf345b3d7af9d1b56",
+    "offset": -85,
+    "tags": [
+      "orchestral",
+      "brooding",
+      "dark",
+      "emotional",
+      "reflective",
+      "sombre"
+    ]
+  },
+  "discovery": {
+    "name": "Discovery · Scott Buckley",
+    "sha256": "523e69a42fdc5f05098e87b67d53b2ff68f0be31d685f866fa8b14f64f597026",
+    "offset": -36.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic"
+    ]
+  },
+  "dreamt-of-flying": {
+    "name": "Dreamt of Flying · Scott Buckley",
+    "sha256": "1ec2c45da598f7e3e4ca00853a006dfca28fec946a9d11bc49dd9cecc5f8b262",
+    "offset": -43.5,
+    "tags": [
+      "pop",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "drift": {
+    "name": "Drift · Scott Buckley",
+    "sha256": "1a933bcb0517f7d8eeee065e8cc09c8f971a60134fe0554259d1e05d8200b538",
+    "offset": -42.25,
+    "tags": [
+      "pop",
+      "rock",
+      "happy",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "echoes": {
+    "name": "Echoes · Scott Buckley",
+    "sha256": "04cc7479ab372824b927a9fac387908c16de397887ba0e2d92168fbb28b9bb10",
+    "offset": -39.5,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "mysterious",
+      "spiritual"
+    ]
+  },
+  "echoes-of-home": {
+    "name": "Echoes Of Home · Scott Buckley",
+    "sha256": "ab7711e0ea75724ee80de6d0f3752895248bde39702c1b961e340d7daeea8863",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "innocent",
+      "peaceful"
+    ]
+  },
+  "eclipse": {
+    "name": "Eclipse · Scott Buckley",
+    "sha256": "177b7d16a4a2339419490967a2f3bfffa1a64263cb08af3ddb2bf9e4138bc4cb",
+    "offset": -43.5,
+    "tags": [
+      "ambient",
+      "electronica",
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "mysterious",
+      "sombre"
+    ]
+  },
+  "edge-of-remorse": {
+    "name": "Edge of Remorse · Scott Buckley",
+    "sha256": "bfca1dee9f04a96563ebe97b40e5e753a55633bed02d0074e552951ae2c4b06d",
+    "offset": -52.5,
+    "tags": [
+      "orchestral",
+      "dark",
+      "epic",
+      "inspirational",
+      "melancholy"
+    ]
+  },
+  "effervescence": {
+    "name": "Effervescence · Scott Buckley",
+    "sha256": "e4c49791cb1778641f221083a2ae7a97ad50512230d5a706ec77fe027cf7e6bc",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "neoclassical",
+      "bittersweet",
+      "calm",
+      "peaceful",
+      "uplifting"
+    ]
+  },
+  "eidolon": {
+    "name": "Eidolon · Scott Buckley",
+    "sha256": "64b7fdde9cea489d0a2553eafc69daa3e832023f8441dcc44b8b457182d88f83",
+    "offset": -37.25,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "happy",
+      "playful",
+      "reflective",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "electric-dreams": {
+    "name": "Electric Dreams · Scott Buckley",
+    "sha256": "eefbe56048b00691ea0e9f95fc9e05fc626eb6e74f5d80836c1b679c6799b8cf",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "pop",
+      "driving",
+      "mysterious"
+    ]
+  },
+  "elementary": {
+    "name": "Elementary · Scott Buckley",
+    "sha256": "311c31decdc6297b196905ab190c639f34e3b017628c4579126a99e34786c9b7",
+    "offset": -37,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "reflective",
+      "relaxed",
+      "sleepy",
+      "thoughtful"
+    ]
+  },
+  "emergent": {
+    "name": "Emergent · Scott Buckley",
+    "sha256": "b6a2ea8180b3c37427762caa5d549b4ec06a089c12624bdfc3c4c8d107e47071",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "bittersweet",
+      "dark",
+      "driving",
+      "mysterious"
+    ]
+  },
+  "ephemera": {
+    "name": "Ephemera · Scott Buckley",
+    "sha256": "792d560c39ee5ac778062cfece6a87c1539c1e2388b6303cfdea51c0f17f9e87",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "mysterious",
+      "peaceful"
+    ]
+  },
+  "escape-velocity": {
+    "name": "Escape Velocity · Scott Buckley",
+    "sha256": "700dc32910640bf757ab2b3237421442b5c5962013728dd7d2928aba5bcdeadf",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic",
+      "inspirational"
+    ]
+  },
+  "extrapolation": {
+    "name": "Extrapolation · Scott Buckley",
+    "sha256": "1574fc8632213b6a3c601b5832c07955d9cb8a475da70f2917c0f0a3a513d6b6",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "pop",
+      "bittersweet",
+      "melancholy",
+      "peaceful",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "eyes-in-the-void": {
+    "name": "Eyes In The Void · Scott Buckley",
+    "sha256": "f8b327cd0e8c8dcc90c76b972d8f9f717ea5f7be55d65a74aaa87b76d73a4186",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "halloween",
+      "orchestral",
+      "brooding",
+      "dark",
+      "intense",
+      "sinister"
+    ]
+  },
+  "fading": {
+    "name": "Fading · Scott Buckley",
+    "sha256": "66e198efb9d9e9c00b1a6d87eed52327216338a2cf5931e5ff5f141890c6e05c",
+    "offset": -38,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "brooding",
+      "epic",
+      "mysterious",
+      "ominous",
+      "sinister"
+    ]
+  },
+  "falling-together": {
+    "name": "Falling Together · Scott Buckley",
+    "sha256": "87bf3902adea641384f4fa52a8ed6a938dff9983ab6463b2af3762b6026d6071",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "sad",
+      "thoughtful"
+    ]
+  },
+  "fate-and-fortune": {
+    "name": "Fate and Fortune · Scott Buckley",
+    "sha256": "321c98e52105f621a110bd2a38a9ac91815896ac48012368af3ab505b203fcf1",
+    "offset": -32,
+    "tags": [
+      "orchestral",
+      "comedic",
+      "epic",
+      "intense",
+      "sinister"
+    ]
+  },
+  "felicity": {
+    "name": "Felicity · Scott Buckley",
+    "sha256": "93cc04296b243d21f6fee61cefd31702968cc2b9d1fa667b42c8fac8dfb0de3f",
+    "offset": -39.5,
+    "tags": [
+      "folk",
+      "pop",
+      "happy",
+      "romantic",
+      "uplifting"
+    ]
+  },
+  "filaments": {
+    "name": "Filaments · Scott Buckley",
+    "sha256": "e47b2e4b7f28dad5df5f006424331923340e1d36540a15d8da445cb9a90a25ce",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "sombre",
+      "thoughtful"
+    ]
+  },
+  "firefly": {
+    "name": "Firefly · Scott Buckley",
+    "sha256": "6c37fbf63ec307bffaca95572ad7e8a0b0d5126c70817fb138cbd97ba9361832",
+    "offset": -31,
+    "tags": [
+      "pop",
+      "calm",
+      "happy",
+      "relaxed"
+    ]
+  },
+  "first-snow": {
+    "name": "First Snow · Scott Buckley",
+    "sha256": "c87ab5dca19e2ab184ca5ddd2d0def6e0903002135b2c639eccc8c5079eeadd9",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "christmas",
+      "neoclassical",
+      "calm",
+      "peaceful",
+      "uplifting"
+    ]
+  },
+  "forever-sky": {
+    "name": "Forever Sky · Scott Buckley",
+    "sha256": "4b766994a04c46175e19ed7bef1a912c15fd7f826a8ef217cf91649d2ae34336",
+    "offset": -68.25,
+    "tags": [
+      "ambient",
+      "pop",
+      "rock",
+      "driving",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "frankincense-and-myrrh": {
+    "name": "Frankincense and Myrrh · Scott Buckley",
+    "sha256": "5c0e0edfd11b49f795531a1c0cbff00e85d42b1bc516a7fbecdd8aeb78adec32",
+    "offset": -19.5,
+    "tags": [
+      "christmas",
+      "orchestral",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "freedom": {
+    "name": "Freedom · Scott Buckley",
+    "sha256": "66acb4cb67c6b083c8859108e3aca99e56c3e6d8e57c51e9da0d379649312780",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "genesis": {
+    "name": "Genesis · Scott Buckley",
+    "sha256": "3b8a6b5beff921a6c8b8036ea2026747447fe2ad395cfb7d1003bcfce1b4229a",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "calm",
+      "melancholy",
+      "reflective",
+      "sombre",
+      "thoughtful"
+    ]
+  },
+  "glow": {
+    "name": "Glow · Scott Buckley",
+    "sha256": "ce2a2235504a1dc9084f40f416b37deb920be145318a9b801455e36eb28a1c1f",
+    "offset": -39.5,
+    "tags": [
+      "folk",
+      "pop",
+      "happy",
+      "relaxed"
+    ]
+  },
+  "golden-hour": {
+    "name": "Golden Hour · Scott Buckley",
+    "sha256": "47ec49edb6d7334a740f66a0c55d1e6b1ad115a2be8ab59abd4d0a23787114c3",
+    "offset": -39.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "calm",
+      "mysterious",
+      "uplifting"
+    ]
+  },
+  "goliath": {
+    "name": "Goliath · Scott Buckley",
+    "sha256": "2f07df67c20e225e36696af65e6c802078b61f7033a84c5322f1dc1628889c99",
+    "offset": -40.5,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving"
+    ]
+  },
+  "growing-up": {
+    "name": "Growing Up · Scott Buckley",
+    "sha256": "95156bb622118fd60f6f60197d82d44b11d3577f771d65f6e6a044c59cf4617a",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "pop",
+      "peaceful",
+      "reflective",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "happiness": {
+    "name": "Happiness · Scott Buckley",
+    "sha256": "2c9c18a585e131b4d5fd0f3ea93af48151d232eb471973ee03a33054e5ce51c0",
+    "offset": -34.5,
+    "tags": [
+      "pop",
+      "bittersweet",
+      "relaxed",
+      "uplifting"
+    ]
+  },
+  "helios": {
+    "name": "Helios · Scott Buckley",
+    "sha256": "fecde5bae7351a420644f53b80f505412d7a68238ba78d61ad16aa4397ca492b",
+    "offset": -37.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "emotional",
+      "inspirational"
+    ]
+  },
+  "helsinki": {
+    "name": "Helsinki · Scott Buckley",
+    "sha256": "51b4d3b82c8cb2c074a7f425e543bac43db54629221c129c14200c8e90fb44ac",
+    "offset": -56,
+    "tags": [
+      "pop",
+      "happy",
+      "uplifting"
+    ]
+  },
+  "high-games": {
+    "name": "High Games · Scott Buckley",
+    "sha256": "5ba8b6adff8a48b39e9c8bca4dc06880e56589de53c248a7af8c0bd407875e44",
+    "offset": -21.25,
+    "tags": [
+      "orchestral",
+      "comedic",
+      "happy",
+      "playful"
+    ]
+  },
+  "hiraeth": {
+    "name": "Hiraeth · Scott Buckley",
+    "sha256": "a53f2b2c976c76210cdca0b7c065d5309f6dd0871983cf3974fdcd6072675d29",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "sombre"
+    ]
+  },
+  "home-was-you": {
+    "name": "Home Was You · Scott Buckley",
+    "sha256": "5ed506448684bfa10389f9e996389368045cf1a699cac77073f132715b34ea71",
+    "offset": -38.25,
+    "tags": [
+      "folk",
+      "neoclassical",
+      "pop",
+      "bittersweet",
+      "dreamy",
+      "peaceful"
+    ]
+  },
+  "homeward": {
+    "name": "Homeward · Scott Buckley",
+    "sha256": "ab1cac935304b208b269c70f16928b567a96695011a8a6531d82781f66218f7f",
+    "offset": -52.75,
+    "tags": [
+      "folk",
+      "pop",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "honour-among-thieves": {
+    "name": "Honour Among Thieves · Scott Buckley",
+    "sha256": "3487381795da51306f59bcac752f77e977ce55f19af42efabc7a3779df9fe594",
+    "offset": -40,
+    "tags": [
+      "folk",
+      "rock",
+      "adventurous",
+      "driving",
+      "playful"
+    ]
+  },
+  "horizons": {
+    "name": "Horizons · Scott Buckley",
+    "sha256": "f02fc84d5e8e00109ec28f54bebfed81d70936717a1e5538260341c58bf28b9f",
+    "offset": -37,
+    "tags": []
+  },
+  "hour-of-the-witch": {
+    "name": "Hour Of The Witch · Scott Buckley",
+    "sha256": "1a279f973198d91818b9012041d842fcf1a3c6a14ff983cb2536f7ed030fd9d2",
+    "offset": -35.25,
+    "tags": [
+      "ambient",
+      "halloween",
+      "orchestral",
+      "dark",
+      "driving",
+      "mysterious",
+      "sinister"
+    ]
+  },
+  "hunted": {
+    "name": "Hunted · Scott Buckley",
+    "sha256": "086978ef4b1887eaeb8733ada44ce0f2429ac27ecd6db1b9339d9140c93d4023",
+    "offset": -76,
+    "tags": [
+      "orchestral",
+      "driving",
+      "militaristic"
+    ]
+  },
+  "hymn": {
+    "name": "Hymn · Scott Buckley",
+    "sha256": "a0a1c7f7ef0c785cd1712eb3502af10553c6e95d497562ae70eaecab24e3b31d",
+    "offset": -28.5,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "melancholy",
+      "peaceful",
+      "reflective",
+      "relaxed",
+      "uplifting"
+    ]
+  },
+  "hymn-to-the-dawn": {
+    "name": "Hymn to the Dawn · Scott Buckley",
+    "sha256": "096f82db42a0124b8594fa46c58382a7d80abe17ff5cdf413a7f99e2bfe5110d",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "dreamy",
+      "peaceful",
+      "spiritual"
+    ]
+  },
+  "hyperion": {
+    "name": "Hyperion · Scott Buckley",
+    "sha256": "a6dcd393e3df3c6f1a505b1c9c98bb9f372112de10ceac4341d0c9565af860c0",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "uplifting"
+    ]
+  },
+  "i-walk-with-ghosts": {
+    "name": "I Walk With Ghosts · Scott Buckley",
+    "sha256": "ff48f76a692efbf82d099548ac391e7744959822dff3e508c0607a9ba715d4d8",
+    "offset": -33.25,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "meditative",
+      "melancholy"
+    ]
+  },
+  "icarus": {
+    "name": "Icarus · Scott Buckley",
+    "sha256": "0869e06331e884dc1f43b90ca4f8c8139ff853afd6e917a9dcecab45a9809b5a",
+    "offset": -41.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "bittersweet",
+      "epic",
+      "inspirational",
+      "reflective",
+      "uplifting"
+    ]
+  },
+  "icarus-2019": {
+    "name": "Icarus (2019 Remaster) · Scott Buckley",
+    "sha256": "be30d325ee43f15edc8c98c60ab1d26c93f5d497baedb3faf9f09adf7d71f4d2",
+    "offset": -35.25,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "adventurous",
+      "epic",
+      "uplifting"
+    ]
+  },
+  "ice-cream": {
+    "name": "Ice Cream · Scott Buckley",
+    "sha256": "cbced73021950e7740b8d68f05e1df49833253660553626d2b280b168caf03c8",
+    "offset": -40.25,
+    "tags": [
+      "jazz",
+      "pop",
+      "dreamy",
+      "innocent",
+      "playful"
+    ]
+  },
+  "ignis": {
+    "name": "Ignis · Scott Buckley",
+    "sha256": "7c0a6078003d59557c71063a4d11107adf62b8c6968092ac78cca631056bcdf5",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "inspirational"
+    ]
+  },
+  "in-development": {
+    "name": "In Development · Scott Buckley",
+    "sha256": "f0d9a5500ed85c9bfc7ac3f7e02b4ce45675a7e9ce53c712399e9749a05e37a9",
+    "offset": -49.75,
+    "tags": [
+      "electronica",
+      "hip-hop",
+      "orchestral",
+      "bittersweet",
+      "brooding",
+      "driving",
+      "melancholy",
+      "mysterious"
+    ]
+  },
+  "in-dreams": {
+    "name": "In Dreams · Scott Buckley",
+    "sha256": "d3b9af6dc3559bcf26ac829daf6243e1f405615efdc9543394d831383a6b45c7",
+    "offset": -35.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "in-search-of-solitude": {
+    "name": "In Search Of Solitude · Scott Buckley",
+    "sha256": "fe9eb383e9161506446946f19985e5e11c05267b6d38bf4a8945d32d15b8f0fa",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "mysterious",
+      "thoughtful"
+    ]
+  },
+  "in-this-moment": {
+    "name": "In This Moment · Scott Buckley",
+    "sha256": "1412cfb1b920db65104029d108f267704792131b24d00aeca7edd18c53dd290a",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "peaceful"
+    ]
+  },
+  "inbound": {
+    "name": "Inbound · Scott Buckley",
+    "sha256": "0064904689604d08dec6380b8cc96446b52385a296fe489a2cf01336bd225172",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "incantation": {
+    "name": "Incantation · Scott Buckley",
+    "sha256": "fb806db7efd999a551a91dbd0a3aa187d3b77b75904117acea82b78fce84b64c",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "halloween",
+      "dark",
+      "mysterious"
+    ]
+  },
+  "incredulity": {
+    "name": "Incredulity · Scott Buckley",
+    "sha256": "3c9819cf28c75c08c3f05d055ad4b7193ccb3e5c2c68d018d4da14b11f3499b4",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "inflection": {
+    "name": "Inflection · Scott Buckley",
+    "sha256": "63d49dbb8d31d2c96dc0eeaf290fce72c471739a50c4e81f427a6d758023a2da",
+    "offset": -24.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "emotional",
+      "inspirational"
+    ]
+  },
+  "intervention": {
+    "name": "Intervention · Scott Buckley",
+    "sha256": "322258c6461b042248046ddb063fc7dd7519903032b5822a1f8c1904dc069f3c",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "brooding",
+      "dark",
+      "melancholy",
+      "mysterious"
+    ]
+  },
+  "into-the-unknown": {
+    "name": "Into The Unknown · Scott Buckley",
+    "sha256": "581f2f04b55e1124f118cebf4ee07e32679a7557c8618bc9a9de90d880dfbc3b",
+    "offset": -38.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic"
+    ]
+  },
+  "into-the-wilds": {
+    "name": "Into The Wilds · Scott Buckley",
+    "sha256": "8ccea1e6e65cd5a29e61df9767bc7210e7c5078d32569ab2bcd7b09a98b23be2",
+    "offset": -37,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "heroic"
+    ]
+  },
+  "invocation": {
+    "name": "Invocation · Scott Buckley",
+    "sha256": "059b420026a1fbe26c94350f95a32b8cb63e358e6cd2dac8fbe8ce279408ec77",
+    "offset": -29.75,
+    "tags": [
+      "orchestral",
+      "emotional",
+      "melancholy",
+      "sombre",
+      "spiritual"
+    ]
+  },
+  "jade": {
+    "name": "Jade · Scott Buckley",
+    "sha256": "3597e0afcc4688b857579e1c9b4c34409df2b75e1e2a63606fb003c0cc139147",
+    "offset": -32.5,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "emotional",
+      "epic"
+    ]
+  },
+  "journeys": {
+    "name": "Journeys · Scott Buckley",
+    "sha256": "6ad7f1ebed5b19a494ad407ab82a38390c0b8fe17d6ee91662146b874fe6139d",
+    "offset": -29.75,
+    "tags": [
+      "folk",
+      "pop",
+      "happy",
+      "relaxed",
+      "uplifting"
+    ]
+  },
+  "jubilee": {
+    "name": "Jubilee · Scott Buckley",
+    "sha256": "174dc766ac4d669c6bfc821a5f938e0f60007cc3edb57af6c64b81eae3ba85e6",
+    "offset": -30.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "inspirational",
+      "playful",
+      "uplifting"
+    ]
+  },
+  "juggernaut": {
+    "name": "Juggernaut · Scott Buckley",
+    "sha256": "383a0c8adab676248d25f14571846cf3483351ec169b1408de8e1b396bce7fc1",
+    "offset": -28,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "dark",
+      "epic",
+      "militaristic"
+    ]
+  },
+  "jul": {
+    "name": "Jul · Scott Buckley",
+    "sha256": "5e807c9b8b9d6567f0cb3321d985be6146f4e9eeeae73cd55eebd0cda0a48159",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "christmas",
+      "pop",
+      "peaceful",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "katabasis-i": {
+    "name": "The Weight of Air – Katabasis I · Scott Buckley",
+    "sha256": "7e98b71d39f1b23cf31ab730ea17cf49bc1eb709e443cccbd2e6ef53c0f992d2",
+    "offset": -39.75,
+    "tags": [
+      "neoclassical",
+      "dark",
+      "melancholy",
+      "mysterious"
+    ]
+  },
+  "katabasis-ii": {
+    "name": "The Weight of Air – Katabasis II · Scott Buckley",
+    "sha256": "0cdc86c588397c650e8bf05747872f461c89100756a65318d1eeda9a354d9978",
+    "offset": -35.5,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "playful",
+      "uplifting"
+    ]
+  },
+  "last-and-first-light": {
+    "name": "Last and First Light · Scott Buckley",
+    "sha256": "f580ce2cb8ff38229f9fe4a6669137257614e7ead6bbc6020da7d59f2ce4170d",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "peaceful"
+    ]
+  },
+  "latin-dish-pigs": {
+    "name": "Latin Dish Pigs · Scott Buckley",
+    "sha256": "9ce9258ca07ff78d7c4cf242ac8581d0cdec4c2c19b869a053cd72aa41d4ab0f",
+    "offset": -36.5,
+    "tags": [
+      "jazz",
+      "pop",
+      "comedic",
+      "cute",
+      "happy"
+    ]
+  },
+  "legacy": {
+    "name": "Legacy · Scott Buckley",
+    "sha256": "cc537df8d363f6f5e07930354950584089b66b4836c9ed92ab277a5271ea7125",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic"
+    ]
+  },
+  "legionnaire": {
+    "name": "Legionnaire · Scott Buckley",
+    "sha256": "d29dda5220a2148e1cc68128fae7de3eccaaa6d53ebe70f8f2ac2d5209c2c17e",
+    "offset": -23,
+    "tags": [
+      "orchestral",
+      "angry",
+      "epic",
+      "militaristic"
+    ]
+  },
+  "legionnaire-2022": {
+    "name": "Legionnaire (2022 Remaster) · Scott Buckley",
+    "sha256": "7683c775f1dbc83354dc993d1016b4a9ef62b0169be1b44d626367561d1c8f00",
+    "offset": -34,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "militaristic"
+    ]
+  },
+  "life-in-motion": {
+    "name": "Life in Motion · Scott Buckley",
+    "sha256": "af0f664c3ae8874389441d7428e3c59b74c7e1250ec304f5989b8b785a83666f",
+    "offset": -31.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "thoughtful"
+    ]
+  },
+  "life-in-silico": {
+    "name": "Life in Silico · Scott Buckley",
+    "sha256": "d7f57e2ce357742c567bbf0f3ae93450d40340f8a539dd3997aded22a9aa76c7",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "fun",
+      "happy",
+      "peaceful",
+      "uplifting"
+    ]
+  },
+  "life-is": {
+    "name": "Life Is · Scott Buckley",
+    "sha256": "92c21b9ccb648dd20e37f501a0c26fe448bdc6f81e9700a035a76e7624e36a9a",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "calm",
+      "emotional",
+      "reflective",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "light-in-dark-places": {
+    "name": "Light in Dark Places · Scott Buckley",
+    "sha256": "038ba9c20ccab0d1159d91a7bfccbc6eb6ce7a58ad2438073c91b6e6a006203b",
+    "offset": -39.5,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "epic",
+      "inspirational",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "light-in-dark-places-2019-remaster": {
+    "name": "Light in Dark Places (2019 Remaster) · Scott Buckley",
+    "sha256": "c6283986966a6e3abd2cdb2282ac2c3f111ec3b293a31208716e63a0750a5d79",
+    "offset": -36.5,
+    "tags": [
+      "orchestral",
+      "epic",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "love-conquers": {
+    "name": "Love Conquers · Scott Buckley",
+    "sha256": "f33eafdaa0ac8b54e4dbd5ac2df3f255a23aad2d3e61a5fc1f290cccfe9430c2",
+    "offset": -32.75,
+    "tags": [
+      "orchestral",
+      "inspirational",
+      "romantic",
+      "uplifting"
+    ]
+  },
+  "luminance": {
+    "name": "Luminance · Scott Buckley",
+    "sha256": "fbd0b796de8d09022554d788f9d7a2b947ee46d21b82bb0a8579099381f2296b",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "pop",
+      "bittersweet",
+      "happy",
+      "uplifting"
+    ]
+  },
+  "machina": {
+    "name": "Machina · Scott Buckley",
+    "sha256": "ac11a16d5c8b8d72b4a65f024e472fe229602fc07e3689c86bb36ecae2b05885",
+    "offset": -40.5,
+    "tags": [
+      "ambient",
+      "electronica",
+      "brooding",
+      "mysterious",
+      "ominous"
+    ]
+  },
+  "machinery-of-the-stars": {
+    "name": "Machinery of the Stars · Scott Buckley",
+    "sha256": "af0030fa26b69253718ca7d4648fa604dbce575ec13ae55843972877c4eba825",
+    "offset": -58,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "emotional",
+      "happy",
+      "inspirational",
+      "romantic",
+      "uplifting"
+    ]
+  },
+  "maleficus": {
+    "name": "Maleficus · Scott Buckley",
+    "sha256": "e77dc0008488d8ad54afa318ff1498690af3d8110b16b26fd4f17fd7822f3a93",
+    "offset": -24.75,
+    "tags": []
+  },
+  "march-of-midnight": {
+    "name": "March of Midnight · Scott Buckley",
+    "sha256": "bed7bb184e5bfbaebb3abb57f456d46e5f409dac9210ab348fbf43b45bcf794f",
+    "offset": -34.25,
+    "tags": [
+      "halloween",
+      "orchestral",
+      "comedic",
+      "dark",
+      "sinister"
+    ]
+  },
+  "meanwhile": {
+    "name": "Meanwhile · Scott Buckley",
+    "sha256": "4ea5fb38ab48c139bfc518e5baaabf345de890252bef7bb2934e37381447a495",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "blissful",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "memories-of-stone": {
+    "name": "Memories Of Stone · Scott Buckley",
+    "sha256": "3b4311477b52c0089b81022716128b52e996c906fa0b91115685b26fbd9a48e2",
+    "offset": -40,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "peaceful"
+    ]
+  },
+  "midsommar": {
+    "name": "Midsommar · Scott Buckley",
+    "sha256": "2b8397dda903d05b68bc67604e7d5f9abc6d7f6d981f3f8ca4c27088efe15946",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "pop",
+      "melancholy",
+      "peaceful",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "midvinter": {
+    "name": "Midvinter ❄️ · Scott Buckley",
+    "sha256": "af8c0ca4f3ebf42eaf314b6d68f678d74bf085c5a43ff0b488f3f4e38a89700f",
+    "offset": 155.27,
+    "tags": [
+      "pop",
+      "bittersweet",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "moonlight": {
+    "name": "Moonlight · Scott Buckley",
+    "sha256": "6540c3e5ae289ac166dd7d2156693f7d98d1cd4e062ac0fad4b781b07ee1ea89",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "pop",
+      "peaceful",
+      "relaxed",
+      "romantic",
+      "thoughtful"
+    ]
+  },
+  "mr-lonogan": {
+    "name": "Mr Lonogan · Scott Buckley",
+    "sha256": "86d0ca585a63318923a3d49ec48378e41f09aeb0a6abc9e0a319ce79ebdfcb88",
+    "offset": -55.25,
+    "tags": [
+      "orchestral",
+      "comedic",
+      "excited",
+      "happy",
+      "playful"
+    ]
+  },
+  "neon": {
+    "name": "Neon · Scott Buckley",
+    "sha256": "9f109eae3286aa0c3d0c71c0475bd5fbd7658488bf8d5971d8d56a294379b827",
+    "offset": -40.5,
+    "tags": [
+      "electronica",
+      "driving",
+      "mysterious"
+    ]
+  },
+  "never-dying": {
+    "name": "Never Dying · Scott Buckley",
+    "sha256": "eaef25e22e3123ab1ab45793fddb88510e78dc1ffe28b8b525f471047e80e6ef",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "brooding",
+      "calm",
+      "dark",
+      "intense",
+      "melancholy"
+    ]
+  },
+  "new-beginnings": {
+    "name": "New Beginnings · Scott Buckley",
+    "sha256": "58740244ff9d7a455f78691ec180784957158b5b5171e713436ad11e4af71301",
+    "offset": -56.25,
+    "tags": [
+      "orchestral",
+      "happy",
+      "inspirational",
+      "peaceful",
+      "uplifting"
+    ]
+  },
+  "nightfall": {
+    "name": "Nightfall · Scott Buckley",
+    "sha256": "4518ba89ceb1d442267a957344038920cb93628c6045dd6ad5f584f379df3c38",
+    "offset": -30.75,
+    "tags": [
+      "electronica",
+      "neoclassical",
+      "brooding",
+      "dark",
+      "driving",
+      "intense"
+    ]
+  },
+  "o-come-all-ye-faithful": {
+    "name": "O Come All Ye Faithful · Scott Buckley",
+    "sha256": "defb5b96dd948b5fafd5a77b842e97e4d939193f584edf9d5db9389802897d28",
+    "offset": -24.75,
+    "tags": [
+      "christmas",
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "oblivion-overture": {
+    "name": "Oblivion Overture · Scott Buckley",
+    "sha256": "625e40c5b6125ce6251e5c51805756e3cba4c453f76b59305577bb5a1c9824eb",
+    "offset": -63.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic"
+    ]
+  },
+  "omega": {
+    "name": "Omega · Scott Buckley",
+    "sha256": "36d3369c100987cf8998dcb5677baa104bcad5dbae442ef248067e21f22955d7",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "epic"
+    ]
+  },
+  "one-falls-to-the-fire": {
+    "name": "One Falls to the Fire · Scott Buckley",
+    "sha256": "e61db6c44cbf500100f76c420fa3397e7db3a7fc5fce4e69dfcc5c7d6fcd4f55",
+    "offset": -63.75,
+    "tags": [
+      "orchestral",
+      "pop",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "origami": {
+    "name": "Origami · Scott Buckley",
+    "sha256": "596798720f7fb069d4ed52095a8a4b17119992d7028b33ce84e4328ef2fee1b9",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "jazz",
+      "dreamy",
+      "mysterious",
+      "playful",
+      "thoughtful"
+    ]
+  },
+  "parasite": {
+    "name": "Parasite · Scott Buckley",
+    "sha256": "df99956eb049ff5b415edf6284a171759f5357db27747908ea61eb4e7d7b89c4",
+    "offset": -43.5,
+    "tags": [
+      "ambient",
+      "electronica",
+      "rock",
+      "bittersweet",
+      "brooding",
+      "dark",
+      "intense",
+      "mysterious",
+      "somber"
+    ]
+  },
+  "pariah": {
+    "name": "Pariah · Scott Buckley",
+    "sha256": "9289a2a2c0eb63b4353afd90e0fee6e32925b53915445ada411e0e496468f57d",
+    "offset": -47.75,
+    "tags": [
+      "electronica",
+      "rock",
+      "techno",
+      "angry",
+      "dark",
+      "driving",
+      "intense",
+      "sinister"
+    ]
+  },
+  "passage": {
+    "name": "Passage · Scott Buckley",
+    "sha256": "d9f96d5fb1018634a5628632e3ea4732e05bef0246f20f9508215a90d966435a",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "intense",
+      "passionate"
+    ]
+  },
+  "passage-of-time": {
+    "name": "Passage of Time · Scott Buckley",
+    "sha256": "1a08bb04a68fc1e0374426edc305064d40f6e7ae78261520f0ea40ca6e420496",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "inspirational",
+      "mysterious",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "patagonia": {
+    "name": "Patagonia · Scott Buckley",
+    "sha256": "9f4238e3961974ccdd269add8c855836f82873e22daa1288de8f59ea3a847d24",
+    "offset": -32,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "uplifting"
+    ]
+  },
+  "path-through-the-mountains": {
+    "name": "Path Through The Mountains · Scott Buckley",
+    "sha256": "0ae31fda0004f8303dd58c90bbcbae9fd55fe0226bf3e1a55bf7fd480c2a1bdc",
+    "offset": -20.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "bittersweet",
+      "mysterious"
+    ]
+  },
+  "pathfinder": {
+    "name": "Pathfinder · Scott Buckley",
+    "sha256": "38d0d376e9f7ad86bc86ed3e9d8a5cac95119c18fd1ebe25d6976b84b5ebe965",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "militaristic"
+    ]
+  },
+  "penumbra": {
+    "name": "Penumbra · Scott Buckley",
+    "sha256": "3d18d3a49378c9d7840aa4a7e68f35add2940ed56b5c375700db1325b4c7f66a",
+    "offset": -40.25,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "permafrost": {
+    "name": "Permafrost · Scott Buckley",
+    "sha256": "35d489011034201f170a77b9a8052b5463e91f9ca9f43b3e37adcd1af8e17fe0",
+    "offset": -35.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "calm",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "petrichor": {
+    "name": "Petrichor · Scott Buckley",
+    "sha256": "e1029268cb9bb0404958c6428bd82ade4e53b02e5ff2adbf301d7d2b166a3871",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "calm",
+      "emotional",
+      "peaceful",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "phase-shift": {
+    "name": "Phase Shift · Scott Buckley",
+    "sha256": "d6eaac665b0e423cd7fc2498c398ff8f9f0a974737dc68f8d339fa929eb9d5f1",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "phoenix": {
+    "name": "Phoenix · Scott Buckley",
+    "sha256": "157c369603e7eb65342982689f397d601150af5af3468499f66867b17d370e8b",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "passionate",
+      "thoughtful"
+    ]
+  },
+  "phoenix-2026": {
+    "name": "Phoenix (2026) · Scott Buckley",
+    "sha256": "8acfa5da9620e6baa660b37bd66bdcde03b0aa6ebd1b1431c0b5f4c5a9e054fd",
+    "offset": -40.5,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "calm"
+    ]
+  },
+  "precipice": {
+    "name": "Precipice · Scott Buckley",
+    "sha256": "001730304990de16f52725ba94a33da835df74e7487e7ebef97f2b4ca42ffe1e",
+    "offset": -28.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "inspirational"
+    ]
+  },
+  "prelude-to-chemistry": {
+    "name": "Prelude to Chemistry · Scott Buckley",
+    "sha256": "92739a3a7476f2758904e9b68db9aff99418ab2923f363270ac5624a2e58aaa8",
+    "offset": -66.25,
+    "tags": [
+      "pop",
+      "bittersweet",
+      "calm",
+      "melancholy",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "primal-carnage": {
+    "name": "Primal Carnage · Scott Buckley",
+    "sha256": "e43afb70e1e6934524feeb785605c864151dae226a05588af1816b34c3115124",
+    "offset": -38,
+    "tags": [
+      "orchestral",
+      "driving",
+      "excited"
+    ]
+  },
+  "pumpkin-polka": {
+    "name": "Pumpkin Polka · Scott Buckley",
+    "sha256": "d08f3a11d29cc09f9ed03f30601345e94ed562c6c6dc6582d51907c996d4e7af",
+    "offset": -31.5,
+    "tags": [
+      "halloween",
+      "orchestral",
+      "adventurous",
+      "comedic",
+      "fun"
+    ]
+  },
+  "pursuit": {
+    "name": "Pursuit · Scott Buckley",
+    "sha256": "4938d25208deb57d40daa896c7ec046f10d5179af64b0b21bbcff3678099f805",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "angry",
+      "dark",
+      "driving",
+      "epic",
+      "intense",
+      "ominous"
+    ]
+  },
+  "quirky-lane": {
+    "name": "Quirky Lane · Scott Buckley",
+    "sha256": "bf7af6145fb38d3f7539ca76bee5d0d4d64ab9ffaf69508f9bb3d6ff49f52dac",
+    "offset": -69,
+    "tags": [
+      "orchestral",
+      "comedic",
+      "happy",
+      "playful",
+      "reflective"
+    ]
+  },
+  "race-the-sun": {
+    "name": "Race The Sun · Scott Buckley",
+    "sha256": "c714de2ebade75abea3c988a1ae043794ff0dcd93f2b408c8db1efbf182b99d8",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving"
+    ]
+  },
+  "rainbows": {
+    "name": "Rainbows · Scott Buckley",
+    "sha256": "7650dc364d1703270c0aeccd560f6f6aab41adce1a0c4ad2157dd04395b1cbd9",
+    "offset": -34.75,
+    "tags": [
+      "pop",
+      "rock",
+      "comedic",
+      "cute",
+      "excited",
+      "fun",
+      "happy",
+      "uplifting"
+    ]
+  },
+  "reawakening": {
+    "name": "Reawakening · Scott Buckley",
+    "sha256": "8675338844c2b73af87c3bbee324a037e7dc2d1884f7dc35376385dce9d1a165",
+    "offset": -36.25,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "innocent"
+    ]
+  },
+  "red": {
+    "name": "Red · Scott Buckley",
+    "sha256": "0387baff054211dca55d0eb76dd78c4b1f692fb2ff4e89fa3293c45cd8de15d5",
+    "offset": -38.25,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "dark",
+      "driving",
+      "industrial",
+      "intense",
+      "mysterious"
+    ]
+  },
+  "reparateur": {
+    "name": "Reparateur · Scott Buckley",
+    "sha256": "8068d53f4581d35872037706fb48a1660735419aec9631e15b014f0b375ba34a",
+    "offset": -68.25,
+    "tags": [
+      "electronica",
+      "pop",
+      "blissful",
+      "dreamy",
+      "happy",
+      "sleepy"
+    ]
+  },
+  "resolutions": {
+    "name": "Resolutions · Scott Buckley",
+    "sha256": "752befd23f1171ab3da67e4cd2c50ec46c394c84e3e73c758b15354621b878dc",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "pop",
+      "bittersweet",
+      "emotional",
+      "uplifting"
+    ]
+  },
+  "resonance": {
+    "name": "Resonance · Scott Buckley",
+    "sha256": "860c49e5c17c8db3805ea70959ae1d1704368bb9935324712a6045700eef0ddd",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "dark",
+      "driving",
+      "epic",
+      "ominous"
+    ]
+  },
+  "reverie": {
+    "name": "Reverie · Scott Buckley",
+    "sha256": "8f38e2965f8ab05233cbc7cdacf4fe9114ec032a02db80d92bae1b39f7680dd4",
+    "offset": -37.75,
+    "tags": [
+      "ambient",
+      "pop",
+      "calm",
+      "dreamy",
+      "melancholy",
+      "reflective",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "ride-the-wind": {
+    "name": "Ride The Wind · Scott Buckley",
+    "sha256": "aff315b317f44e8680bcc38635dfd7c5644463338a172555d74b6d1f14336cb4",
+    "offset": -32.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "uplifting"
+    ]
+  },
+  "rise-above": {
+    "name": "Rise Above · Scott Buckley",
+    "sha256": "efdb706e8d96b1fde93261282148cc1310882be92437d07475470539d31a476b",
+    "offset": 49,
+    "tags": [
+      "orchestral",
+      "bittersweet",
+      "epic",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "rites-of-passage": {
+    "name": "Rites of Passage · Scott Buckley",
+    "sha256": "2484027334dc46fce4bde7de325eddb0ae2d6833c945281f71bb8c2aaf937fa6",
+    "offset": -32,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic"
+    ]
+  },
+  "sanctuary": {
+    "name": "Sanctuary · Scott Buckley",
+    "sha256": "e6e0efb0a90cb16352950ec4586b775ef7dee01cf7170508f111450ce0534477",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "pop",
+      "brooding",
+      "mysterious",
+      "thoughtful"
+    ]
+  },
+  "sanctum": {
+    "name": "Sanctum · Scott Buckley",
+    "sha256": "911970b13e52b7f4ddc41e310045ca43b1299b1727eae10f45cb84f175ad63c1",
+    "offset": -66.5,
+    "tags": [
+      "orchestral",
+      "inspirational",
+      "passionate",
+      "uplifting"
+    ]
+  },
+  "sarsaparilla": {
+    "name": "Sarsaparilla · Scott Buckley",
+    "sha256": "736d31919cbfa16660767ebd21ecaac676a515f92c28f64ac70c1c839a150e10",
+    "offset": -35.75,
+    "tags": [
+      "pop",
+      "rock",
+      "driving",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "sentinel": {
+    "name": "Sentinel · Scott Buckley",
+    "sha256": "30e1c4844b431bbdb2b007ce5cdfcc6b9b85b254dab7736fb207cddfdfa144be",
+    "offset": -32.5,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "emotional",
+      "epic",
+      "heroic"
+    ]
+  },
+  "shadows-and-dust": {
+    "name": "Shadows and Dust · Scott Buckley",
+    "sha256": "41d3399cdc55ceb006ad512ecbad4b27047db4b0a4ba9f65aa3be4dc65cd817b",
+    "offset": -37.5,
+    "tags": [
+      "ambient",
+      "brooding",
+      "mysterious"
+    ]
+  },
+  "she-moved-mountains": {
+    "name": "She Moved Mountains · Scott Buckley",
+    "sha256": "129cfc5c0264517065eb3f9a1504744420fe4f7a6a6a4d5f56d86e279c286829",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "calm",
+      "lonely",
+      "melancholy",
+      "peaceful",
+      "sombre"
+    ]
+  },
+  "shoulders-of-giants": {
+    "name": "Shoulders Of Giants · Scott Buckley",
+    "sha256": "bf085d2f6796118d981303770f30949f0a88dd7e0e92bfa71dedfcac2f47c00c",
+    "offset": -37.25,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "epic"
+    ]
+  },
+  "signal-to-noise": {
+    "name": "Signal to Noise · Scott Buckley",
+    "sha256": "93c9d84b7953b09c371e79ceff1f30d0993ee09820b2a3d8a099132a98908c10",
+    "offset": 49.92,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "mysterious"
+    ]
+  },
+  "simplicity": {
+    "name": "Simplicity · Scott Buckley",
+    "sha256": "7e61312afaf31031384a499b7c200d12ebc7d5b0c45bee973b8fb6af28a3ae0f",
+    "offset": -33.75,
+    "tags": [
+      "folk",
+      "pop",
+      "happy",
+      "peaceful",
+      "romantic",
+      "uplifting"
+    ]
+  },
+  "simulacra": {
+    "name": "Simulacra · Scott Buckley",
+    "sha256": "1f5a128bf237a6ec8e75dc9babf2cc8c9cc5e54aa3e9171e4424be15ae5377dd",
+    "offset": -19.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "driving",
+      "energetic",
+      "epic"
+    ]
+  },
+  "skyscraper-samba": {
+    "name": "Skyscraper Samba · Scott Buckley",
+    "sha256": "24e59d9fed7f4973f5996bcdd04c066362a92d73dca6b28bfaf0ff25478ab809",
+    "offset": -40.5,
+    "tags": [
+      "jazz",
+      "comedic",
+      "fun"
+    ]
+  },
+  "skyward": {
+    "name": "Skyward · Scott Buckley",
+    "sha256": "3f19cfc47d6d681e8d91ae8c0299ecc210f0e9b4c4ab9a4052935b3250d68f03",
+    "offset": -28,
+    "tags": [
+      "neoclassical",
+      "melancholy",
+      "peaceful",
+      "reflective",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "sleep": {
+    "name": "Sleep · Scott Buckley",
+    "sha256": "9840fd74b2be008376a62b9ac027a864131981ac04d6606b8953deb44357f861",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "pop",
+      "dreamy",
+      "peaceful",
+      "thoughtful"
+    ]
+  },
+  "snowfall": {
+    "name": "Snowfall · Scott Buckley",
+    "sha256": "3af3eff2942ef0ed6efd435ffaec2196a0ca0c55a5441f8687967cb4db1c4260",
+    "offset": -27.25,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "pop",
+      "bittersweet",
+      "calm",
+      "happy",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "soar": {
+    "name": "Soar · Scott Buckley",
+    "sha256": "fa26be6b93795ec4cca1083bf8fe1bff0872c3ff01d3f138741278df7ecc3a6a",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "christmas",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "solace": {
+    "name": "Solace · Scott Buckley",
+    "sha256": "630a88aada77d22dc022a4269c4980abdc3964376938e2b890fe536ca40f67e0",
+    "offset": -38.25,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "melancholy",
+      "relaxed",
+      "thoughtful"
+    ]
+  },
+  "soldier-of-fortune": {
+    "name": "Soldier of Fortune · Scott Buckley",
+    "sha256": "3efa1d69ba7aedff14b003e23cf8c5db00f9bf88270cd511150f0ce1d0986722",
+    "offset": -43,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic",
+      "intense"
+    ]
+  },
+  "solecism": {
+    "name": "Solecism · Scott Buckley",
+    "sha256": "9781d3268b100396dcff088591b4b6aff92709aaddf6536d8c23a502f84a0501",
+    "offset": -40.75,
+    "tags": [
+      "jazz",
+      "bittersweet",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "solstice": {
+    "name": "Solstice · Scott Buckley",
+    "sha256": "6478a4827085a7f60abec29c773fba941c85b6c688ce2c22c3d6edf9c3a0327f",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "orchestral",
+      "inspirational",
+      "reflective",
+      "thoughtful",
+      "uplifting"
+    ]
+  },
+  "song-of-the-forge": {
+    "name": "Song Of The Forge · Scott Buckley",
+    "sha256": "fb10405b3b1a11999db7cb550bdb7ad1b598ffa09ae77addadb7916db9bf163b",
+    "offset": -31,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "militaristic"
+    ]
+  },
+  "soul-searcher": {
+    "name": "Soul Searcher · Scott Buckley",
+    "sha256": "f8ccb33cc47064e98999b5c226ba2385f313e2979a3568906fa9bf35f9178662",
+    "offset": -98,
+    "tags": [
+      "ambient",
+      "dreamy",
+      "emotional",
+      "intense",
+      "mysterious",
+      "spiritual"
+    ]
+  },
+  "special-ops": {
+    "name": "Special Ops · Scott Buckley",
+    "sha256": "71996ba9fb095bd239d560e492fc10405bd140f6a44a199712cad08021a8e461",
+    "offset": -36.75,
+    "tags": [
+      "orchestral",
+      "comedic",
+      "mysterious",
+      "playful"
+    ]
+  },
+  "starfire": {
+    "name": "Starfire · Scott Buckley",
+    "sha256": "722c18ad4967b47fcdea517cb6b793bc8e337922a1e357a99f4480ffc18eac1f",
+    "offset": -40,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "epic",
+      "hopeful"
+    ]
+  },
+  "stars-in-her-skies": {
+    "name": "Stars In Her Skies · Scott Buckley",
+    "sha256": "e787b58443681e9501c4d928082a175689a741cef27703e87b27ac5bac13e483",
+    "offset": -37.25,
+    "tags": [
+      "ambient",
+      "electronica",
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "driving",
+      "emotional",
+      "epic",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "static": {
+    "name": "Static · Scott Buckley",
+    "sha256": "dab3659a000c8172626a9603c18bb9860828cdc79b69670ab3a2369b9a39605a",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "sombre",
+      "thoughtful"
+    ]
+  },
+  "sunday-smooth": {
+    "name": "Sunday Smooth · Scott Buckley",
+    "sha256": "4d6d73f1de8ae7581d4d5516b69350c405d005eaa94dc246de01255e0fcfebb4",
+    "offset": -90,
+    "tags": [
+      "jazz",
+      "brooding",
+      "playful"
+    ]
+  },
+  "supernova": {
+    "name": "Supernova · Scott Buckley",
+    "sha256": "8407a512d5682e0d7ebaf591d9b0bd912758d1a781a7eadbf27e0b1ba022ae2a",
+    "offset": -43,
+    "tags": [
+      "electronica",
+      "pop",
+      "dark",
+      "driving",
+      "epic"
+    ]
+  },
+  "tears-in-rain": {
+    "name": "Tears in Rain · Scott Buckley",
+    "sha256": "a4a4954f3c2b28be3736ec665c2442f5333c5ca2b5ac2eec77046a5509a818fb",
+    "offset": -40.75,
+    "tags": [
+      "electronica",
+      "driving",
+      "lonely",
+      "mysterious",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "tears-of-a-distant-sun": {
+    "name": "Tears of a Distant Sun · Scott Buckley",
+    "sha256": "787e12cde7444f6fd05ef845fb4e119bfcccce57c2f4d4610ef0bbdcab987fb5",
+    "offset": -22.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "bittersweet",
+      "epic",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "terminus": {
+    "name": "Terminus · Scott Buckley",
+    "sha256": "27675ecadc8fb52058702073079e23220553ce006fb794fe8f904c23c3a8d682",
+    "offset": -37.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic",
+      "heroic"
+    ]
+  },
+  "the-black-waltz": {
+    "name": "The Black Waltz · Scott Buckley",
+    "sha256": "4a99b70c66d9c2025c65558ceeaf1c021a9e0885a07010145e64cbc74ce62e42",
+    "offset": -21,
+    "tags": [
+      "halloween",
+      "orchestral",
+      "comedic",
+      "dark",
+      "playful",
+      "sinister"
+    ]
+  },
+  "the-call": {
+    "name": "Monomyth – The Call · Scott Buckley",
+    "sha256": "a9f9913d93b136fbcd6667412ee9ca898828e3d931907fa1a2cac2aefb6f8c78",
+    "offset": -34.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "emotional"
+    ]
+  },
+  "the-climb": {
+    "name": "The Climb · Scott Buckley",
+    "sha256": "b7c84ca7462d41247dedae0c06e1aae265ecd9b26e61c128100bc55c08e44767",
+    "offset": 286.61,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "the-distant-sun": {
+    "name": "Monomyth – The Distant Sun · Scott Buckley",
+    "sha256": "39a3ab8be1c6d581c73a6313de15f94c37d974d3e2dac676ba1f8a9afaeb3c88",
+    "offset": -27.75,
+    "tags": [
+      "ambient",
+      "electronica",
+      "bittersweet",
+      "brooding",
+      "melancholy"
+    ]
+  },
+  "the-encounter": {
+    "name": "Monomyth – The Encounter · Scott Buckley",
+    "sha256": "051ee318adf49d0b7a09bf45deeee7cf75388673faa37b430f61968ae672cd4c",
+    "offset": -19.25,
+    "tags": [
+      "ambient",
+      "electronica",
+      "orchestral",
+      "brooding",
+      "dark",
+      "driving",
+      "sinister"
+    ]
+  },
+  "the-endurance": {
+    "name": "Monomyth – The Endurance · Scott Buckley",
+    "sha256": "ad964de9901dcd7efa299b5c4c27e026f86f70eae20b35a52f88b765ab9b8a94",
+    "offset": -21.5,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "dark",
+      "driving",
+      "epic"
+    ]
+  },
+  "the-exodus": {
+    "name": "Monomyth – The Exodus · Scott Buckley",
+    "sha256": "59c4bfaedc7c386f54abefa074ca1b0239a416a6fc560a621299a6182bb34f7b",
+    "offset": -22.5,
+    "tags": [
+      "orchestral",
+      "epic",
+      "uplifting"
+    ]
+  },
+  "the-fall": {
+    "name": "Monomyth – The Fall · Scott Buckley",
+    "sha256": "f015f18b7b7713bf0edaed7951154a426b91d18669230f707b9d4cec80b95581",
+    "offset": -26,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "emotional",
+      "mysterious",
+      "ominous"
+    ]
+  },
+  "the-fury": {
+    "name": "Monomyth – The Fury · Scott Buckley",
+    "sha256": "baf98517f8e7c52110038c348895e93b7a0c2de618efe1119d4ffd949510d198",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic",
+      "intense",
+      "uplifting"
+    ]
+  },
+  "the-great-sea": {
+    "name": "The Great Sea · Scott Buckley",
+    "sha256": "b6ccdaa2cb48a256e427618861e9f44b48c82d6dfc9ec759d7d16042303166ff",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "bittersweet",
+      "grandiose",
+      "heroic"
+    ]
+  },
+  "the-illusionist": {
+    "name": "The Illusionist · Scott Buckley",
+    "sha256": "ee29eb2dc532f7d1fa6fb1dc6ae8e43a48e2e91653c727999b0d9330e8fd4482",
+    "offset": -36.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "melancholy",
+      "mysterious"
+    ]
+  },
+  "the-legend-of-kvothe": {
+    "name": "The Legend of Kvothe · Scott Buckley",
+    "sha256": "9da55f8eae26fa8d9415d42f707db788fa82a06e9b2a5f972e6c793c1747dd23",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "bittersweet",
+      "emotional"
+    ]
+  },
+  "the-long-dark": {
+    "name": "The Long Dark · Scott Buckley",
+    "sha256": "d15dbebac3e20b505f533e4cf73a14bc19c370dfd7f6bb746deca467d6b334f3",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "the-long-way-home": {
+    "name": "The Long Way Home · Scott Buckley",
+    "sha256": "eba90cdf94ee114a454bfa96fc3bdc9dfd605efd175a7691e0628c10b94f4709",
+    "offset": -40.75,
+    "tags": [
+      "pop",
+      "nostalgic",
+      "peaceful",
+      "reflective"
+    ]
+  },
+  "the-miracle-of-flight": {
+    "name": "The Miracle of Flight · Scott Buckley",
+    "sha256": "124a2e63040d65a7fa4ae63fe00e0b2088780f50e1ac7f3c6ba5cc316b56cce0",
+    "offset": 142.85,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational"
+    ]
+  },
+  "the-old-ones": {
+    "name": "The Old Ones · Scott Buckley",
+    "sha256": "6f2ca9da10ae483110811d8f1edd278a026350406b342bf99771e0a8e16803c7",
+    "offset": -19.75,
+    "tags": [
+      "ambient",
+      "halloween",
+      "dark",
+      "mysterious",
+      "sinister"
+    ]
+  },
+  "the-restoration": {
+    "name": "Monomyth – The Restoration · Scott Buckley",
+    "sha256": "33b4dd27b6b129c20c6b40e89761755c4ef76b3777a89c58abb7dca79253a1f4",
+    "offset": -28,
+    "tags": [
+      "ambient",
+      "peaceful",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "the-rise": {
+    "name": "Monomyth – The Rise · Scott Buckley",
+    "sha256": "83e20adeac1acb623dcc565b405bb7994d05590495223c98e5790dc64f3ccfa9",
+    "offset": -32.5,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic"
+    ]
+  },
+  "the-spaces-between": {
+    "name": "Monomyth – The Spaces Between · Scott Buckley",
+    "sha256": "4450ed8c9cb4c4f07c20f0485d1eec21c4563ad40eab371b839abf8bee9a7b99",
+    "offset": -40.75,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "brooding",
+      "mysterious",
+      "reflective"
+    ]
+  },
+  "the-spirit": {
+    "name": "The Spirit · Scott Buckley",
+    "sha256": "fb5be0ada1b4d2b1dbad48255ffd903823505daf4f4386dc619e8cc83b3a72ac",
+    "offset": -28.75,
+    "tags": [
+      "orchestral",
+      "christmas",
+      "happy",
+      "peaceful",
+      "uplifting"
+    ]
+  },
+  "the-summoning": {
+    "name": "The Summoning · Scott Buckley",
+    "sha256": "9dcd4914f1005bca720ac11b5a3d26472bd4c703b9e317bf2c5de6897906419c",
+    "offset": -38,
+    "tags": [
+      "halloween",
+      "orchestral",
+      "dark",
+      "mysterious",
+      "sinister"
+    ]
+  },
+  "the-things-that-keep-us-here": {
+    "name": "Monomyth – The Things That Keep Us Here · Scott Buckley",
+    "sha256": "272c050c1ea868a71f78d0b028ba48290f8ea056267daba2e72b7a2b8413e39e",
+    "offset": -24.5,
+    "tags": [
+      "ambient",
+      "bittersweet",
+      "emotional",
+      "peaceful",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "the-vision": {
+    "name": "Monomyth – The Vision · Scott Buckley",
+    "sha256": "7f64b1544994b5b5c8f471deefbcde0112293813715b7d842d13d71a8c84d087",
+    "offset": -28.5,
+    "tags": [
+      "ambient",
+      "orchestral",
+      "brooding",
+      "mysterious",
+      "ominous",
+      "reflective"
+    ]
+  },
+  "the-waster-ost": {
+    "name": "The Waster (OST) · Scott Buckley",
+    "sha256": "dce88e4e21d3096bfc428917f13236ea6e89568169f14101db8ef49c6c4c4e13",
+    "offset": -23.75,
+    "tags": [
+      "noir",
+      "orchestral",
+      "brooding",
+      "comedic",
+      "dark",
+      "driving",
+      "ominous",
+      "sinister"
+    ]
+  },
+  "theory-of-machines": {
+    "name": "Theory of Machines · Scott Buckley",
+    "sha256": "c3953d2d9e35413ce7c13d41ce12a9a2c5ee286d92502a83492079ee5bd1ec49",
+    "offset": -35.5,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "emotional",
+      "melancholy",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "there-is-a-place": {
+    "name": "There is a Place · Scott Buckley",
+    "sha256": "10540b31e6ba06210d80bb5dcb1582e47f154001ad4159593857bf658f693585",
+    "offset": -37,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "there-was-a-time": {
+    "name": "There Was A Time · Scott Buckley",
+    "sha256": "45bda2a2d7b4609411f1b9b881cf332074af311f6391fe7f21a6497ca464e9c0",
+    "offset": -40.5,
+    "tags": [
+      "neoclassical",
+      "emotional",
+      "melancholy",
+      "uplifting"
+    ]
+  },
+  "this-too-shall-pass": {
+    "name": "This Too Shall Pass · Scott Buckley",
+    "sha256": "beafc069eb75a5a4f5bb9201e461da28d30a608a3cac229f0f0455b1704ce828",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "three-sheets-to-the-wind": {
+    "name": "Three Sheets to the Wind · Scott Buckley",
+    "sha256": "a5bb4b37ef8068f080918a5423f4f71f32eb9a72ca8c0926b1f50bccf9fc3573",
+    "offset": -27.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "happy",
+      "heroic"
+    ]
+  },
+  "time-and-space": {
+    "name": "Time and Space · Scott Buckley",
+    "sha256": "dc1f310aa42788420eaaa9253303f519d8733d494eb04aa766e4ec0b441d3b1a",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "orchestral",
+      "bittersweet",
+      "driving",
+      "passionate",
+      "reflective",
+      "sombre",
+      "thoughtful"
+    ]
+  },
+  "titan": {
+    "name": "Titan · Scott Buckley",
+    "sha256": "4c631dada07f303473188bbb24feee86a916456287638209b28dc4c7e52de793",
+    "offset": 130.92,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "driving",
+      "epic",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "tomorrow": {
+    "name": "Tomorrow · Scott Buckley",
+    "sha256": "6ed12b5fa105b9db5e193dc59c2bfa7c26497b7cdb3b4a0f1471aeb1c22b1c2e",
+    "offset": -20.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "excited",
+      "happy",
+      "playful",
+      "uplifting"
+    ]
+  },
+  "twilight-echo": {
+    "name": "Twilight Echo · Scott Buckley",
+    "sha256": "fadf87585a9abe2c58bf9b84bb9a7fb1db12d2912324fb82c8810ebc841944aa",
+    "offset": -32,
+    "tags": [
+      "electronica",
+      "bittersweet",
+      "driving",
+      "emotional"
+    ]
+  },
+  "undertow": {
+    "name": "Undertow · Scott Buckley",
+    "sha256": "f63bed8585fb394d8fa13890906d186613dd93eb57ceac8183d3f1cdfd4a6f8a",
+    "offset": 189.54,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "melancholy"
+    ]
+  },
+  "unraveling": {
+    "name": "Unraveling · Scott Buckley",
+    "sha256": "c157e39eb4fe2b34a8239d186023ffceba53ec66e177a53e3f7b170fa835d775",
+    "offset": -39,
+    "tags": [
+      "ambient",
+      "neoclassical",
+      "bittersweet",
+      "sad",
+      "thoughtful"
+    ]
+  },
+  "uprising": {
+    "name": "Uprising · Scott Buckley",
+    "sha256": "75325d527a6770e754d4dcc0883d8ae4946f1397b167479b3d6dc18c76f8f6d1",
+    "offset": -33.5,
+    "tags": [
+      "orchestral",
+      "dark",
+      "driving",
+      "epic",
+      "heroic"
+    ]
+  },
+  "utopia": {
+    "name": "Utopia · Scott Buckley",
+    "sha256": "59652762a9af29fe3544b6da753a4f2d2f177c6b007dc389dfd8ae847607b31e",
+    "offset": -80,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "epic",
+      "ominous",
+      "uplifting"
+    ]
+  },
+  "vanguard": {
+    "name": "Vanguard · Scott Buckley",
+    "sha256": "42721d62d13a2b50aaee77db635d135789a437df3f75472bff160425957c979e",
+    "offset": -32.5,
+    "tags": [
+      "orchestral",
+      "driving",
+      "epic",
+      "heroic"
+    ]
+  },
+  "vengeance": {
+    "name": "Vengeance · Scott Buckley",
+    "sha256": "685650f54f15cc00a6da87567b18cc9ac12f7c84febece75f20c2bf4ff5fba77",
+    "offset": -49,
+    "tags": [
+      "electronica",
+      "rock",
+      "angry",
+      "brooding",
+      "dark",
+      "driving",
+      "ominous"
+    ]
+  },
+  "venom": {
+    "name": "Venom · Scott Buckley",
+    "sha256": "0667e00b6d28bc79d0813690fcc2bb6331ccb416e481df68668be05f7a99f225",
+    "offset": -21.75,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "dark",
+      "driving",
+      "epic",
+      "industrial",
+      "intense"
+    ]
+  },
+  "victor-lux": {
+    "name": "Victor Lux · Scott Buckley",
+    "sha256": "7218fc22a14ca1e1c5d6ab9ee647b8d25cfd0477bd2dbce472f2ddbe1621132a",
+    "offset": -35.25,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "grandiose",
+      "inspirational"
+    ]
+  },
+  "wanderlust": {
+    "name": "Wanderlust · Scott Buckley",
+    "sha256": "0685ab9093ae756cb3488162ad6d5a8421a65a65ce0fa502539739dc74f3ecc5",
+    "offset": -40.75,
+    "tags": [
+      "folk",
+      "pop",
+      "happy",
+      "peaceful"
+    ]
+  },
+  "wayfarer": {
+    "name": "Wayfarer · Scott Buckley",
+    "sha256": "8d984f810e497158832e22a3ccf2992f5d96e9fd3e5d5c3d9960b917ffa11595",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "welcome-to-my-junkyard": {
+    "name": "Welcome to my Junkyard · Scott Buckley",
+    "sha256": "35f4ceb854ec7dea95ae56aa573bf7ce741dec6210ba9e124c40e8a4273b8366",
+    "offset": -79.25,
+    "tags": [
+      "orchestral",
+      "excited",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "what-we-dont-say": {
+    "name": "What We Don’t Say · Scott Buckley",
+    "sha256": "72b8d5b6deda5c08bafa50be58982d2108f98054682d27faceb8fcf96d09e21a",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "reflective",
+      "sad"
+    ]
+  },
+  "where-stars-fall": {
+    "name": "Where Stars Fall · Scott Buckley",
+    "sha256": "d07d7f6676731d813f797c159f07b08882b414fb116ddcf857bca983bafc1712",
+    "offset": -34,
+    "tags": [
+      "orchestral",
+      "adventurous",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "white-dawn": {
+    "name": "White Dawn · Scott Buckley",
+    "sha256": "3fca07f8359629c5db2841ff8d8450438a1be843f735cddf3bff479be5e5215a",
+    "offset": -68.25,
+    "tags": [
+      "electronica",
+      "orchestral",
+      "emotional",
+      "epic",
+      "happy",
+      "inspirational",
+      "uplifting"
+    ]
+  },
+  "wildflowers": {
+    "name": "Wildflowers · Scott Buckley",
+    "sha256": "e9ed26cbca117a3519b6a09d0920743c54089a8ac5ec71ce91c7a2dfa6a3c36b",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "calm",
+      "thoughtful"
+    ]
+  },
+  "winter-waltz": {
+    "name": "Winter Waltz · Scott Buckley",
+    "sha256": "22dc96e2e83a9148db2500b9cb8e6569a8c000bfca579b99fe75ed9337e12b9b",
+    "offset": -35.75,
+    "tags": [
+      "christmas",
+      "orchestral",
+      "dark",
+      "grandiose",
+      "playful"
+    ]
+  },
+  "with-these-hands": {
+    "name": "With These Hands · Scott Buckley",
+    "sha256": "fa737ea52d4453ac3c29eed30ff35ac30350337035b541a707e6b011e00ba470",
+    "offset": -40.75,
+    "tags": [
+      "orchestral",
+      "dreamy",
+      "emotional",
+      "peaceful",
+      "reflective",
+      "thoughtful"
+    ]
+  },
+  "within-our-nature": {
+    "name": "Within Our Nature · Scott Buckley",
+    "sha256": "b515ae3869f5d393c6829db92e2918111f1a0db3987e419ebeaba2ebe8af634b",
+    "offset": -40.75,
+    "tags": [
+      "neoclassical",
+      "bittersweet",
+      "melancholy",
+      "thoughtful"
+    ]
+  },
+  "wonderful": {
+    "name": "Wonderful · Scott Buckley",
+    "sha256": "314a29b46926cf0bb5f4e9d39d499201a395853eaa422454e6d088fba58a27c4",
+    "offset": -30,
+    "tags": [
+      "pop",
+      "calm",
+      "fun",
+      "happy",
+      "playful",
+      "reflective",
+      "relaxed",
+      "uplifting"
+    ]
+  },
+  "world-of-magic": {
+    "name": "World of Magic · Scott Buckley",
+    "sha256": "a5d0bd685fdc38de32f0b12a034c2d04ba93f4ceeb56b08e4511275353d68c0d",
+    "offset": -20.5,
+    "tags": [
+      "orchestral",
+      "driving",
+      "epic",
+      "melancholy",
+      "mysterious",
+      "romantic"
+    ]
+  },
+  "yellow": {
+    "name": "Yellow · Scott Buckley",
+    "sha256": "da16c16d8e51c36575b3b1156740a6c939869e2d552396a90994066ecb3ecb48",
+    "offset": -35,
+    "tags": [
+      "pop",
+      "rock",
+      "blissful",
+      "excited",
+      "fun",
+      "happy"
+    ]
+  },
+  "your-numbers-up-ost": {
+    "name": "Your Number’s Up (OST) · Scott Buckley",
+    "sha256": "e829e28595e1498a60c88498e3828b30a6c36b5078758c20eb6081dde5fbd0a7",
+    "offset": -29.25,
+    "tags": [
+      "ambient",
+      "electronica",
+      "orchestral",
+      "pop",
+      "rock",
+      "brooding",
+      "dark",
+      "driving",
+      "sinister"
+    ]
+  }
+}

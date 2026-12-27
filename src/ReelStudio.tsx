@@ -25,6 +25,7 @@ import type { useAccount } from './account.tsx'
 import { useLocale } from './Locale.tsx'
 import { useClock } from './useClock.ts'
 import { validId } from '../shared/model.ts'
+import { languages } from '../shared/locale.ts'
 import {
   newReel,
   nextRuns,
@@ -36,7 +37,7 @@ import {
 } from '../shared/reels.ts'
 import { Button, IconButton, Modal } from './ui/components.tsx'
 import { Source } from './ui/Source.tsx'
-import { Appearance, Content, Planning, ReelPreview, Slots, useReel } from './ReelEditor.tsx'
+import { Appearance, Content, Planning, ReelPreview, Slots, useReel, musicLabel } from './ReelEditor.tsx'
 import './reel.css'
 import './reelStudio.css'
 
@@ -61,6 +62,7 @@ const problems: Record<string, string> = {
   empty: 'Titre, note ou variable indisponible.',
   uncertain: 'Envoi incertain. Vérifie Instagram avant de reprendre.',
   render: 'Échec de la création de la vidéo.',
+  audio: 'Musique indisponible. Reel non envoyé.',
 }
 const measures = {
   views: ['Vues', Eye],
@@ -96,6 +98,7 @@ function Instagram() {
 }
 function initial(locale: ReelConfig['locale'], owner?: string): { config: ReelConfig; edit?: Schedule } {
   const defaults = newReel(locale, Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
+  defaults.music = 'genre'
   const titleId = new URLSearchParams(location.search).get('title')
   try {
     const draft = JSON.parse(sessionStorage.getItem(restoreKey) || 'null')
@@ -113,7 +116,7 @@ function initial(locale: ReelConfig['locale'], owner?: string): { config: ReelCo
   } catch {}
   return { config: defaults }
 }
-function stamp(t: string, tag: string, zone?: string) {
+function stamp(t: string | number, tag: string, zone?: string) {
   return new Date(t).toLocaleString(tag, {
     timeZone: zone,
     day: 'numeric',
@@ -284,6 +287,7 @@ function Performance({
 }
 
 type Action =
+  | { type: 'review-post'; target: string; titleId: string; caption: string; config: ReelConfig }
   | { type: 'delete'; job: Schedule }
   | { type: 'disconnect' }
   | { type: 'activate'; target: string; config: ReelConfig; edit?: Schedule }
@@ -312,18 +316,26 @@ export default function ReelStudio({ account, signIn }: Props) {
   const section = useRef<HTMLDivElement>(null)
   const time = useClock() || Date.now()
   const patch = (data: Partial<ReelConfig>) => set((prev) => ({ ...prev, ...data }))
-  const data = useReel(c, edit?.last_title)
+  const validTimes = c.times.every((t) => t.length === 5) && new Set(c.times).size === c.times.length
+  const runs = validTimes ? nextRuns(c, time, 3) : []
+  const first = runs[0]
+  const data = useReel(c, edit?.last_title, dashboard?.reviewUntil ? undefined : first)
   const profile = dashboard?.account
   const enabled = dashboard?.enabled
   const ready = profile && enabled && Date.parse(profile.expires_at) > time
   const jobs = dashboard?.jobs || []
   const paid = dashboard?.paid
+  const reviewing = !!dashboard?.reviewUntil && dashboard.reviewUntil > time
+  const canEdit = paid || reviewing
+  const pendingPost = dashboard?.history.some((e) => ['preparing', 'publishing'].includes(e.status))
+  useEffect(() => {
+    if (tab !== 'reports' || !pendingPost || !reviewing) return
+    const timer = setTimeout(() => recheck((r) => r + 1), 8000)
+    return () => clearTimeout(timer)
+  }, [tab, pendingPost, reviewing, dashboard])
   const name = (
     c.mode === 'trending' ? tr('Tendances du moment') : data.content?.model.title || c.titleId
   ).slice(0, 90)
-  const validTimes = c.times.every((t) => t.length === 5) && new Set(c.times).size === c.times.length
-  const runs = validTimes ? nextRuns(c, time, 3) : []
-  const first = runs[0]
   const config = { ...c, name: c.name.trim() || name }
   const drafts = jobs.filter((j) => j.status === 'draft')
   const upNext = jobs
@@ -378,7 +390,7 @@ export default function ReelStudio({ account, signIn }: Props) {
     set(
       job
         ? { ...job.config, name: clone ? (job.config.name + ' (2)').slice(0, 90) : job.config.name }
-        : newReel(locale, c.zone),
+        : { ...newReel(locale, c.zone), music: 'genre' },
     )
     editing(clone ? undefined : job)
     notify('')
@@ -400,6 +412,11 @@ export default function ReelStudio({ account, signIn }: Props) {
     notify('')
     try {
       const result = await rpc<{ url?: string }>('/' + route, body)
+      if (route === 'review-post') {
+        switchTo('reports')
+        refresh()
+        return
+      }
       if (route === 'login' && result.url) {
         keep()
         location.assign(result.url)
@@ -407,7 +424,7 @@ export default function ReelStudio({ account, signIn }: Props) {
       }
       if (route === 'save') {
         editing(undefined)
-        set(newReel(locale, c.zone))
+        set({ ...newReel(locale, c.zone), music: 'genre' })
         switchTo('jobs')
       }
       if (
@@ -435,6 +452,14 @@ export default function ReelStudio({ account, signIn }: Props) {
   }
   const revision = (j?: Schedule) => (j ? { id: j.id, revision: j.revision } : undefined)
   function commit(a: Action) {
+    if (a.type === 'review-post')
+      return action('review-post', {
+        target: a.target,
+        titleId: a.titleId,
+        caption: a.caption,
+        config: a.config,
+        confirm: true,
+      })
     if (a.type === 'activate')
       return action('save', {
         activate: true,
@@ -483,7 +508,7 @@ export default function ReelStudio({ account, signIn }: Props) {
               </IconButton>
             </>
           )}
-          {enabled && paid && (!ready || !profile?.insights) && (
+          {enabled && canEdit && (!ready || !profile?.insights) && (
             <Button disabled={busy} onClick={link}>
               <Instagram />
               {tr(profile ? 'Reconnecter Instagram' : 'Connecter Instagram')}
@@ -501,6 +526,18 @@ export default function ReelStudio({ account, signIn }: Props) {
         </div>
       </div>
       <div ref={section} className="rsWorkspace">
+        {reviewing && (
+          <div className="rsNotice" role="status">
+            {tr('Accès de test jusqu’au')} {stamp(dashboard.reviewUntil!, tag)} ·{' '}
+            {tr(
+              jobs.some((j) => j.status === 'active')
+                ? 'Programmation de test active. Tu peux la suspendre dans le calendrier.'
+                : dashboard.testPost
+                  ? 'Un seul Reel de test. Aucune programmation automatique.'
+                  : 'Brouillons et connexion Instagram. Publication désactivée.',
+            )}
+          </div>
+        )}
         <div className="rsTabs" role="group" aria-label={tr('Studio de partage')}>
           {tabNames.map(([id, text, Icon]) => (
             <button type="button" key={id} aria-pressed={tab === id} onClick={() => go(id)}>
@@ -544,16 +581,16 @@ export default function ReelStudio({ account, signIn }: Props) {
                 </div>
               )}
               <Content c={c} patch={patch} data={data} />
-              <Appearance c={c} patch={patch} />
+              <Appearance c={c} patch={patch} track={data.content?.settings.track} />
               <a className="rsJump" href="#studio-preview">
                 <Eye />
                 {tr('Aperçu')}
               </a>
               <Planning c={c} patch={patch} runs={runs} placeholder={name} />
               <section className="rsPanel">
-                {paid ? (
+                {canEdit ? (
                   <>
-                    {!ready && (
+                    {!ready && !reviewing && (
                       <small>
                         {tr(
                           enabled
@@ -574,7 +611,26 @@ export default function ReelStudio({ account, signIn }: Props) {
                             : 'Enregistrer le brouillon',
                         )}
                       </Button>
-                      {ready ? (
+                      {reviewing && ready && dashboard.testPost && (
+                        <Button
+                          variant="primary"
+                          disabled={busy || !data.content?.valid || data.loading}
+                          onClick={() => {
+                            if (data.content?.valid)
+                              ask({
+                                type: 'review-post',
+                                target: profile.instagram_id,
+                                config,
+                                titleId: data.id,
+                                caption: data.content.caption,
+                              })
+                          }}
+                        >
+                          <Send />
+                          {tr('Publier un Reel de test')}
+                        </Button>
+                      )}
+                      {ready && paid ? (
                         <Button
                           variant="primary"
                           disabled={busy || !data.content?.valid || !first || !scheduleOk}
@@ -586,6 +642,7 @@ export default function ReelStudio({ account, signIn }: Props) {
                           {tr('Programmer')}
                         </Button>
                       ) : (
+                        !ready &&
                         enabled && (
                           <Button variant="primary" disabled={busy} onClick={link}>
                             <Instagram />
@@ -628,7 +685,7 @@ export default function ReelStudio({ account, signIn }: Props) {
               {!jobs.length && (
                 <>
                   <p>{tr('Aucune programmation enregistrée.')}</p>
-                  {!paid && (
+                  {!canEdit && (
                     <small>
                       {tr('Les abonnés peuvent enregistrer des brouillons et préparer leur calendrier.')}
                     </small>
@@ -659,6 +716,9 @@ export default function ReelStudio({ account, signIn }: Props) {
                         : j.config.start}
                     </span>
                     {j.config.source && <Source name={j.config.source} />}
+                    <span>
+                      {languages[j.config.locale].name} · {musicLabel(j.config.music ?? 'none', tr)}
+                    </span>
                     <span>
                       {j.config.times.join(' · ')} · {j.config.zone}
                     </span>
@@ -710,7 +770,7 @@ export default function ReelStudio({ account, signIn }: Props) {
           <Performance
             items={dashboard?.history || []}
             busy={busy}
-            insights={!!(ready && paid && profile.insights)}
+            insights={!!(ready && canEdit && profile.insights)}
             refresh={(id) => action('insights', { id })}
           />
         )}
@@ -724,10 +784,28 @@ export default function ReelStudio({ account, signIn }: Props) {
                   ? 'Supprimer la programmation ?'
                   : confirm.type === 'disconnect'
                     ? 'Déconnecter Instagram ?'
-                    : 'Activer la programmation ?',
+                    : confirm.type === 'review-post'
+                      ? 'Publier ce Reel maintenant ?'
+                      : 'Activer la programmation ?',
               )}
             </h2>
-            {confirm.type === 'activate' ? (
+            {confirm.type === 'review-post' ? (
+              <>
+                <strong>
+                  @{profile?.username} · {confirm.config.duration} s ·{' '}
+                  {confirm.config.locale.toUpperCase()}
+                </strong>
+                <p className="rsCaption">{confirm.caption}</p>
+                <p>
+                  {tr(
+                    confirm.config.music && confirm.config.music !== 'none'
+                      ? 'Ce Reel sera publié sur Instagram avec la musique indiquée. Le calendrier restera inchangé.'
+                      : 'Ce Reel sera publié sur Instagram sans musique. Le calendrier restera inchangé.',
+                  )}
+                </p>
+                {confirm.config.feed && <small>{tr('Afficher aussi dans le fil Instagram')}</small>}
+              </>
+            ) : confirm.type === 'activate' ? (
               <>
                 <strong>
                   @{profile?.username} · {confirm.config.name}
@@ -749,7 +827,13 @@ export default function ReelStudio({ account, signIn }: Props) {
                   {c.times.join(' / ')} · {c.feed ? tr('Afficher aussi dans le fil Instagram') : 'Reels'}{' '}
                   {c.end && ' · ' + c.end}
                 </small>
-                <Slots zone={c.zone} runs={runs} />
+                <Slots zone={c.zone} runs={runs} music={c.music} />
+                <small>
+                  {tr('Langue de la vidéo')} · {languages[c.locale].name}
+                </small>
+                <small>
+                  {tr('Musique')} · {musicLabel(c.music ?? 'none', tr)}
+                </small>
                 <p className="rsCaption">{data.content?.caption}</p>
               </>
             ) : (
@@ -767,10 +851,18 @@ export default function ReelStudio({ account, signIn }: Props) {
                 disabled={
                   busy || (confirm.type === 'activate' && (!first || !ready || !data.content?.valid))
                 }
-                variant={confirm.type === 'activate' ? 'primary' : 'danger'}
+                variant={
+                  confirm.type === 'activate' || confirm.type === 'review-post' ? 'primary' : 'danger'
+                }
                 onClick={() => commit(confirm)}
               >
-                {tr(confirm.type === 'activate' ? 'Confirmer la programmation' : 'Confirmer')}
+                {tr(
+                  confirm.type === 'activate'
+                    ? 'Confirmer la programmation'
+                    : confirm.type === 'review-post'
+                      ? 'Publier maintenant'
+                      : 'Confirmer',
+                )}
               </Button>
             </div>
           </div>

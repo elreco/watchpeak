@@ -3,12 +3,27 @@ import { rateLimit } from 'express-rate-limit'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { serviceDb } from './billing.ts'
-import { accountFor, dispatch, paid, recordInsights } from './reelWorker.ts'
-import { configured, connect, loginUrl, origin, seal, unseal } from './instagram.ts'
-import { activeVideo } from './reelVideo.ts'
+import { accountFor, dispatch, paid, recordInsights, resolveContent } from './reelWorker.ts'
+import {
+  configured,
+  connect,
+  loginUrl,
+  origin,
+  seal,
+  unseal,
+  publish,
+  permalink,
+  IgError,
+} from './instagram.ts'
+import { activeVideo, withVideo } from './reelVideo.ts'
+import { reviewReceipt, reviewUntil } from './reelReview.ts'
+import { pilotAccount } from './reelPilot.ts'
+import { tryMediaTask } from './mediaTask.ts'
+import { shareArt } from './shareArt.ts'
 import { language, localURL } from '../shared/locale.ts'
 import { validId } from '../shared/model.ts'
 import { nextRuns } from '../shared/reels.ts'
+import { musicOptions, recordings } from '../shared/reelMusic.ts'
 
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
 const unique = <T>(a: T[]) => new Set(a).size === a.length
@@ -28,6 +43,7 @@ export const configSchema = z
     hook: z.string().max(64),
     author: z.string().max(36),
     theme: z.enum(['violet', 'lagoon', 'rose']),
+    music: z.enum(musicOptions).optional(),
     duration: z.union([z.literal(5), z.literal(7), z.literal(10), z.literal(15)]),
     caption: z.string().max(2200),
     feed: z.boolean(),
@@ -61,6 +77,7 @@ const save = z
   })
   .strict()
 const db = serviceDb!
+export { reviewUntil }
 const cookie = '__Host-wp-instagram'
 const options = { httpOnly: true, sameSite: 'lax' as const, secure: true, path: '/' }
 const studio = express.Router()
@@ -98,7 +115,11 @@ studio.get('/callback', async (req, res) => {
       throw Error()
     const state = JSON.parse(unseal(cookieValue, 'oauth'))
     locale = language(state.lang)
-    if (state.nonce !== req.query.state || state.until < Date.now() || !(await paid(state.owner)))
+    if (
+      state.nonce !== req.query.state ||
+      state.until < Date.now() ||
+      (!(await paid(state.owner)) && !reviewUntil(state.owner))
+    )
       throw Error()
     const account = await connect(req.query.code, state.owner)
     const previous = await accountFor(state.owner)
@@ -162,9 +183,12 @@ studio.get('/', async (_req, res) => {
       .limit(60)
       .throwOnError(),
   ])
+  const receipt = a && reviewReceipt(a)
   return res.json({
     enabled: configured,
+    testPost: !!receipt && !history.data.some((e) => e.id === receipt),
     paid: premium,
+    reviewUntil: premium ? null : reviewUntil(owner),
     account: a
       ? {
           username: a.username,
@@ -213,8 +237,106 @@ studio.post(['/pause', '/delete'], async (req, res) => {
   if (!data) return res.sendStatus(409)
   res.json({ ok: true })
 })
-studio.use(async (_req, res, next) => {
-  if (!(await paid(res.locals.owner))) return res.sendStatus(403)
+// An explicit, single immediate post. This never writes a schedule or calls
+// the recurring worker. Claim the fixed primary key before contacting Meta.
+studio.post('/review-post', rateLimit({ windowMs: 60000, limit: 3 }), async (req, res) => {
+  const parsed = z
+    .object({
+      config: configSchema,
+      target: z.string(),
+      titleId: z.string(),
+      caption: z.string(),
+      confirm: z.literal(true),
+    })
+    .strict()
+    .safeParse(req.body)
+  if (!configured || !parsed.success) return res.sendStatus(400)
+  const { config, target, titleId, caption } = parsed.data
+  const owner: string = res.locals.owner
+  if (!reviewUntil(owner)) return res.sendStatus(403)
+  const a = await accountFor(owner)
+  if (!a || a.instagram_id !== target) return res.sendStatus(409)
+  const id = reviewReceipt(a, config)
+  if (!id) return res.sendStatus(403)
+  const started = await tryMediaTask(async () => {
+    const resolved = await resolveContent(config, null)
+    const { content } = resolved
+    if (!content.valid || titleId !== resolved.titleId || content.caption !== caption)
+      return res.sendStatus(409)
+    const table = () => db.from('wp_reel_events')
+    const { error } = await table().insert({
+      id,
+      owner,
+      schedule_id: id,
+      name: config.name,
+      scheduled_at: new Date().toISOString(),
+      instagram_id: target,
+      username: a.username,
+      title: content.model.title,
+      status: 'preparing',
+    })
+    if (error) return res.sendStatus(error.code === '23505' ? 409 : 503)
+    res.status(202).json({ ok: true })
+    const update = (fields: Record<string, unknown>) =>
+      table().update(fields).eq('id', id).eq('owner', owner)
+    let sent = false
+    try {
+      const art = await shareArt(content.title)
+      const media_id = await withVideo(content, art, async (video) => {
+        const media = await publish(
+          a,
+          origin + '/api/reels/video/' + video,
+          caption,
+          config.feed,
+          async () => {
+            const current = await accountFor(owner)
+            if (
+              !current ||
+              current.instagram_id !== target ||
+              current.sealed_token !== a.sealed_token ||
+              reviewReceipt(current, config) !== id
+            )
+              return false
+            const claim = await update({ status: 'publishing' })
+              .eq('status', 'preparing')
+              .eq('instagram_id', target)
+              .select('id')
+              .maybeSingle()
+              .throwOnError()
+            return claim.data?.id === id
+          },
+          { audioName: content.settings.track && recordings[content.settings.track].name },
+        )
+        sent = true
+        return media
+      })
+      await update({ status: 'published', media_id }).throwOnError()
+      const link = await permalink(a, media_id).catch(() => null)
+      if (link) await update({ permalink: link })
+    } catch (e) {
+      const reason = sent ? 'uncertain' : e instanceof IgError ? e.message : 'render'
+      await update({ status: reason === 'uncertain' ? 'uncertain' : 'failed', reason }).in('status', [
+        'preparing',
+        'publishing',
+      ])
+    }
+  })
+  if (!started) return res.sendStatus(503)
+})
+studio.use(async (req, res, next) => {
+  const owner = res.locals.owner
+  const reviewing =
+    reviewUntil(owner) &&
+    req.method === 'POST' &&
+    (req.path === '/login' ||
+      (req.path === '/insights' &&
+        !!req.body?.id &&
+        ([process.env.REELS_META_REVIEW, process.env.REELS_TEST_POST].some(
+          (g) => g?.split(':')[0] === owner && g?.split(':')[2] === req.body.id,
+        ) ||
+          (owner === process.env.REELS_REVIEW_ACCESS?.split(':')[0] && !!process.env.REELS_PILOT))) ||
+      (req.path === '/save' && req.body?.activate === false))
+  if (!reviewing && !(await paid(owner))) return res.sendStatus(403)
   next()
 })
 studio.post('/login', (req, res) => {
@@ -272,6 +394,11 @@ studio.post('/insights', async (req, res) => {
     .maybeSingle()
     .throwOnError()
   if (!data) return res.sendStatus(404)
+  if (reviewUntil(res.locals.owner) && !(await paid(res.locals.owner))) {
+    const a = await accountFor(res.locals.owner)
+    if (!a || (reviewReceipt(a) !== data.id && !pilotAccount(a, data.schedule_id)))
+      return res.sendStatus(403)
+  }
   await recordInsights(data)
   res.json({ ok: true })
 })

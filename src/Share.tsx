@@ -67,7 +67,15 @@ export function Share({ title }: { title: Title }) {
   const busy = percent != null
   // Only a change to the visible data should restart a render, even when the clock ticks.
   const data = JSON.stringify({
-    ...reelModel(title, query, locale, vertical, page),
+    ...reelModel(
+      title,
+      video
+        ? new URLSearchParams([...new URLSearchParams(query), ['layout', 'reel']]).toString()
+        : query,
+      locale,
+      vertical,
+      page,
+    ),
     hook,
     author,
     theme,
