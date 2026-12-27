@@ -193,6 +193,8 @@ test('La source du partage reste locale, respecte la saison et accompagne le lie
     assert.deepEqual(model.grid.panels[0].columns, ['S2'])
     const params = new URLSearchParams(shared.query)
     if (vertical) params.set('format', 'portrait')
+    assert.match(shareSVG(series, params), /Median/)
+    params.set('lang', 'fr')
     const svg = shareSVG(series, params)
     assert.match(svg, /Médiane/)
     assert.doesNotMatch(svg, /IMDb|Trakt|TVmaze|secret|9\.1<\/text>/)

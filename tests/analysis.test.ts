@@ -90,7 +90,8 @@ test('Partage · périmètre, URL publique, échappement, aucune donnée privée
   assert.equal(scope(new URLSearchParams('view=list'), { ...title, episodes: [] }).query, '')
   const svg = shareSVG(title, params)
   assert.match(svg, /A &amp; B &lt;test&gt;/)
-  assert.match(svg, /Saison 2/)
+  assert.match(svg, /Season 2/)
+  assert.match(shareSVG(title, new URLSearchParams(params + '&lang=fr')), /Saison 2/)
   assert.doesNotMatch(svg, /privé|token_hash/)
   const html = pageHead({
     path: '/title/' + title.id,
