@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.watchpeak.app/title/series-tt0903747"><strong>Try the Breaking Bad heatmap ↗</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://www.watchpeak.app/">Find a show</a>
+  <a href="https://www.watchpeak.app/demo.mp4">▶ Watch the 16-second demo</a>
   &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a>
   &nbsp; · &nbsp;
@@ -16,7 +16,7 @@
   <a href="#rest-api-and-mcp-server">API &amp; MCP</a>
 </p>
 
-**Free to explore.** Open any episode grid without an account. Follow a season as a line chart, save it offline or share a link to the exact view you’re looking at.
+**Free to explore.** [Find a show](https://www.watchpeak.app) and open its episode grid without an account. Follow a season as a line chart, save it offline or share a link to the exact view you’re looking at.
 
 **Open source.** The [AGPL-3.0-only code](LICENSE) runs locally with Node.js 24 and npm. You can explore the catalogue without a subscription, Supabase or Stripe. [Data and artwork](NOTICE.md) have separate terms. The hosted site also offers [optional plans](https://www.watchpeak.app/pricing).
 
