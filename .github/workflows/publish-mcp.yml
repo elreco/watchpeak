@@ -1,0 +1,28 @@
+name: Publish Watch Peak to the MCP Registry
+on: workflow_dispatch
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'elreco/watchpeak' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the official MCP publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSL --retry 3 "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.46/$file" -o "$RUNNER_TEMP/$file"
+          cd "$RUNNER_TEMP"
+          echo "545bee2f878d50c13eab426768d32d19c758e16be71a66a16ff26f5cc04c7508  $file" | sha256sum --check
+          tar -xzf "$file" mcp-publisher
+      - name: Publish the remote endpoint with GitHub OIDC
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

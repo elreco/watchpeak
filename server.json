@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.elreco/watchpeak",
+  "title": "Watch Peak",
+  "description": "Search TV, movies, anime and games. Compare audience scores and episode ratings by source.",
+  "version": "1.2.0",
+  "websiteUrl": "https://www.watchpeak.app/api",
+  "repository": {
+    "url": "https://github.com/elreco/watchpeak",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://www.watchpeak.app/brand/app-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://www.watchpeak.app/mcp" }
+  ]
+}
