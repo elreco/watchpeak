@@ -1,0 +1,97 @@
+{
+  "actorSpecification": 1,
+  "name": "watch-peak-episode-ratings",
+  "title": "Watch Peak – TV Episode Ratings & Heatmaps",
+  "description": "Compare TVmaze episode ratings across shows, find the highest-rated run of consecutive episodes and export a color-coded heatmap.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "dockerfile": "./Dockerfile",
+  "readme": "../README.md",
+  "input": {
+    "title": "Compare TV series",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+      "shows": {
+        "title": "Shows",
+        "type": "array",
+        "description": "One to ten TV show names or TVmaze show IDs. Use IDs to disambiguate remakes.",
+        "editor": "stringList",
+        "prefill": [
+          "Breaking Bad",
+          "Better Call Saul"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "maxItems": 10
+      },
+      "windowSize": {
+        "title": "Consecutive episodes",
+        "type": "integer",
+        "description": "Length of the best-rated stretch within each season.",
+        "editor": "number",
+        "minimum": 2,
+        "maximum": 10,
+        "default": 3
+      }
+    },
+    "required": [
+      "shows"
+    ]
+  },
+  "output": {
+    "actorOutputSchemaVersion": 1,
+    "title": "Episode analysis",
+    "properties": {
+      "episodes": {
+        "type": "string",
+        "title": "Episode ratings",
+        "template": "{{links.apiDefaultDatasetUrl}}/items"
+      },
+      "heatmap": {
+        "type": "string",
+        "title": "HTML heatmap",
+        "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/heatmap.html"
+      },
+      "summary": {
+        "type": "string",
+        "title": "Show summaries",
+        "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+      }
+    }
+  },
+  "storages": {
+    "dataset": {
+      "actorSpecification": 1,
+      "views": {
+        "episodes": {
+          "title": "Episode ratings",
+          "transformation": {
+            "fields": [
+              "show",
+              "season",
+              "episode",
+              "title",
+              "rating",
+              "seasonMean",
+              "inBestRun",
+              "airdate",
+              "source"
+            ]
+          },
+          "display": {
+            "component": "table",
+            "properties": {
+              "source": {
+                "label": "TVmaze",
+                "format": "link"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

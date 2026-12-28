@@ -1,0 +1,9 @@
+{
+  "name": "watch-peak-episode-ratings",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": { "start": "node main.js", "test": "node --test stats.test.js" },
+  "dependencies": { "apify": "3.8.0" }
+}
